@@ -2,7 +2,7 @@
 
 // Create / Edit Task — Step 2 "Task Detail" for Production (Figma 208:185, rounds
 // 38 / 59). Controlled by the drawer (values + setField). Cards: Idea Content
-// (Brief · Idea = scriptUrl · Note = recordUrl, "File Record" before round 59) ·
+// (Brief · Idea = scriptUrl; round 60: Note = recordUrl removed) ·
 // Related · Roles & Assignments · ช่วงเวลางาน · Location. The save re-validates
 // everything (lib/tasks/details.js parseProductionDetails).
 //   - Videographer: one or more accounts whose role may do Production; the FIRST
@@ -27,7 +27,6 @@ import LocationPicker from "@/components/tasks/LocationPicker";
 export const emptyProductionDetails = () => ({
   brief: "",
   scriptUrl: "",
-  recordUrl: "",
   related: null,
   videographers: [], // [{ kind: "user", id }]
   presenters: [], // ผู้ดำเนินรายการหลัก: [{ kind: "user" | "external", id } | { kind: "external", name }]
@@ -70,13 +69,6 @@ export default function ProductionDetailsStep({ values, setField, errors, projec
           value={values.scriptUrl}
           onChange={(v) => setField("scriptUrl", v)}
           error={err("scriptUrl")}
-        />
-        <ReferenceField
-          id="production-record"
-          title="Note"
-          value={values.recordUrl}
-          onChange={(v) => setField("recordUrl", v)}
-          error={err("recordUrl")}
         />
       </Section>
 

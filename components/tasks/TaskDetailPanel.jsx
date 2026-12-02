@@ -61,6 +61,8 @@ import {
   RefreshCw,
   Send,
   Shapes,
+  Target,
+  Timer,
   TriangleAlert,
   UserCheck,
   UserRound,
@@ -570,11 +572,6 @@ function InfoColumn({ panel }) {
             <ExternalUrl href={panel.scriptUrl} />
           </Row>
         )}
-        {panel.recordUrl && (
-          <Row icon={Link2} label="Note">
-            <ExternalUrl href={panel.recordUrl} />
-          </Row>
-        )}
         {panel.reviewers.map((r) => (
           <Row key={r.title} icon={UserCheck} label={r.title}>
             <PersonValue person={r.person} />
@@ -751,11 +748,11 @@ function RelatedProductionBlock({ clip }) {
 const dash = <span className="text-fg-muted">—</span>;
 
 /**
- * Round 59: a linked Production's Idea / Note links on the Clip — read live from the
- * Production (never copied); hidden when it has neither.
+ * Round 59: a linked Production's Idea link on the Clip — read live from the
+ * Production (never copied); hidden when it has none (round 60: Note removed).
  */
 function ProductionIdeaBlock({ rp }) {
-  if (!rp || (!rp.ideaUrl && !rp.noteUrl)) return null;
+  if (!rp?.ideaUrl) return null;
   return (
     <div className="mt-4 border-t border-line-subtle pt-4">
       <p className="flex min-w-0 items-center gap-2.5 text-sm font-semibold text-fg">
@@ -765,16 +762,9 @@ function ProductionIdeaBlock({ rp }) {
         </span>
       </p>
       <dl className="mt-1 divide-y divide-line-subtle">
-        {rp.ideaUrl && (
-          <Row icon={Link2} label="Idea">
-            <ExternalUrl href={rp.ideaUrl} />
-          </Row>
-        )}
-        {rp.noteUrl && (
-          <Row icon={Link2} label="Note">
-            <ExternalUrl href={rp.noteUrl} />
-          </Row>
-        )}
+        <Row icon={Link2} label="Idea">
+          <ExternalUrl href={rp.ideaUrl} />
+        </Row>
       </dl>
     </div>
   );
@@ -800,6 +790,20 @@ function ClipInfoColumn({ panel }) {
         <Row icon={PlayCircle} label="Video Type">
           {panel.videoType ?? dash}
         </Row>
+        {/* Round 60: ความยาวคลิป (details.durationSec) · วัตถุประสงค์ (details.purpose; hidden when empty). */}
+        <Row icon={Timer} label="ความยาวคลิป">
+          {panel.durationLabel ?? dash}
+        </Row>
+        {panel.purpose && (
+          <Row icon={Target} label="วัตถุประสงค์">
+            <span
+              title={panel.purpose.hint}
+              className="inline-flex items-center rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent-fg"
+            >
+              {panel.purpose.label}
+            </span>
+          </Row>
+        )}
       </dl>
 
       {panel.related && <RelatedBlock related={panel.related} />}

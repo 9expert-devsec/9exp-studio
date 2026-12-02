@@ -2,14 +2,15 @@
 
 // Create / Edit Task — Step 2 "Task Detail" for Clip (Figma node 126:2318).
 // Controlled by the drawer (values + setField), so Back → Step 1 → Add details
-// keeps everything. Sections: Video Overview · Brief & References · Related ·
+// keeps everything. Sections: Video Overview (round 60: + ความยาวคลิป,
+// วัตถุประสงค์คลิป) · Brief & References · Related ·
 // Related Production (round 45) · Work & Assign · Reviewer Assign · Timeline.
 // Candidate lists (assignee,
 // reviewers) and option lists come from the server; the save re-validates all of
 // it (lib/tasks/details.js).
 
 import { useEffect } from "react";
-import { PlayCircle } from "lucide-react";
+import { PlayCircle, Timer, X } from "lucide-react";
 import Combobox from "@/components/ui/Combobox";
 import { DateTimeField, Field, ReferenceField, Section } from "@/components/tasks/DetailBlocks";
 import PersonPicker from "@/components/tasks/PersonPicker";
@@ -19,6 +20,7 @@ import RichTextEditor from "@/components/ui/RichTextEditor";
 import { FieldError, input, label } from "@/components/projects/ProjectForm";
 import { WORK_LEVELS } from "@/lib/tasks/types";
 import { clipFileLocation } from "@/lib/tasks/clipFlow";
+import { CLIP_PURPOSES } from "@/lib/tasks/clipMeta";
 import PlatformIcon from "./PlatformIcon";
 
 const FILE_LOCATION_MAX = 1000;
@@ -28,6 +30,8 @@ export const emptyClipDetails = (relatedProduction = "") => ({
   videoType: "",
   platforms: [],
   fileLocation: "",
+  duration: "", // ความยาวคลิป as typed: "12:30" / "12" (minutes) / "1:05:20" → details.durationSec
+  purpose: "", // วัตถุประสงค์: "" | "pull" | "push" | "sell" → details.purpose
   editingRequirements: "",
   referenceUrl: "",
   related: null, // ONE item: { kind, refId, code, name, iconUrl, isInhouse } (lib/tasks/related.js)
@@ -117,6 +121,30 @@ export default function ClipDetailsStep({ values, setField, errors, projectId, o
             describedBy="clip-platforms-error"
           />
         </Field>
+        <Field
+          id="clip-duration"
+          title="ความยาวคลิป (Optional)"
+          error={err("duration")}
+          hint="นาที:วินาที เช่น 12:30 · ใส่แค่ตัวเลข = นาที · เกินชั่วโมงใช้ ชม.:นาที:วินาที"
+        >
+          <div className="relative">
+            <Timer className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-muted" aria-hidden="true" />
+            <input
+              id="clip-duration"
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
+              maxLength={10}
+              placeholder="12:30"
+              value={values.duration ?? ""}
+              onChange={(e) => setField("duration", e.target.value)}
+              className={`${input} pl-9`}
+              aria-invalid={!!err("duration") || undefined}
+              aria-describedby="clip-duration-error"
+            />
+          </div>
+        </Field>
+        <PurposeField value={values.purpose ?? ""} onChange={(v) => setField("purpose", v)} error={err("purpose")} />
         {linkedLocation.fromProduction ? (
           // Round 59: linked to a Production → ITS File Location (read-only); the
           // clip's own stored value is kept (still posted unchanged), just not used.
@@ -278,4 +306,45 @@ export default function ClipDetailsStep({ values, setField, errors, projectId, o
   );
 }
 
-
+/**
+ * Round 60: วัตถุประสงค์คลิป — single choice, optional (no option checked = none),
+ * cleared with ×. Every Video Type may use it.
+ */
+function PurposeField({ value, onChange, error }) {
+  return (
+    <fieldset className="relative min-w-0" aria-describedby="clip-purpose-error">
+      <legend className={label}>วัตถุประสงค์คลิป (Optional)</legend>
+      {value && (
+        <button
+          type="button"
+          onClick={() => onChange("")}
+          aria-label="ล้างวัตถุประสงค์คลิป"
+          className="absolute -top-1.5 right-0 inline-flex min-h-8 items-center gap-1 rounded-full px-2 text-xs text-fg-muted transition-colors hover:bg-card-inset hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-500"
+        >
+          <X className="size-3.5" aria-hidden="true" />
+          ล้าง
+        </button>
+      )}
+      <div role="radiogroup" aria-label="วัตถุประสงค์คลิป" className="grid grid-cols-3 gap-1 rounded-[12px] border border-line p-1">
+        {CLIP_PURPOSES.map((o) => (
+          <label
+            key={o.key}
+            className="flex min-h-12 cursor-pointer flex-col items-center justify-center rounded-[10px] border border-transparent px-2 py-1.5 text-center text-fg-muted transition-colors hover:text-fg has-[:checked]:border-brand-500 has-[:checked]:bg-accent-soft has-[:checked]:text-accent-fg has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand-500"
+          >
+            <input
+              type="radio"
+              name="clip-purpose"
+              value={o.key}
+              checked={value === o.key}
+              onChange={() => onChange(o.key)}
+              className="sr-only"
+            />
+            <span className="text-sm font-semibold">{o.label}</span>
+            <span className="mt-0.5 text-[11px] leading-tight">{o.hint}</span>
+          </label>
+        ))}
+      </div>
+      <FieldError id="clip-purpose-error" error={error} />
+    </fieldset>
+  );
+}
