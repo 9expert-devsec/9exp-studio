@@ -210,7 +210,8 @@ async function findExternalPerson(formData) {
 }
 
 /** Tasks whose Presenters include this external person. */
-const externalUsage = (id) => Task.countDocuments({ "details.presenters": { $elemMatch: { kind: "external", id } } });
+const externalUsage = (id) =>
+  Task.countDocuments({ $or: [{ "details.presenters": { $elemMatch: { kind: "external", id } } }, { "details.presentersSecondary": { $elemMatch: { kind: "external", id } } }] });
 
 /** Rename + note. The new name's nameKey must stay unique (case/space-insensitive). */
 export async function updateExternalPersonAction(formData) {

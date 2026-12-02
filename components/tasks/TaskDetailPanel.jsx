@@ -46,7 +46,9 @@ import {
   Hash,
   Images,
   Layers,
+  Lightbulb,
   Link2,
+  MapPin,
   ListChecks,
   Loader2,
   Lock,
@@ -72,8 +74,6 @@ import ReviewDialog from "@/components/tasks/ReviewDialog";
 import ReviewsTab from "@/components/tasks/ReviewsTab";
 import WorkPlanTab from "@/components/tasks/WorkPlanTab";
 import { CopyIconButton, CopyTextButton } from "@/components/ui/CopyButton";
-import { sessionTimeLabel } from "@/lib/tasks/shootSessions";
-import { formatThaiDay } from "@/lib/projects/format";
 import TypeStatusCard, { ShootDialog } from "@/components/tasks/TypeStatusCard";
 import Modal from "@/components/ui/Modal";
 import {
@@ -552,8 +552,12 @@ function InfoColumn({ panel }) {
             <Row icon={Video} label={panel.videographers.length === 1 ? "Videographer" : "Videographers"}>
               <PeopleList people={panel.videographers} empty="Unassigned" />
             </Row>
-            <Row icon={Mic} label={panel.presenters.length === 1 ? "Presenter" : "Presenters"}>
+            {/* Round 59: ผู้ดำเนินรายการหลัก / รอง (stored presenters / presentersSecondary). */}
+            <Row icon={Mic} label="ผู้ดำเนินรายการหลัก">
               <PeopleList people={panel.presenters} empty="None" />
+            </Row>
+            <Row icon={Mic} label="ผู้ดำเนินรายการรอง">
+              <PeopleList people={panel.presentersSecondary ?? []} empty="None" />
             </Row>
           </>
         ) : (
@@ -562,12 +566,12 @@ function InfoColumn({ panel }) {
           </Row>
         )}
         {panel.scriptUrl && (
-          <Row icon={Link2} label="Script Reference">
+          <Row icon={Link2} label="Idea">
             <ExternalUrl href={panel.scriptUrl} />
           </Row>
         )}
         {panel.recordUrl && (
-          <Row icon={Link2} label="File Record">
+          <Row icon={Link2} label="Note">
             <ExternalUrl href={panel.recordUrl} />
           </Row>
         )}
@@ -592,26 +596,18 @@ function InfoColumn({ panel }) {
           </Row>
         )}
         {panel.type === "production" && (
-          // Round 57.1: one line per นัดถ่าย session — date · time range · location.
-          <Row icon={Camera} label="นัดถ่าย">
-            {panel.shootSessions.length ? (
-              <ul className="flex flex-col gap-1">
-                {panel.shootSessions.map((x) => (
-                  <li key={x._id}>
-                    <span className="font-medium">{formatThaiDay(x.date, { weekday: false })}</span>
-                    <span className="text-fg-muted"> · </span>
-                    {sessionTimeLabel(x)}
-                    {x.location && (
-                      <>
-                        <span className="text-fg-muted"> · </span>
-                        {x.location}
-                      </>
-                    )}
-                  </li>
+          // Round 59: task-level สถานที่ถ่ายทำ (the นัดถ่าย sessions live in Work Plan now).
+          <Row icon={MapPin} label="สถานที่ถ่ายทำ">
+            {panel.locations.length ? (
+              <span className="flex flex-wrap gap-1.5">
+                {panel.locations.map((l) => (
+                  <span key={l} className="rounded-full bg-card-inset px-2 py-0.5 text-sm">
+                    {l}
+                  </span>
                 ))}
-              </ul>
+              </span>
             ) : (
-              <span className="text-fg-muted">ยังไม่ได้นัดถ่าย</span>
+              dash
             )}
           </Row>
         )}
@@ -754,6 +750,36 @@ function RelatedProductionBlock({ clip }) {
 
 const dash = <span className="text-fg-muted">—</span>;
 
+/**
+ * Round 59: a linked Production's Idea / Note links on the Clip — read live from the
+ * Production (never copied); hidden when it has neither.
+ */
+function ProductionIdeaBlock({ rp }) {
+  if (!rp || (!rp.ideaUrl && !rp.noteUrl)) return null;
+  return (
+    <div className="mt-4 border-t border-line-subtle pt-4">
+      <p className="flex min-w-0 items-center gap-2.5 text-sm font-semibold text-fg">
+        <Lightbulb className="size-4 shrink-0 text-fg-muted" aria-hidden="true" />
+        <span className="truncate" title={rp.label}>
+          Idea Content · จาก {rp.label}
+        </span>
+      </p>
+      <dl className="mt-1 divide-y divide-line-subtle">
+        {rp.ideaUrl && (
+          <Row icon={Link2} label="Idea">
+            <ExternalUrl href={rp.ideaUrl} />
+          </Row>
+        )}
+        {rp.noteUrl && (
+          <Row icon={Link2} label="Note">
+            <ExternalUrl href={rp.noteUrl} />
+          </Row>
+        )}
+      </dl>
+    </div>
+  );
+}
+
 /** Clip left column (Figma 341:*, round 45). */
 function ClipInfoColumn({ panel }) {
   const { clip } = panel;
@@ -778,6 +804,7 @@ function ClipInfoColumn({ panel }) {
 
       {panel.related && <RelatedBlock related={panel.related} />}
       <RelatedProductionBlock clip={clip} />
+      <ProductionIdeaBlock rp={clip.relatedProduction} />
 
       <dl className="mt-4 divide-y divide-line-subtle border-t border-line-subtle">
         <Row icon={UserRound} label="Assignee">
@@ -796,6 +823,22 @@ function ClipInfoColumn({ panel }) {
         </Row>
         <Row icon={CalendarClock} label="Due">
           {panel.due.label ?? dash}
+        </Row>
+        {/* Round 59: the linked Production's File Location replaces the Clip's own. */}
+        <Row icon={HardDrive} label="File Location">
+          {panel.fileLocation ? (
+            <span className="flex items-start gap-1">
+              <span className="min-w-0">
+                <span className="block break-all font-mono text-xs">{panel.fileLocation}</span>
+                {clip.fileLocationFromProduction && <span className="text-[11px] text-fg-muted">จาก Production</span>}
+              </span>
+              <CopyButton value={panel.fileLocation} label="file location" />
+            </span>
+          ) : clip.fileLocationFromProduction ? (
+            <span className="text-fg-muted">Production ยังไม่มี File Location</span>
+          ) : (
+            dash
+          )}
         </Row>
         <Row icon={Clock} label="Created">
           {panel.created.atLabel}

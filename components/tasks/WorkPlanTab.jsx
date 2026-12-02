@@ -20,6 +20,8 @@ import { logAsPlannedAction } from "@/app/(app)/projects/workplan-actions";
 import { invalidateTaskPanel } from "@/components/tasks/panelCache";
 import { toast } from "@/components/ui/Toast";
 import { LogDialog, PlanDialog } from "@/components/tasks/WorkPlanDialogs";
+import { ShootDialog } from "@/components/tasks/TypeStatusCard";
+import { sessionTimeLabel } from "@/lib/tasks/shootSessions";
 import Avatar from "@/components/ui/Avatar";
 import { buttonClass } from "@/components/ui/Button";
 import { input, label } from "@/components/projects/ProjectForm";
@@ -79,7 +81,12 @@ export default function WorkPlanTab({ panel }) {
   const formers = wp.people.filter((p) => p.former);
 
   if (!person) {
-    return <p className="rounded-[12px] bg-card-inset py-10 text-center text-sm text-fg-muted">ยังไม่มีผู้รับผิดชอบสำหรับ Work Plan ของ Task นี้</p>;
+    return (
+      <div className="flex flex-col gap-4">
+        {panel.type === "production" && <ShootStrip panel={panel} />}
+        <p className="rounded-[12px] bg-card-inset py-10 text-center text-sm text-fg-muted">ยังไม่มีผู้รับผิดชอบสำหรับ Work Plan ของ Task นี้</p>
+      </div>
+    );
   }
   const rows = buildRows(plans, logs, { from, to, today: wp.today, dueDate: wp.dueDate });
   const sum = summaryCards(plans, logs, { from, to, today: wp.today });
@@ -137,6 +144,7 @@ export default function WorkPlanTab({ panel }) {
         </div>
       </div>
 
+      {panel.type === "production" && <ShootStrip panel={panel} />}
       {canAddLog && !logReady && (
         <p id="wp-not-started" className="-mt-2 text-right text-xs text-fg-muted">{logMessage}</p>
       )}
@@ -259,7 +267,15 @@ function Lane({ entries, kind, tall = false }) {
           );
         }
         const s = toMin(e.start);
-        return <span key={e.id} className={`absolute inset-y-0 ${radius} ${fill}`} style={blockStyle(s, toMin(e.end) - s)} title={entryLabel(e)} />;
+        // Round 59: a shoot-session plan reads "นัดถ่าย …" and is outlined, unlike hand-made plans.
+        return (
+          <span
+            key={e.id}
+            className={`absolute inset-y-0 ${radius} ${fill} ${e.linked ? "ring-1 ring-inset ring-fg/40" : ""}`}
+            style={blockStyle(s, toMin(e.end) - s)}
+            title={e.linked ? `นัดถ่าย ${entryLabel(e)}` : entryLabel(e)}
+          />
+        );
       })}
     </div>
   );
@@ -405,6 +421,43 @@ function LogAsPlannedButton({ panel, person, date }) {
   );
 }
 
+/**
+ * Round 59 — Production "นัดถ่าย" strip: every shoot session (date · time, "+1 วัน"
+ * overnight) and the "ตั้งวันถ่ายทำ / แก้ไขนัดถ่าย" dialog (the Status card's,
+ * setShootAction). Saving refetches the panel (invalidateTaskPanel), so the strip
+ * and the linked "นัดถ่าย" plans update at once.
+ */
+function ShootStrip({ panel }) {
+  const [open, setOpen] = useState(false);
+  const sessions = panel.shootSessions ?? [];
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[14px] border border-line px-3.5 py-3">
+      <p className="flex shrink-0 items-center gap-2 text-sm font-semibold text-fg">
+        <Camera className="size-4 text-fg-muted" aria-hidden="true" />
+        นัดถ่าย
+      </p>
+      {sessions.length ? (
+        <ul className="flex min-w-0 flex-1 flex-wrap gap-1.5" aria-label="วันนัดถ่าย">
+          {sessions.map((x) => (
+            <li key={x._id} className="rounded-full bg-plan-soft px-2.5 py-0.5 text-xs text-plan-fg">
+              <span className="font-semibold">{formatThaiDay(x.date, { weekday: false })}</span> · {sessionTimeLabel(x)}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="min-w-0 flex-1 text-sm text-fg-muted">ยังไม่ได้นัดถ่าย</p>
+      )}
+      {panel.canChangeStatus && (
+        <button type="button" onClick={() => setOpen(true)} className={buttonClass("outline", "min-h-9 shrink-0")}>
+          <Pencil className="size-4" aria-hidden="true" />
+          {sessions.length ? "แก้ไขนัดถ่าย" : "ตั้งวันถ่ายทำ"}
+        </button>
+      )}
+      {open && <ShootDialog panel={panel} open onClose={() => setOpen(false)} />}
+    </div>
+  );
+}
+
 // ── Table ─────────────────────────────────────────────────────────────────
 
 const COLS = "grid grid-cols-[8.5rem_minmax(8rem,1fr)_4.5rem_4.5rem_5.5rem] items-center gap-3";
@@ -471,7 +524,15 @@ function DayRow({ row, isToday, withYear, expanded, onToggle, canEdit, canEditLo
           >
             <ChevronRight className={`mt-0.5 size-4 shrink-0 text-fg-muted transition-transform ${expanded ? "rotate-90" : ""}`} aria-hidden="true" />
             <span>
-              <span className="block text-sm font-bold text-fg">{formatThaiDay(row.date, { year: withYear })}</span>
+              <span className="flex items-center gap-1.5 text-sm font-bold text-fg">
+                {formatThaiDay(row.date, { year: withYear })}
+                {row.plans.some((p) => p.linked) && (
+                  <span className="inline-flex items-center gap-0.5 rounded-full bg-plan-soft px-1.5 py-px text-[10px] font-semibold text-plan-fg">
+                    <Camera className="size-2.5" aria-hidden="true" />
+                    นัดถ่าย
+                  </span>
+                )}
+              </span>
               {row.label && <span className={`block text-[11px] font-semibold ${LABEL_TONE[row.label.key]}`}>{row.label.text}</span>}
             </span>
           </button>

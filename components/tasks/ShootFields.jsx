@@ -1,18 +1,19 @@
 "use client";
 
 // "นัดถ่าย" sessions editor (round 57.1, Production only): one row per shoot day —
-// วันที่* · เวลาเริ่ม* · เวลาจบ · สถานที่ · remove — and "+ เพิ่มวันถ่าย" (consecutive
-// or scattered dates). 24 h times (components/ui/TimePicker.jsx). An end time
-// earlier than the start = ends the next day ("+1 วัน"). A row without an end time
-// gets no Work Plan (hint under it). Used by the Edit / Create Step 2 form and the
-// Task Detail "ตั้งวันถ่ายทำ / แก้ไขนัดถ่าย" dialog. Rules + the server's re-check:
+// วันที่* · เวลาเริ่ม* · เวลาจบ · remove — and "+ เพิ่มวันถ่าย" (consecutive or
+// scattered dates). 24 h times (components/ui/TimePicker.jsx). An end time earlier
+// than the start = ends the next day ("+1 วัน"). A row without an end time gets no
+// Work Plan (hint under it). Round 59: only in the "ตั้งวันถ่ายทำ / แก้ไขนัดถ่าย"
+// dialog (Status card + Work Plan tab); no per-session สถานที่ (task-level
+// details.locations). Rules + the server's re-check:
 // lib/tasks/shootSessions.js (parseShootSessions). Errors: "shootSessions.<i>.<field>".
 
 import { Plus, Trash2 } from "lucide-react";
 import { FieldError, input, label } from "@/components/projects/ProjectForm";
 import { buttonClass } from "@/components/ui/Button";
 import TimePicker from "@/components/ui/TimePicker";
-import { NO_END_HINT, SESSIONS_MAX, SESSION_LOCATION_MAX, isOvernight } from "@/lib/tasks/shootSessions";
+import { NO_END_HINT, SESSIONS_MAX, isOvernight } from "@/lib/tasks/shootSessions";
 import { addDays, isDateStr } from "@/lib/tasks/workplan";
 
 let seq = 0;
@@ -24,11 +25,10 @@ export const newSessionRow = (prev) => ({
   date: prev && isDateStr(prev.date) ? addDays(prev.date, 1) : "",
   startTime: prev?.startTime ?? "",
   endTime: prev?.endTime ?? "",
-  location: prev?.location ?? "",
 });
 
 /** Rows → the posted shape (client keys dropped). */
-export const sessionRowsPayload = (rows) => (rows ?? []).map(({ _id, date, startTime, endTime, location }) => ({ _id, date, startTime, endTime, location }));
+export const sessionRowsPayload = (rows) => (rows ?? []).map(({ _id, date, startTime, endTime }) => ({ _id, date, startTime, endTime }));
 
 /**
  * @param {{ id: string, rows: object[], onChange: (rows: object[]) => void, errors?: Record<string, string> }} props
@@ -88,20 +88,6 @@ export default function ShootSessionsFields({ id, rows, onChange, errors = {} })
                 <TimePicker id={`${rid}-end`} value={r.endTime} onChange={(v) => set(i, "endTime", v)} invalid={!!err(i, "endTime")} describedBy={`${rid}-end-error ${rid}-end-hint`} />
                 <FieldError id={`${rid}-end-error`} error={err(i, "endTime")} />
               </div>
-            </div>
-            <div>
-              <label htmlFor={`${rid}-location`} className={label}>สถานที่</label>
-              <input
-                id={`${rid}-location`}
-                maxLength={SESSION_LOCATION_MAX}
-                placeholder="เช่น Studio A"
-                value={r.location}
-                onChange={(e) => set(i, "location", e.target.value)}
-                className={input}
-                aria-invalid={!!err(i, "location") || undefined}
-                aria-describedby={`${rid}-location-error`}
-              />
-              <FieldError id={`${rid}-location-error`} error={err(i, "location")} />
             </div>
             <p id={`${rid}-end-hint`} className="text-xs text-fg-muted">
               {!r.endTime ? NO_END_HINT : isOvernight(r) ? "จบวันถัดไป (+1 วัน)" : ""}

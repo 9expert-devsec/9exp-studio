@@ -1,15 +1,19 @@
 "use client";
 
-// Create / Edit Task — Step 2 "Task Detail" for Production (Figma 208:185, round
-// 38). Controlled by the drawer (values + setField). Cards: Brief & References ·
-// Related · Roles & Assignments · ช่วงเวลางาน · นัดถ่าย (round 57.1: a list of shoot
-// days, components/tasks/ShootFields.jsx). Nothing is required. The save
-// re-validates everything (lib/tasks/details.js parseProductionDetails).
+// Create / Edit Task — Step 2 "Task Detail" for Production (Figma 208:185, rounds
+// 38 / 59). Controlled by the drawer (values + setField). Cards: Idea Content
+// (Brief · Idea = scriptUrl · Note = recordUrl, "File Record" before round 59) ·
+// Related · Roles & Assignments · ช่วงเวลางาน · Location. The save re-validates
+// everything (lib/tasks/details.js parseProductionDetails).
 //   - Videographer: one or more accounts whose role may do Production; the FIRST
 //     one becomes the task's assignee.
-//   - Presenter: accounts (any active one) or external people typed by name —
-//     saved for reuse when the task is saved (MultiPersonPicker allowExternal).
+//   - ผู้ดำเนินรายการหลัก / ผู้ดำเนินรายการรอง (Optional) (round 59; stored as
+//     presenters / presentersSecondary): accounts (any active one) or external
+//     people typed by name — saved for reuse when the task is saved.
 //   - Start / Due Date = the task's start / due (09:00 / 18:00 Bangkok).
+//   - สถานที่ถ่ายทำ: REQUIRED, ≥ 1 (components/tasks/LocationPicker.jsx).
+// Round 59: no นัดถ่าย here — shoot sessions are set from the Status card /
+// Work Plan tab dialog ("ตั้งวันถ่ายทำ").
 
 import { DateTimeField, Field, ReferenceField, Section } from "@/components/tasks/DetailBlocks";
 import MultiPersonPicker from "@/components/tasks/MultiPersonPicker";
@@ -17,7 +21,7 @@ import RelatedPicker from "@/components/tasks/RelatedPicker";
 import RichTextEditor from "@/components/ui/RichTextEditor";
 import { FieldError, label } from "@/components/projects/ProjectForm";
 import { PRODUCTION_PEOPLE_MAX } from "@/lib/tasks/production";
-import ShootSessionsFields from "@/components/tasks/ShootFields";
+import LocationPicker from "@/components/tasks/LocationPicker";
 
 /** Empty Step 2 values (also the shape posted as `details` JSON). */
 export const emptyProductionDetails = () => ({
@@ -26,13 +30,13 @@ export const emptyProductionDetails = () => ({
   recordUrl: "",
   related: null,
   videographers: [], // [{ kind: "user", id }]
-  presenters: [], // [{ kind: "user" | "external", id } | { kind: "external", name }]
+  presenters: [], // ผู้ดำเนินรายการหลัก: [{ kind: "user" | "external", id } | { kind: "external", name }]
+  presentersSecondary: [], // ผู้ดำเนินรายการรอง (same shape)
   startDate: "",
   startTime: "",
   dueDate: "",
   dueTime: "",
-  // Round 57.1: "นัดถ่าย" sessions [{ _id, date, startTime, endTime, location }].
-  shootSessions: [],
+  locations: [], // สถานที่ถ่ายทำ (round 59)
 });
 
 /**
@@ -40,13 +44,14 @@ export const emptyProductionDetails = () => ({
  * reads both shapes — lib/tasks/production.js readProductionPeople).
  * @param {{ values: object, setField: (field: string, value: unknown) => void,
  *           errors: Record<string, string>, projectId: string, externals?: object[],
- *           people: { videographer: object[], presenter: object[] } }} props
+ *           people: { videographer: object[], presenter: object[] },
+ *           locationSuggestions?: { label: string, count: number }[] }} props
  */
-export default function ProductionDetailsStep({ values, setField, errors, projectId, people, externals = [] }) {
+export default function ProductionDetailsStep({ values, setField, errors, projectId, people, externals = [], locationSuggestions = [] }) {
   const err = (f) => errors[f];
   return (
     <div className="flex flex-col gap-4">
-      <Section id="sec-production-brief" title="Brief & References" subtitle="Tell what it should be about and how it should look.">
+      <Section id="sec-production-brief" title="Idea Content" subtitle="Tell what should be about and how it should look.">
         <div>
           <p id="production-brief-label" className={label}>Brief</p>
           <RichTextEditor
@@ -61,14 +66,14 @@ export default function ProductionDetailsStep({ values, setField, errors, projec
         </div>
         <ReferenceField
           id="production-script"
-          title="Script Reference"
+          title="Idea"
           value={values.scriptUrl}
           onChange={(v) => setField("scriptUrl", v)}
           error={err("scriptUrl")}
         />
         <ReferenceField
           id="production-record"
-          title="File Record"
+          title="Note"
           value={values.recordUrl}
           onChange={(v) => setField("recordUrl", v)}
           error={err("recordUrl")}
@@ -98,7 +103,7 @@ export default function ProductionDetailsStep({ values, setField, errors, projec
             emptyText="No project members work on production"
           />
         </Field>
-        <Field id="production-presenters" title="Presenter" error={err("presenters")}>
+        <Field id="production-presenters" title="ผู้ดำเนินรายการหลัก" error={err("presenters")}>
           <MultiPersonPicker
             id="production-presenters"
             people={people.presenter ?? []}
@@ -108,6 +113,18 @@ export default function ProductionDetailsStep({ values, setField, errors, projec
             onChange={(next) => setField("presenters", next)}
             max={PRODUCTION_PEOPLE_MAX}
             error={err("presenters")}
+          />
+        </Field>
+        <Field id="production-presenters-secondary" title="ผู้ดำเนินรายการรอง (Optional)" error={err("presentersSecondary")}>
+          <MultiPersonPicker
+            id="production-presenters-secondary"
+            people={people.presenter ?? []}
+            externals={externals}
+            allowExternal
+            value={values.presentersSecondary ?? []}
+            onChange={(next) => setField("presentersSecondary", next)}
+            max={PRODUCTION_PEOPLE_MAX}
+            error={err("presentersSecondary")}
           />
         </Field>
       </Section>
@@ -138,8 +155,16 @@ export default function ProductionDetailsStep({ values, setField, errors, projec
           />
         </div>
       </Section>
-      <Section id="sec-production-shoot" title="นัดถ่าย" subtitle="วัน เวลา และสถานที่ถ่ายจริง เพิ่มได้หลายวัน">
-        <ShootSessionsFields id="production-shoot" rows={values.shootSessions ?? []} onChange={(rows) => setField("shootSessions", rows)} errors={errors} />
+      <Section id="sec-production-location" title="Location" subtitle="สถานที่ถ่ายทำ เพิ่มได้หลายแห่ง">
+        <Field id="production-locations" title="สถานที่ถ่ายทำ" required error={err("locations")}>
+          <LocationPicker
+            id="production-locations"
+            value={values.locations ?? []}
+            onChange={(next) => setField("locations", next)}
+            suggestions={locationSuggestions}
+            error={err("locations")}
+          />
+        </Field>
       </Section>
     </div>
   );

@@ -51,6 +51,7 @@ import mongoose from "mongoose";
 import { bangkokDay } from "@/lib/tasks/workplan";
 import { AUTO_DUE_TIME, autoDueDay, autoStatusForSessions, isHexId, parseShootSessions, sessionsFromDetails } from "@/lib/tasks/shootSessions";
 import { syncShootPlans } from "@/lib/tasks/shootPlanStore";
+import { moveSessionLocations } from "@/lib/tasks/production";
 import { recheckAssetDependents, recheckAssetTask, readinessOf } from "@/lib/tasks/assetFlowStore";
 import { draftExitTarget } from "@/lib/tasks/assets";
 import { folderSuffixForType, parseFolderId } from "@/lib/tasks/folderId";
@@ -180,7 +181,10 @@ export async function createTaskAction(formData) {
   if (extra.errors) return fail(CHECK_FIELDS, extra.errors);
   const { folder: folderSpec, ...more } = extra.values ?? { details: {}, assignee: null, startAt: null, dueAt: null };
   // Production: new external presenter names → saved ExternalPerson ids (reused by nameKey).
-  if (type === "production" && extra.values) more.details.presenters = await resolvePresenters(more.details.presenters, viewer.id);
+  if (type === "production" && extra.values) {
+    more.details.presenters = await resolvePresenters(more.details.presenters, viewer.id);
+    more.details.presentersSecondary = await resolvePresenters(more.details.presentersSecondary, viewer.id); // round 59
+  }
   // Round 57.1: sessions → Due fill + ยังไม่เริ่ม → นัดถ่ายแล้ว.
   const autoStatus = extra.values ? shootSideEffects({ type, status, details: {} }, more) : null;
 
@@ -286,7 +290,10 @@ export async function updateTaskAction(formData) {
   if (extra.values) {
     const { folder, ...values } = extra.values;
     // Production: new external presenter names → saved ExternalPerson ids (reused by nameKey).
-    if (task.type === "production") values.details.presenters = await resolvePresenters(values.details.presenters, viewer.id);
+    if (task.type === "production") {
+      values.details.presenters = await resolvePresenters(values.details.presenters, viewer.id);
+      values.details.presentersSecondary = await resolvePresenters(values.details.presentersSecondary, viewer.id); // round 59
+    }
     // Round 57.1: sessions → Due fill + ยังไม่เริ่ม → นัดถ่ายแล้ว (status in the same write).
     autoStatus = shootSideEffects(task, values);
     if (autoStatus) Object.assign(values, { status: autoStatus, statusBeforeHold: null });
@@ -527,7 +534,8 @@ export async function setShootAction(formData) {
   });
   if (parsed.errors) return fail(CHECK_FIELDS, parsed.errors);
 
-  const details = { ...(task.details ?? {}), shootSessions: parsed.value };
+  // Round 59: a session location still stored (not migrated yet) moves to the task's locations.
+  const details = { ...(task.details ?? {}), locations: moveSessionLocations(task.details).locations, shootSessions: parsed.value };
   delete details.shoot; // converted (round 57.1)
   const values = { details, startAt: task.startAt ?? null, dueAt: task.dueAt ?? null };
   let to = shootSideEffects(task, values);

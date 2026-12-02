@@ -18,6 +18,7 @@ import RelatedProductionPicker from "@/components/tasks/RelatedProductionPicker"
 import RichTextEditor from "@/components/ui/RichTextEditor";
 import { FieldError, input, label } from "@/components/projects/ProjectForm";
 import { WORK_LEVELS } from "@/lib/tasks/types";
+import { clipFileLocation } from "@/lib/tasks/clipFlow";
 import PlatformIcon from "./PlatformIcon";
 
 const FILE_LOCATION_MAX = 1000;
@@ -48,6 +49,11 @@ export const emptyClipDetails = (relatedProduction = "") => ({
  *           people: { assignee: object[], contentReviewer: object[], videoReviewer: object[] } }} props
  */
 export default function ClipDetailsStep({ values, setField, errors, projectId, options, people, productions = [], focusField = "" }) {
+  // Round 59: the one Clip File Location rule (lib/tasks/clipFlow.js clipFileLocation).
+  const linkedLocation = clipFileLocation(
+    { relatedProductionId: values.relatedProduction, fileLocation: values.fileLocation },
+    productions.find((p) => p.id === values.relatedProduction) ?? null
+  );
   // Opened from Task Detail "เชื่อม": bring the Related Production field into view.
   useEffect(() => {
     if (focusField !== "relatedProduction") return;
@@ -111,19 +117,34 @@ export default function ClipDetailsStep({ values, setField, errors, projectId, o
             describedBy="clip-platforms-error"
           />
         </Field>
-        <Field id="clip-file-location" title="File Location" error={err("fileLocation")}>
-          <textarea
-            id="clip-file-location"
-            rows={2}
-            maxLength={FILE_LOCATION_MAX}
-            placeholder="Path or link to the source files"
-            value={values.fileLocation}
-            onChange={(e) => setField("fileLocation", e.target.value)}
-            className={`${input} resize-y`}
-            aria-invalid={!!err("fileLocation") || undefined}
-            aria-describedby="clip-file-location-error"
-          />
-        </Field>
+        {linkedLocation.fromProduction ? (
+          // Round 59: linked to a Production → ITS File Location (read-only); the
+          // clip's own stored value is kept (still posted unchanged), just not used.
+          <div className="min-w-0">
+            <p className={label}>
+              File Location <span className="font-normal text-fg-muted">· จาก Production</span>
+            </p>
+            <p
+              className={`rounded-[10px] border border-line bg-card-inset px-3 py-2.5 text-sm ${linkedLocation.value ? "break-all font-mono text-fg" : "text-fg-muted"}`}
+            >
+              {linkedLocation.value || "Production ยังไม่มี File Location"}
+            </p>
+          </div>
+        ) : (
+          <Field id="clip-file-location" title="File Location" error={err("fileLocation")}>
+            <textarea
+              id="clip-file-location"
+              rows={2}
+              maxLength={FILE_LOCATION_MAX}
+              placeholder="Path or link to the source files"
+              value={values.fileLocation}
+              onChange={(e) => setField("fileLocation", e.target.value)}
+              className={`${input} resize-y`}
+              aria-invalid={!!err("fileLocation") || undefined}
+              aria-describedby="clip-file-location-error"
+            />
+          </Field>
+        )}
       </Section>
 
       <Section id="sec-brief" title="Brief & References" subtitle="Tell what it should be about and how it should look.">

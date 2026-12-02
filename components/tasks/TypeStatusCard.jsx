@@ -260,7 +260,7 @@ export function ShootDialog({ panel, open, onClose, advance = false }) {
 
 function ShootForm({ panel, advance, onDone }) {
   const [rows, setRows] = useState(() => {
-    const saved = (panel.shootSessions ?? []).map((x) => ({ key: x._id, _id: x._id, date: x.date, startTime: x.startTime, endTime: x.endTime ?? "", location: x.location ?? "" }));
+    const saved = (panel.shootSessions ?? []).map((x) => ({ key: x._id, _id: x._id, date: x.date, startTime: x.startTime, endTime: x.endTime ?? "" }));
     return saved.length ? saved : [newSessionRow()];
   });
   const [errors, setErrors] = useState({});

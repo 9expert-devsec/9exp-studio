@@ -225,6 +225,7 @@ function TaskForm({ projectId, contentId, projectName, contentName, allowedTypes
                 folders={drawer.folders?.[type] ?? []}
                 externals={drawer.externals ?? []}
                 productions={drawer.productions ?? []}
+                locationSuggestions={drawer.locationSuggestions ?? []}
                 focusField={focusField}
               />
             )}
