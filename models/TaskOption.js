@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import { PLATFORM_MARK_KEYS, TASK_OPTION_LABEL_MAX, TASK_OPTION_LIST_KEYS } from "../lib/tasks/options.js";
+import { POST_TEMPLATE_KEYS } from "../lib/tasks/postWording.js";
 
 const { ObjectId } = mongoose.Schema.Types;
 
@@ -18,6 +19,8 @@ const TaskOptionSchema = new mongoose.Schema(
     // lists (the actions $unset it). Absent on legacy work types = unlinked:
     // warned in the admin table and excluded from pickers.
     platforms: { type: [{ type: ObjectId, ref: "TaskOption" }], default: undefined },
+    // Post Type list only (round 62): the wording template (lib/tasks/postWording.js).
+    template: { type: String, enum: [...POST_TEMPLATE_KEYS, null], default: undefined },
     order: { type: Number, default: 0 },
     active: { type: Boolean, default: true },
     createdBy: { type: ObjectId, ref: "User", required: true },

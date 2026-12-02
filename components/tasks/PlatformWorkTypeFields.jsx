@@ -1,7 +1,7 @@
 "use client";
 
-// Shared Platform + Work Type pair (Graphic "Work Type", Post "Post Type" — the
-// same Work Type list, round 27). Renders the two fields as siblings so the
+// Shared Platform + Work Type pair (Graphic "Work Type"; Post "Post Type" reads
+// its own Post Type list since round 62 — `listKey` "post_type"). Renders the two fields as siblings so the
 // parent decides the grid. Work types are those linked to the chosen platform
 // (active; the stored one stays listed); disabled until a platform is picked;
 // changing the platform clears an incompatible work type. Server rule:
@@ -24,9 +24,9 @@ const PlatformRow = ({ o }) => (
  *           setField: (field: string, value: unknown) => void, errors: Record<string, string>,
  *           options: { platform?: object[], work_type?: object[] } }} props
  */
-export default function PlatformWorkTypeFields({ idPrefix, workTypeTitle = "Work Type", values, setField, errors, options }) {
+export default function PlatformWorkTypeFields({ idPrefix, workTypeTitle = "Work Type", listKey = "work_type", values, setField, errors, options }) {
   const platforms = options.platform ?? [];
-  const workTypes = options.work_type ?? [];
+  const workTypes = options[listKey] ?? [];
   const selectedPlatform = platforms.find((o) => o.id === values.platform) ?? null;
   const platformChoices = platforms.filter((o) => o.active || o.id === values.platform);
 

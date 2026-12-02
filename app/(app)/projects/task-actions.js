@@ -36,6 +36,7 @@ import { appendedSortOrder, insertAfter, orderWrites, sortByOrder, validateReord
 import { buildTaskCopy } from "@/lib/tasks/duplicate";
 import { deleteActivity, editEntries, editPeopleKeys, loadActivityPage, logActivity } from "@/lib/tasks/activity";
 import { peopleNames, resolvePresenters } from "@/lib/tasks/externalPeople";
+import { resolvePlaylists } from "@/lib/tasks/playlists";
 import { searchRelated } from "@/lib/msdb";
 import { escapeRegex, parseBangkokDateTime } from "@/lib/projects/rules";
 import { assetRows } from "@/lib/tasks/assetRows";
@@ -186,6 +187,10 @@ export async function createTaskAction(formData) {
     more.details.presenters = await resolvePresenters(more.details.presenters, viewer.id);
     more.details.presentersSecondary = await resolvePresenters(more.details.presentersSecondary, viewer.id); // round 59
   }
+  // Round 62: Post playlists — new names become PostPlaylist ids.
+  if (more?.details && type === "post" && Array.isArray(more.details.playlists)) {
+    more.details.playlists = await resolvePlaylists(more.details.playlists, viewer.id);
+  }
   // Round 57.1: sessions → Due fill + ยังไม่เริ่ม → นัดถ่ายแล้ว.
   const autoStatus = extra.values ? shootSideEffects({ type, status, details: {} }, more) : null;
 
@@ -294,6 +299,10 @@ export async function updateTaskAction(formData) {
     if (task.type === "production") {
       values.details.presenters = await resolvePresenters(values.details.presenters, viewer.id);
       values.details.presentersSecondary = await resolvePresenters(values.details.presentersSecondary, viewer.id); // round 59
+    }
+    // Round 62: Post playlists — new names become PostPlaylist ids.
+    if (task.type === "post" && Array.isArray(values.details.playlists)) {
+      values.details.playlists = await resolvePlaylists(values.details.playlists, viewer.id);
     }
     // Round 57.1: sessions → Due fill + ยังไม่เริ่ม → นัดถ่ายแล้ว (status in the same write).
     autoStatus = shootSideEffects(task, values);

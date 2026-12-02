@@ -17,10 +17,25 @@ import { EXTERNAL_NAME_MAX, EXTERNAL_NOTE_MAX, cleanExternalName, externalNameKe
 import ExternalPerson from "@/models/ExternalPerson";
 import Task from "@/models/Task";
 import TaskOption from "@/models/TaskOption";
+import PostPlaylist from "@/models/PostPlaylist";
+import PostTagPreset from "@/models/PostTagPreset";
+import { getRelatedRef, searchRelated } from "@/lib/msdb";
+import { RELATED_KINDS } from "@/lib/tasks/related";
+import {
+  POST_TEMPLATE_KEYS,
+  PRESET_NAME_MAX,
+  PRESET_RELATED_MAX,
+  TAGS_MAX,
+  cleanPlaylistName,
+  normalizeTags,
+  playlistKey,
+} from "@/lib/tasks/postWording";
 
 const fail = (error) => ({ ok: false, error });
 const linkedMessage = (n) =>
-  `Linked to ${n} work type${n === 1 ? "" : "s"} — unlink ${n === 1 ? "it" : "them"} or deactivate the platform instead.`;
+  `Linked to ${n} work / post type${n === 1 ? "" : "s"} — unlink ${n === 1 ? "it" : "them"} or deactivate the platform instead.`;
+// Lists whose options link to platforms (round 62: + Post Type).
+const PLATFORM_LINKED_LISTS = ["work_type", "post_type"];
 const str = (v) => (typeof v === "string" ? v : "");
 
 async function findOption(formData) {
@@ -65,7 +80,13 @@ async function readFields(formData, list, selfId = null) {
     if (read.error) return { error: read.error };
     platforms = read.platforms;
   }
-  return { label, icon, platforms };
+  // Post Type (round 62): the wording template is required.
+  let template;
+  if (list.hasTemplate) {
+    template = str(formData.get("template"));
+    if (!POST_TEMPLATE_KEYS.includes(template)) return { error: "Choose a wording template (รูปแบบช่องกรอก)." };
+  }
+  return { label, icon, platforms, template };
 }
 
 export async function createTaskOptionAction(formData) {
@@ -84,6 +105,7 @@ export async function createTaskOptionAction(formData) {
       label: fields.label,
       icon: fields.icon,
       ...(list.hasPlatforms ? { platforms: fields.platforms } : {}),
+      ...(list.hasTemplate ? { template: fields.template } : {}),
       order: (last?.order ?? 0) + 1,
       active: true,
       createdBy: caller.me._id,
@@ -108,9 +130,14 @@ export async function updateTaskOptionAction(formData) {
 
   try {
     // platforms only exists on lists with hasPlatforms; strip it everywhere else.
-    const update = list.hasPlatforms
-      ? { $set: { label: fields.label, icon: fields.icon, platforms: fields.platforms } }
-      : { $set: { label: fields.label, icon: fields.icon }, $unset: { platforms: 1 } };
+    const set = {
+      label: fields.label,
+      icon: fields.icon,
+      ...(list.hasPlatforms ? { platforms: fields.platforms } : {}),
+      ...(list.hasTemplate ? { template: fields.template } : {}),
+    };
+    const unset = { ...(list.hasPlatforms ? {} : { platforms: 1 }), ...(list.hasTemplate ? {} : { template: 1 }) };
+    const update = Object.keys(unset).length ? { $set: set, $unset: unset } : { $set: set };
     await TaskOption.updateOne({ _id: option._id }, update, { runValidators: true });
   } catch (err) {
     if (err?.code === 11000) return fail(`“${fields.label}” already exists in ${list.label}.`);
@@ -162,7 +189,7 @@ export async function deleteTaskOptionAction(formData) {
   if (!option) return fail("That option no longer exists.");
   // A platform linked from any work type can't be deleted (deactivating keeps links).
   if (option.list === "platform") {
-    const linked = await TaskOption.countDocuments({ list: "work_type", platforms: option._id });
+    const linked = await TaskOption.countDocuments({ list: { $in: PLATFORM_LINKED_LISTS }, platforms: option._id });
     if (linked > 0) return fail(linkedMessage(linked));
   }
   const used = await Task.countDocuments({
@@ -263,6 +290,228 @@ export async function deleteExternalPersonAction(formData) {
   await ExternalPerson.deleteOne({ _id: person._id });
   refresh();
   return { ok: true };
+}
+
+// ── Playlists (round 62) ──────────────────────────────────────────────────
+
+async function findPlaylist(formData) {
+  const id = str(formData.get("id"));
+  if (!mongoose.isValidObjectId(id)) return null;
+  return PostPlaylist.findById(id).lean();
+}
+
+/** Add (admin) — names are usually created from a Post on save. */
+export async function createPlaylistAction(formData) {
+  const caller = await authorizeFullAccess();
+  if (caller.error) return fail(caller.error);
+  const name = cleanPlaylistName(formData.get("name"));
+  if (!name) return fail("Name is required.");
+  const nameKey = playlistKey(name);
+  if (await PostPlaylist.exists({ nameKey })) return fail(`“${name}” already exists.`);
+  const last = await PostPlaylist.findOne().sort({ order: -1 }).select("order").lean();
+  try {
+    await PostPlaylist.create({ name, nameKey, active: true, order: (last?.order ?? 0) + 1, createdBy: caller.me._id });
+  } catch (err) {
+    if (err?.code === 11000) return fail(`“${name}” already exists.`);
+    throw err;
+  }
+  refresh();
+  return { ok: true };
+}
+
+/** Rename (tasks store ids, so the new name shows everywhere). */
+export async function renamePlaylistAction(formData) {
+  const caller = await authorizeFullAccess();
+  if (caller.error) return fail(caller.error);
+  const playlist = await findPlaylist(formData);
+  if (!playlist) return fail("That playlist no longer exists.");
+  const name = cleanPlaylistName(formData.get("name"));
+  if (!name) return fail("Name is required.");
+  const nameKey = playlistKey(name);
+  if (await PostPlaylist.exists({ nameKey, _id: { $ne: playlist._id } })) return fail(`“${name}” already exists.`);
+  try {
+    await PostPlaylist.updateOne({ _id: playlist._id }, { $set: { name, nameKey } });
+  } catch (err) {
+    if (err?.code === 11000) return fail(`“${name}” already exists.`);
+    throw err;
+  }
+  refresh();
+  return { ok: true };
+}
+
+/** Active ⇄ inactive (inactive: hidden from the picker, still shown on tasks). */
+export async function togglePlaylistAction(formData) {
+  const caller = await authorizeFullAccess();
+  if (caller.error) return fail(caller.error);
+  const playlist = await findPlaylist(formData);
+  if (!playlist) return fail("That playlist no longer exists.");
+  await PostPlaylist.updateOne({ _id: playlist._id }, { $set: { active: !playlist.active } });
+  refresh();
+  return { ok: true };
+}
+
+/** Swap with the neighbour (orders normalised to 1..n first). */
+async function moveIn(Model, doc, up) {
+  const all = await Model.find().sort({ order: 1, name: 1 }).select("_id").lean();
+  const ids = all.map((o) => o._id.toString());
+  const i = ids.indexOf(doc._id.toString());
+  const j = up ? i - 1 : i + 1;
+  if (i < 0 || j < 0 || j >= ids.length) return;
+  [ids[i], ids[j]] = [ids[j], ids[i]];
+  await Model.bulkWrite(ids.map((id, n) => ({ updateOne: { filter: { _id: id }, update: { $set: { order: n + 1 } } } })));
+}
+
+export async function movePlaylistAction(formData) {
+  const caller = await authorizeFullAccess();
+  if (caller.error) return fail(caller.error);
+  const playlist = await findPlaylist(formData);
+  if (!playlist) return fail("That playlist no longer exists.");
+  await moveIn(PostPlaylist, playlist, str(formData.get("direction")) === "up");
+  refresh();
+  return { ok: true };
+}
+
+/** Delete only while no Post uses it (else: deactivate). */
+export async function deletePlaylistAction(formData) {
+  const caller = await authorizeFullAccess();
+  if (caller.error) return fail(caller.error);
+  const playlist = await findPlaylist(formData);
+  if (!playlist) return fail("That playlist no longer exists.");
+  const used = await Task.countDocuments({ "details.playlists": playlist._id });
+  if (used > 0) {
+    return fail(
+      `${used} task${used === 1 ? " uses" : "s use"} “${playlist.name}”, so it can't be deleted. Deactivate it instead — it will leave the picker but stay on those tasks.`
+    );
+  }
+  await PostPlaylist.deleteOne({ _id: playlist._id });
+  refresh();
+  return { ok: true };
+}
+
+// ── Tag Presets (round 62) ───────────────────────────────────────────────
+
+async function findPreset(formData) {
+  const id = str(formData.get("id"));
+  if (!mongoose.isValidObjectId(id)) return null;
+  return PostTagPreset.findById(id).lean();
+}
+
+/** Related items (JSON [{ kind, refId }]) → stored snapshots from the MSDB mirror; or { error }. */
+async function readPresetRelated(raw) {
+  let list;
+  try {
+    list = JSON.parse(str(raw) || "[]");
+  } catch {
+    return { error: "Choose related items from the list." };
+  }
+  if (!Array.isArray(list)) return { error: "Choose related items from the list." };
+  const seen = new Set();
+  const items = [];
+  for (const r of list) {
+    const kind = str(r?.kind);
+    const refId = str(r?.refId);
+    if (!RELATED_KINDS.includes(kind) || !refId) return { error: "Choose related items from the list." };
+    if (seen.has(`${kind}:${refId}`)) continue;
+    seen.add(`${kind}:${refId}`);
+    items.push({ kind, refId });
+  }
+  if (items.length > PRESET_RELATED_MAX) return { error: `Choose at most ${PRESET_RELATED_MAX} related items.` };
+  const related = [];
+  for (const it of items) {
+    const ref = await getRelatedRef(it.kind, it.refId).catch(() => null);
+    if (!ref) return { error: "One of the related items no longer exists. Remove it and try again." };
+    related.push({
+      kind: it.kind,
+      refId: it.refId,
+      snapshot: { code: ref.code ?? "", name: ref.name ?? "", iconUrl: ref.iconUrl ?? null, isInhouse: !!ref.isInhouse },
+    });
+  }
+  return { related };
+}
+
+async function readPresetFields(formData, selfId = null) {
+  const name = str(formData.get("name")).replace(/\s+/g, " ").trim();
+  if (!name) return { error: "Name is required." };
+  if (name.length > PRESET_NAME_MAX) return { error: `Use at most ${PRESET_NAME_MAX} characters.` };
+  const nameKey = name.toLowerCase();
+  if (await PostTagPreset.exists({ nameKey, ...(selfId ? { _id: { $ne: selfId } } : {}) })) return { error: `“${name}” already exists.` };
+  let tags;
+  try {
+    tags = normalizeTags(JSON.parse(str(formData.get("tags")) || "[]"));
+  } catch {
+    return { error: "Enter the tags again." };
+  }
+  if (!tags.length) return { error: "Add at least one tag." };
+  if (tags.length > TAGS_MAX) return { error: `Use at most ${TAGS_MAX} tags.` };
+  const rel = await readPresetRelated(formData.get("related"));
+  if (rel.error) return { error: rel.error };
+  return { name, nameKey, tags, related: rel.related };
+}
+
+/** Add (no id) or edit (id) a Tag Preset. */
+export async function savePresetAction(formData) {
+  const caller = await authorizeFullAccess();
+  if (caller.error) return fail(caller.error);
+  const editing = !!str(formData.get("id"));
+  const existing = editing ? await findPreset(formData) : null;
+  if (editing && !existing) return fail("That preset no longer exists.");
+  const f = await readPresetFields(formData, existing?._id ?? null);
+  if (f.error) return fail(f.error);
+  try {
+    if (existing) {
+      await PostTagPreset.updateOne({ _id: existing._id }, { $set: { name: f.name, nameKey: f.nameKey, tags: f.tags, related: f.related } });
+    } else {
+      const last = await PostTagPreset.findOne().sort({ order: -1 }).select("order").lean();
+      await PostTagPreset.create({ ...f, active: true, order: (last?.order ?? 0) + 1, createdBy: caller.me._id });
+    }
+  } catch (err) {
+    if (err?.code === 11000) return fail(`“${f.name}” already exists.`);
+    throw err;
+  }
+  refresh();
+  return { ok: true };
+}
+
+export async function togglePresetAction(formData) {
+  const caller = await authorizeFullAccess();
+  if (caller.error) return fail(caller.error);
+  const preset = await findPreset(formData);
+  if (!preset) return fail("That preset no longer exists.");
+  await PostTagPreset.updateOne({ _id: preset._id }, { $set: { active: !preset.active } });
+  refresh();
+  return { ok: true };
+}
+
+export async function movePresetAction(formData) {
+  const caller = await authorizeFullAccess();
+  if (caller.error) return fail(caller.error);
+  const preset = await findPreset(formData);
+  if (!preset) return fail("That preset no longer exists.");
+  await moveIn(PostTagPreset, preset, str(formData.get("direction")) === "up");
+  refresh();
+  return { ok: true };
+}
+
+/** Presets aren't referenced by tasks (their tags are copied in), so delete is free. */
+export async function deletePresetAction(formData) {
+  const caller = await authorizeFullAccess();
+  if (caller.error) return fail(caller.error);
+  const preset = await findPreset(formData);
+  if (!preset) return fail("That preset no longer exists.");
+  await PostTagPreset.deleteOne({ _id: preset._id });
+  refresh();
+  return { ok: true };
+}
+
+/** Tag Preset "Related" search (the task Related picker's search, admin-scoped). */
+export async function searchPresetRelatedAction(type, q) {
+  const caller = await authorizeFullAccess();
+  if (caller.error) return fail(caller.error);
+  try {
+    return { ok: true, results: await searchRelated({ type: str(type), q: str(q) }) };
+  } catch {
+    return fail("Search is unavailable right now.");
+  }
 }
 
 /** "Sync now": refresh the MSDB mirror (Related pickers) from the MSDB API. */

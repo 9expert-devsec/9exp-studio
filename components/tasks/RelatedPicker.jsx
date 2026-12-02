@@ -42,7 +42,8 @@ function RelatedItem({ s }) {
   );
 }
 
-export default function RelatedPicker({ id, projectId, value, onChange, error, legacyNote = false }) {
+// Round 62: `search` overrides the project-scoped search (Task Options → Tag Presets).
+export default function RelatedPicker({ id, projectId, value, onChange, error, legacyNote = false, search = null }) {
   const [pickedType, setPickedType] = useState(() => relatedTypeOf(value?.kind) ?? "course");
   // A chosen item decides the type; otherwise the segment the user picked.
   const type = relatedTypeOf(value?.kind) ?? pickedType;
@@ -92,7 +93,7 @@ export default function RelatedPicker({ id, projectId, value, onChange, error, l
           id={id}
           value={value}
           onChange={onChange}
-          search={(q) => searchRelatedAction(projectId, type, q)}
+          search={(q) => (search ? search(type, q) : searchRelatedAction(projectId, type, q))}
           searchKey={type}
           getKey={(s) => `${s.kind}:${s.refId}`}
           getLabel={(s) => s.name}

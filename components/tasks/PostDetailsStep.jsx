@@ -1,29 +1,41 @@
 "use client";
 
-// Create / Edit Task — Step 2 "Task Detail" for Post (Figma 152:6).
-// Controlled by the drawer (values + setField). Cards: Platform & Work Type ·
-// Wording Post · Related · Assign Post · Related Assets · Schedule Post. The save
-// re-validates everything (lib/tasks/details.js parsePostDetails).
-//   - Post Type = the Work Type list filtered by platform (shared control).
+// Create / Edit Task — Step 2 "Task Detail" for Post (Figma 152:6; round 62).
+// Controlled by the drawer (values + setField). Cards: Platform & Post Type ·
+// Related (moved up: Tag Presets read it) · Wording Post · Related Assets ·
+// Assign Post · Schedule Post. The save re-validates everything
+// (lib/tasks/details.js parsePostDetails).
+//   - Post Type = the Post Type list filtered by platform (shared control).
+//   - Wording Post = the Post Type's template fields (PostWordingFields;
+//     lib/tasks/postWording.js WORDING_TEMPLATES).
 //   - Related Assets: the shared card + picker (RelatedAssetsCard), with the
 //     derived Status Asset (lib/tasks/assets.js), read-only.
 //   - Schedule Post = the task's due date (Bangkok; date only → 18:00).
 
 import { CalendarDays } from "lucide-react";
+import { postTemplate } from "@/lib/tasks/postWording";
+
+const templateLabel = (key) => postTemplate(key)?.label ?? "ทั่วไป";
 import TimePicker from "@/components/ui/TimePicker";
 import { Field, Section } from "@/components/tasks/DetailBlocks";
 import PersonPicker from "@/components/tasks/PersonPicker";
 import PlatformWorkTypeFields from "@/components/tasks/PlatformWorkTypeFields";
 import RelatedAssetsCard from "@/components/tasks/RelatedAssetsCard";
 import RelatedPicker from "@/components/tasks/RelatedPicker";
-import RichTextEditor from "@/components/ui/RichTextEditor";
-import { FieldError, input, label } from "@/components/projects/ProjectForm";
+import PostWordingFields from "@/components/tasks/PostWordingFields";
+import { input } from "@/components/projects/ProjectForm";
 
 /** Empty Step 2 values (also the shape posted as `details` JSON). */
 export const emptyPostDetails = () => ({
   platform: "",
-  workType: "",
-  brief: "",
+  workType: "", // a Post Type id (post_type list, round 62)
+  brief: "", // template "general"
+  ytTitle: "", // template "youtube"
+  ytDescription: "",
+  playlists: [], // [{ id } | { name }]
+  tags: [],
+  shortTitle: "", // template "short"
+  caption: "",
   related: null,
   assignee: "",
   relatedAssets: [], // live rows (RelatedAssetsCard); the server stores ids
@@ -37,29 +49,15 @@ export const emptyPostDetails = () => ({
  *           options: { platform: object[], work_type: object[] },
  *           people: { assignee: object[] } }} props
  */
-export default function PostDetailsStep({ values, setField, errors, projectId, options, people }) {
+export default function PostDetailsStep({ values, setField, errors, projectId, options, people, postWording = null }) {
   const err = (f) => errors[f];
+  const postType = (options.post_type ?? []).find((o) => o.id === values.workType) ?? null;
 
   return (
     <div className="flex flex-col gap-4">
-      <Section id="sec-post-platform" title="Platform & Work Type" subtitle="Select the platform and type of post.">
+      <Section id="sec-post-platform" title="Platform & Post Type" subtitle="Select the platform and type of post.">
         <div className="grid gap-4 sm:grid-cols-2">
-          <PlatformWorkTypeFields idPrefix="post" workTypeTitle="Post Type" values={values} setField={setField} errors={errors} options={options} />
-        </div>
-      </Section>
-
-      <Section id="sec-post-wording" title="Wording Post" subtitle="Tell what it should be about and how it should look.">
-        <div>
-          <p id="post-brief-label" className={label}>Brief</p>
-          <RichTextEditor
-            id="post-brief"
-            value={values.brief}
-            onChange={(html) => setField("brief", html)}
-            labelledBy="post-brief-label"
-            describedBy="post-brief-error"
-            invalid={!!err("brief")}
-          />
-          <FieldError id="post-brief-error" error={err("brief")} />
+          <PlatformWorkTypeFields idPrefix="post" workTypeTitle="Post Type" listKey="post_type" values={values} setField={setField} errors={errors} options={options} />
         </div>
       </Section>
 
@@ -74,6 +72,19 @@ export default function PostDetailsStep({ values, setField, errors, projectId, o
         />
       </Section>
 
+      <Section id="sec-post-wording" title="Wording Post" subtitle={postType ? `รูปแบบ ${templateLabel(postType.template)} · คัดลอกไปวางบนแพลตฟอร์มได้เลย` : "Tell what it should be about and how it should look."}>
+        <PostWordingFields template={postType?.template ?? null} values={values} setField={setField} errors={errors} postWording={postWording} />
+      </Section>
+
+      <RelatedAssetsCard
+        idPrefix="post"
+        subtitle="The clips, graphics, photos or articles this post uses."
+        assets={values.relatedAssets ?? []}
+        setAssets={(next) => setField("relatedAssets", next)}
+        error={err("relatedAssets")}
+        showAssetStatus
+      />
+
       <Section id="sec-post-assign" title="Assign Post" subtitle="Who prepares and publishes the post.">
         <Field id="post-assignee" title="Assign to" error={err("assignee")}>
           <PersonPicker
@@ -86,15 +97,6 @@ export default function PostDetailsStep({ values, setField, errors, projectId, o
           />
         </Field>
       </Section>
-
-      <RelatedAssetsCard
-        idPrefix="post"
-        subtitle="The clips, graphics, photos or articles this post uses."
-        assets={values.relatedAssets ?? []}
-        setAssets={(next) => setField("relatedAssets", next)}
-        error={err("relatedAssets")}
-        showAssetStatus
-      />
 
       <Section id="sec-post-schedule" title="Schedule Post" subtitle="When the post is published (the task's due date).">
         <div className="grid gap-4 sm:grid-cols-2">

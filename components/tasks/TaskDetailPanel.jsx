@@ -100,6 +100,7 @@ import { buttonClass } from "@/components/ui/Button";
 import Drawer, { useDrawerClose } from "@/components/ui/Drawer";
 import { toast } from "@/components/ui/Toast";
 import { getTaskType } from "@/lib/tasks/types";
+import { tagsText } from "@/lib/tasks/postWording";
 
 const TITLE_ID = "task-detail-title";
 
@@ -650,7 +651,77 @@ function InfoColumn({ panel }) {
           {panel.updated.by && <span className="text-fg-muted"> by {panel.updated.by}</span>}
         </Row>
       </dl>
+
+      {panel.wording && <WordingCard wording={panel.wording} />}
     </section>
+  );
+}
+
+/** Long plain text (line breaks kept), clamped with "แสดงเพิ่ม". */
+function LongText({ text }) {
+  const [open, setOpen] = useState(false);
+  const long = text.length > 280 || text.split(/\n/).length > 6;
+  return (
+    <div>
+      <p className={`whitespace-pre-wrap break-words text-sm text-fg ${long && !open ? "line-clamp-6" : ""}`}>{text}</p>
+      {long && (
+        <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="mt-1 text-xs font-semibold text-accent-fg hover:underline focus-visible:outline-2 focus-visible:outline-brand-500">
+          {open ? "แสดงน้อยลง" : "แสดงเพิ่ม"}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Round 62: Post "Wording Post" — the Post Type template's fields
+ * (queries.js postWordingCard), each copyable as it pastes into the platform:
+ * Title / Description / Caption as text, Tags as "tag1, tag2, tag3".
+ */
+function WordingCard({ wording }) {
+  return (
+    <div className="mt-4 rounded-[14px] border border-line bg-card-inset/40 p-4">
+      <p className="flex items-center gap-2">
+        <span className="text-sm font-bold text-fg">Wording Post</span>
+        <span className="rounded-full bg-track px-2 py-0.5 text-[11px] font-semibold text-fg-muted">{wording.templateLabel}</span>
+      </p>
+      {wording.empty ? (
+        <p className="mt-3 text-sm text-fg-muted">ยังไม่ได้กรอก Wording</p>
+      ) : (
+        <dl className="mt-2 divide-y divide-line-subtle">
+          {wording.fields.map((f) => (
+            <div key={f.key} className="py-2.5">
+              <dt className="flex items-center justify-between gap-2 text-xs font-semibold text-fg-muted">
+                {f.label}
+                {f.kind === "tags" ? (
+                  <CopyButton value={tagsText(f.value)} label="Tags" />
+                ) : f.kind === "line" || f.kind === "text" ? (
+                  <CopyButton value={f.value} label={f.label} />
+                ) : null}
+              </dt>
+              <dd className="mt-1 min-w-0">
+                {f.kind === "line" ? (
+                  <p className="break-words text-sm font-medium text-fg">{f.value}</p>
+                ) : f.kind === "text" ? (
+                  <LongText text={f.value} />
+                ) : f.kind === "rich" ? (
+                  // Sanitised on save (lib/tasks/details.js sanitizeRichText).
+                  <div className="rich-text break-words text-sm text-fg" dangerouslySetInnerHTML={{ __html: f.value }} />
+                ) : (
+                  <span className="flex flex-wrap gap-1.5">
+                    {f.value.map((v) => (
+                      <span key={v} className={`rounded-full px-2.5 py-0.5 text-xs ${f.kind === "tags" ? "bg-card-inset text-fg" : "bg-plan-soft font-semibold text-plan-fg"}`}>
+                        {v}
+                      </span>
+                    ))}
+                  </span>
+                )}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </div>
   );
 }
 

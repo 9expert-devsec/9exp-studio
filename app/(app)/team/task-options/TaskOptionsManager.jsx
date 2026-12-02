@@ -9,6 +9,10 @@
 // Work Type tab: a platform filter (?platform=<id> | none), read from the URL by
 // the page and passed in as `platformFilter` (not copied into state). Reorder is
 // one global order, so ↑/↓ only work in the All view.
+//
+// Round 62: Post Type tab (lists with hasTemplate) — the same as Work Type plus a
+// required "รูปแบบช่องกรอก" (wording template), shown as a chip in the table and
+// the form (lib/tasks/postWording.js POST_TEMPLATES).
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
@@ -33,6 +37,12 @@ const chipLink =
 const chipOn = "border-brand-500 bg-accent-soft text-fg";
 const chipOff = "border-line text-fg-muted hover:text-fg";
 
+/** A wording template chip (Post Type). */
+function TemplateChip({ templates, value }) {
+  const t = templates.find((x) => x.key === value);
+  return <span className="inline-flex items-center rounded-full bg-plan-soft px-2 py-0.5 text-xs font-semibold text-plan-fg">{t?.label ?? value ?? "—"}</span>;
+}
+
 /** One linked platform, small (table cell). */
 function PlatformChip({ p }) {
   return (
@@ -44,7 +54,7 @@ function PlatformChip({ p }) {
   );
 }
 
-export default function TaskOptionsManager({ listKey, platformFilter = null, lists, extraTabs = [], options, marks }) {
+export default function TaskOptionsManager({ listKey, platformFilter = null, lists, extraTabs = [], options, marks, templates = [] }) {
   const list = lists.find((l) => l.key === listKey) ?? lists[0];
   const allRows = options[list.key] ?? [];
   const platforms = options.platform ?? []; // every platform option, in list order
@@ -149,6 +159,7 @@ export default function TaskOptionsManager({ listKey, platformFilter = null, lis
                 <th scope="col" className={th}>Label</th>
                 {list.hasIcon && <th scope="col" className={th}>Icon</th>}
                 {list.hasPlatforms && <th scope="col" className={th}>Platforms</th>}
+                {list.hasTemplate && <th scope="col" className={th}>รูปแบบช่องกรอก</th>}
                 <th scope="col" className={th}>Active</th>
                 <th scope="col" className={`${th} text-right`}>Actions</th>
               </tr>
@@ -190,7 +201,7 @@ export default function TaskOptionsManager({ listKey, platformFilter = null, lis
                       )}
                       {o.linkedBy > 0 && (
                         <span className={pill.slate}>
-                          {o.linkedBy} work {o.linkedBy === 1 ? "type" : "types"}
+                          {o.linkedBy} work / post {o.linkedBy === 1 ? "type" : "types"}
                         </span>
                       )}
                     </span>
@@ -218,6 +229,11 @@ export default function TaskOptionsManager({ listKey, platformFilter = null, lis
                           })}
                         </span>
                       )}
+                    </td>
+                  )}
+                  {list.hasTemplate && (
+                    <td className={td}>
+                      <TemplateChip templates={templates} value={o.template} />
                     </td>
                   )}
                   <td className={td}>
@@ -263,10 +279,10 @@ export default function TaskOptionsManager({ listKey, platformFilter = null, lis
       )}
 
       <Modal open={modal?.type === "add"} onClose={close} title={`Add ${list.label.toLowerCase()}`}>
-        <OptionForm list={list} marks={marks} platforms={platforms} onDone={close} />
+        <OptionForm list={list} marks={marks} platforms={platforms} templates={templates} onDone={close} />
       </Modal>
       <Modal open={modal?.type === "edit"} onClose={close} title={`Edit ${list.label.toLowerCase()}`}>
-        {modal?.type === "edit" && <OptionForm list={list} marks={marks} platforms={platforms} option={modal.option} onDone={close} />}
+        {modal?.type === "edit" && <OptionForm list={list} marks={marks} platforms={platforms} templates={templates} option={modal.option} onDone={close} />}
       </Modal>
       <Modal
         open={modal?.type === "delete"}
@@ -285,7 +301,7 @@ const isBlocked = (o) => o.usedBy > 0 || o.linkedBy > 0;
 
 function deleteDescription(o) {
   if (o.linkedBy > 0) {
-    return `“${o.label}” is linked to ${o.linkedBy} work ${o.linkedBy === 1 ? "type" : "types"} — unlink ${o.linkedBy === 1 ? "it" : "them"} or deactivate the platform instead.`;
+    return `“${o.label}” is linked to ${o.linkedBy} work / post ${o.linkedBy === 1 ? "type" : "types"} — unlink ${o.linkedBy === 1 ? "it" : "them"} or deactivate the platform instead.`;
   }
   if (o.usedBy > 0) {
     return `“${o.label}” is used by ${o.usedBy} ${o.usedBy === 1 ? "task" : "tasks"}, so it can't be deleted. Deactivate it instead.`;
@@ -293,8 +309,9 @@ function deleteDescription(o) {
   return `“${o.label}” will be permanently deleted.`;
 }
 
-function OptionForm({ list, marks, platforms, option, onDone }) {
+function OptionForm({ list, marks, platforms, templates = [], option, onDone }) {
   const [text, setText] = useState(option?.label ?? "");
+  const [template, setTemplate] = useState(option?.template ?? "");
   const [icon, setIcon] = useState(option?.icon ?? (list.hasIcon ? marks[0].key : ""));
   const initialPlatforms = option?.platforms ?? [];
   const [linked, setLinked] = useState(initialPlatforms);
@@ -315,6 +332,7 @@ function OptionForm({ list, marks, platforms, option, onDone }) {
     fd.set("label", text);
     if (list.hasIcon) fd.set("icon", icon);
     if (list.hasPlatforms) for (const id of linkedValid) fd.append("platforms", id);
+    if (list.hasTemplate) fd.set("template", template);
     if (option) fd.set("id", option.id);
     else fd.set("list", list.key);
     startTransition(async () => {
@@ -336,7 +354,7 @@ function OptionForm({ list, marks, platforms, option, onDone }) {
             Platforms <span className="text-danger" aria-hidden="true">*</span>
           </legend>
           <p id="option-platforms-help" className="-mt-0.5 mb-2 text-xs text-fg-muted">
-            Choose every platform this work type is for. It appears in pickers for those platforms only.
+            Choose every platform this {list.label.toLowerCase()} is for. It appears in pickers for those platforms only.
           </p>
           {choices.length === 0 ? (
             <p className="text-sm text-fg-muted">No platforms yet — add one in the Platform tab first.</p>
@@ -360,6 +378,28 @@ function OptionForm({ list, marks, platforms, option, onDone }) {
           )}
         </fieldset>
       )}
+      {list.hasTemplate && (
+        <fieldset aria-describedby="option-template-help">
+          <legend className={label}>
+            รูปแบบช่องกรอก <span className="text-danger" aria-hidden="true">*</span>
+          </legend>
+          <p id="option-template-help" className="-mt-0.5 mb-2 text-xs text-fg-muted">
+            ช่อง Wording Post ที่งาน Post ประเภทนี้จะแสดง
+          </p>
+          <div className="grid gap-2 sm:grid-cols-3">
+            {templates.map((t) => (
+              <label
+                key={t.key}
+                className="flex min-h-14 cursor-pointer flex-col justify-center rounded-[10px] border border-line px-3 py-2 text-sm text-fg has-[:checked]:border-brand-500 has-[:checked]:bg-accent-soft has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand-500"
+              >
+                <input type="radio" name="option-template" value={t.key} checked={template === t.key} onChange={() => setTemplate(t.key)} className="sr-only" />
+                <span className="font-semibold">{t.label}</span>
+                <span className="text-xs text-fg-muted">{t.hint}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
       {list.hasIcon && (
         <fieldset>
           <legend className={label}>Icon</legend>
@@ -380,7 +420,7 @@ function OptionForm({ list, marks, platforms, option, onDone }) {
       <p role="alert" className={`min-h-5 ${errorText}`}>{error}</p>
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <button type="button" onClick={onDone} className={btnSecondary}>Cancel</button>
-        <button type="submit" disabled={pending || !text.trim() || needsPlatforms} className={btnPrimary}>
+        <button type="submit" disabled={pending || !text.trim() || needsPlatforms || (!!list.hasTemplate && !template)} className={btnPrimary}>
           {pending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
           {option ? "Save changes" : "Add"}
         </button>

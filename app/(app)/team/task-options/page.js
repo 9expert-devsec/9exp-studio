@@ -7,6 +7,12 @@ import ExternalPerson from "@/models/ExternalPerson";
 import Task from "@/models/Task";
 import TaskOption from "@/models/TaskOption";
 import ExternalPresentersManager from "./ExternalPresentersManager";
+import PlaylistsManager from "./PlaylistsManager";
+import TagPresetsManager from "./TagPresetsManager";
+import PostPlaylist from "@/models/PostPlaylist";
+import PostTagPreset from "@/models/PostTagPreset";
+import { playlistUsage } from "@/lib/tasks/playlists";
+import { POST_TEMPLATES } from "@/lib/tasks/postWording";
 import { readMsdbSyncState } from "@/lib/msdbSync";
 import { formatUpdatedAt } from "@/lib/projects/format";
 import { loadFolderIdPanel } from "@/lib/tasks/folderCounter";
@@ -32,11 +38,18 @@ export default function TaskOptionsPage({ searchParams }) {
 
 // Round 38: a tab that isn't a TaskOption list (its own model and manager).
 const EXTERNAL_TAB = { key: "external_presenters", label: "External Presenters" };
+// Round 62: Post wording — playlists and tag presets (their own models).
+const PLAYLIST_TAB = { key: "playlists", label: "Playlist" };
+const PRESET_TAB = { key: "tag_presets", label: "Tag Presets" };
+const EXTRA_TABS = [PLAYLIST_TAB, PRESET_TAB, EXTERNAL_TAB];
+const allTabs = () => [...TASK_OPTION_LISTS.map(({ key, label }) => ({ key, label })), ...EXTRA_TABS];
 
 async function TaskOptionsData({ searchParams }) {
   if (!(await getFullAccessUser())) notFound();
   const sp = await searchParams;
   if (sp?.list === EXTERNAL_TAB.key) return <ExternalPresentersData />;
+  if (sp?.list === PLAYLIST_TAB.key) return <PlaylistsData />;
+  if (sp?.list === PRESET_TAB.key) return <TagPresetsData />;
   const listKey = TASK_OPTION_LISTS.some((l) => l.key === sp?.list) ? sp.list : TASK_OPTION_LISTS[0].key;
 
   const [options, usage, syncState, folderIds] = await Promise.all([
@@ -64,10 +77,10 @@ async function TaskOptionsData({ searchParams }) {
   ]);
   const usedBy = new Map(usage.map((u) => [String(u._id), u.n]));
 
-  // platform _id → how many work types link to it (blocks deleting the platform).
+  // platform _id → how many work / post types link to it (blocks deleting the platform).
   const linkedBy = new Map();
   for (const o of options) {
-    if (o.list !== "work_type") continue;
+    if (o.list !== "work_type" && o.list !== "post_type") continue;
     for (const p of new Set((o.platforms ?? []).map(String))) linkedBy.set(p, (linkedBy.get(p) ?? 0) + 1);
   }
 
@@ -84,12 +97,13 @@ async function TaskOptionsData({ searchParams }) {
       usedBy: usedBy.get(id) ?? 0,
       linkedBy: linkedBy.get(id) ?? 0,
       ...(list.hasPlatforms ? { platforms: [...new Set((o.platforms ?? []).map(String))] } : {}),
+      ...(list.hasTemplate ? { template: o.template ?? "general" } : {}),
     });
   }
 
-  // Work Type tab filter: ?platform=<platform option id> | "none"; anything else = All.
+  // Work / Post Type tab filter: ?platform=<platform option id> | "none"; anything else = All.
   const platformFilter =
-    listKey === "work_type" && (sp?.platform === "none" || lists.platform.some((p) => p.id === sp?.platform)) ? sp.platform : null;
+    (listKey === "work_type" || listKey === "post_type") && (sp?.platform === "none" || lists.platform.some((p) => p.id === sp?.platform)) ? sp.platform : null;
 
   return (
     <div className="flex flex-col gap-6">
@@ -97,9 +111,10 @@ async function TaskOptionsData({ searchParams }) {
         listKey={listKey}
         platformFilter={platformFilter}
         lists={TASK_OPTION_LISTS}
-        extraTabs={[EXTERNAL_TAB]}
+        extraTabs={EXTRA_TABS}
         options={lists}
         marks={PLATFORM_MARKS.map(({ key, label }) => ({ key, label }))}
+        templates={POST_TEMPLATES}
       />
       <FolderIdPanel rows={folderIds} />
       <MsdbSyncPanel status={syncStatusView(syncState)} />
@@ -124,7 +139,7 @@ async function ExternalPresentersData() {
   const usedBy = new Map(usage.map((u) => [String(u._id), u.n]));
   return (
     <ExternalPresentersManager
-      tabs={[...TASK_OPTION_LISTS.map(({ key, label }) => ({ key, label })), EXTERNAL_TAB]}
+      tabs={allTabs()}
       current={EXTERNAL_TAB.key}
       people={people.map((p) => ({
         id: p._id.toString(),
@@ -132,6 +147,36 @@ async function ExternalPresentersData() {
         note: p.note ?? "",
         active: !!p.active,
         usedBy: usedBy.get(p._id.toString()) ?? 0,
+      }))}
+    />
+  );
+}
+
+/** Playlist tab (round 62): every playlist (order) + how many Post tasks use it. */
+async function PlaylistsData() {
+  const [docs, usage] = await Promise.all([PostPlaylist.find().sort({ order: 1, name: 1 }).lean(), playlistUsage()]);
+  return (
+    <PlaylistsManager
+      tabs={allTabs()}
+      current={PLAYLIST_TAB.key}
+      playlists={docs.map((p) => ({ id: p._id.toString(), name: p.name, active: !!p.active, usedBy: usage.get(p._id.toString()) ?? 0 }))}
+    />
+  );
+}
+
+/** Tag Presets tab (round 62). */
+async function TagPresetsData() {
+  const docs = await PostTagPreset.find().sort({ order: 1, name: 1 }).lean();
+  return (
+    <TagPresetsManager
+      tabs={allTabs()}
+      current={PRESET_TAB.key}
+      presets={docs.map((p) => ({
+        id: p._id.toString(),
+        name: p.name,
+        tags: p.tags ?? [],
+        related: (p.related ?? []).map((r) => ({ kind: r.kind, refId: r.refId, ...r.snapshot })),
+        active: !!p.active,
       }))}
     />
   );
