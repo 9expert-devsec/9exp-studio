@@ -33,7 +33,7 @@ const { ObjectId } = mongoose.Schema.Types;
 //                    System move out of รอชิ้นงาน (actor null)
 //   post_links       { saved, total } — Post links saved without completing (round 49)
 // Brief & Reference (round 61, Production; notes are NOT logged):
-//   brief_ref        { action: brief_edited, clipTitle, programme }
+//   brief_ref        { action: brief_edited, clipTitle, programmes: [name] } (before round 62.2: programme)
 //                    { action: file_added, name, label } · { action: file_deleted, name, label, timecodes }
 //   status_changed   may carry `review: { cycleNo, result }` = the automatic
 //                    move after the last verdict (actor null = System)

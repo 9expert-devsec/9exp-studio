@@ -16,6 +16,13 @@
 // externals: [{ id, name, active }]
 // A stored pick who no longer qualifies stays (flagged `ineligible` by the
 // server) with the same hint as PersonPicker. Field label id: `${id}-label`.
+//
+// Round 62.2 — the same picker for saved NAMES only (Brief & Reference
+// "รายการ": people=[], allowExternal): opt-in props, presenter defaults unchanged.
+//   texts        wording { placeholder, add(name), badge (null = none), chips, list, full }
+//   icon         the search box icon
+//   savedOnEmpty list the saved names before anything is typed
+//   enterAdds    Enter with no highlighted row adds the exact saved name, else the typed one
 
 import { useId, useRef, useState } from "react";
 import { Plus, TriangleAlert, UserRound, X } from "lucide-react";
@@ -43,9 +50,22 @@ function Initials({ name, size = "size-6" }) {
   );
 }
 
-const ExternalBadge = () => (
-  <span className="shrink-0 rounded-full bg-track px-1.5 py-px text-[10px] font-semibold text-fg-muted">External</span>
-);
+const ExternalBadge = ({ text = "External" }) =>
+  text ? <span className="shrink-0 rounded-full bg-track px-1.5 py-px text-[10px] font-semibold text-fg-muted">{text}</span> : null;
+
+const PRESENTER_TEXTS = {
+  placeholder: (allowExternal) => (allowExternal ? "Search people or type a name" : "Search people"),
+  add: (name) => (
+    <>
+      Add “<span className="font-semibold">{name}</span>” as external presenter
+    </>
+  ),
+  badge: "External",
+  chips: "Chosen people",
+  list: "People",
+  full: (max) => `Maximum ${max} people`,
+  isNew: "new",
+};
 
 /**
  * @param {{ id: string, people: object[], externals?: object[], value: object[], onChange: (next: object[]) => void,
@@ -61,7 +81,12 @@ export default function MultiPersonPicker({
   max = 10,
   error,
   emptyText = "No one to choose",
+  texts: customTexts = null,
+  icon: Icon = UserRound,
+  savedOnEmpty = false,
+  enterAdds = false,
 }) {
+  const texts = { ...PRESENTER_TEXTS, ...(customTexts ?? {}) };
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
@@ -91,7 +116,7 @@ export default function MultiPersonPicker({
     .slice(0, OPTIONS_MAX)
     .map((p) => ({ type: "user", key: `user:${p.id}`, person: p }));
   let options = accounts;
-  if (allowExternal && q && accounts.length === 0) {
+  if (allowExternal && (q || savedOnEmpty) && accounts.length === 0) {
     const savedMatches = externals
       .filter((x) => x.active && !picked.has(`external:${x.id}`) && x.name.toLowerCase().includes(q))
       .slice(0, OPTIONS_MAX)
@@ -131,6 +156,11 @@ export default function MultiPersonPicker({
     } else if (e.key === "Enter") {
       e.preventDefault(); // never submit the drawer form from the search box
       if (open && active >= 0) add(options[active]);
+      else if (enterAdds && q) {
+        // Round 62.2: the exact saved name (reused, never duplicated), else "add".
+        const key = externalNameKey(query);
+        add(options.find((o) => o.type === "external" && externalNameKey(o.external.name) === key) ?? options.find((o) => o.type === "add"));
+      }
     } else if (e.key === "Escape" && open) {
       e.preventDefault();
       e.stopPropagation(); // don't close the drawer
@@ -147,7 +177,7 @@ export default function MultiPersonPicker({
   return (
     <div className="flex flex-col gap-2">
       {chips.length > 0 && (
-        <ul className="flex flex-wrap gap-1.5" aria-label="Chosen people">
+        <ul className="flex flex-wrap gap-1.5" aria-label={texts.chips}>
           {chips.map((c) => (
             <li
               key={c.key}
@@ -157,8 +187,8 @@ export default function MultiPersonPicker({
             >
               {c.external ? <Initials name={c.name} /> : <Avatar name={c.name} url={c.avatarUrl} size={24} />}
               <span className="min-w-0 truncate text-fg">{c.name}</span>
-              {c.external && <ExternalBadge />}
-              {c.isNew && <span className="shrink-0 text-[10px] text-fg-muted">new</span>}
+              {c.external && <ExternalBadge text={texts.badge} />}
+              {c.isNew && <span className="shrink-0 text-[10px] text-fg-muted">{texts.isNew}</span>}
               <button
                 type="button"
                 onClick={() => remove(c.key)}
@@ -179,7 +209,7 @@ export default function MultiPersonPicker({
           if (!wrapRef.current?.contains(e.relatedTarget)) setOpen(false);
         }}
       >
-        <UserRound className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-fg-muted" aria-hidden="true" />
+        <Icon className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-fg-muted" aria-hidden="true" />
         <input
           ref={inputRef}
           id={id}
@@ -194,7 +224,7 @@ export default function MultiPersonPicker({
           aria-invalid={!!error || undefined}
           disabled={full}
           value={query}
-          placeholder={full ? `Maximum ${max} people` : allowExternal ? "Search people or type a name" : "Search people"}
+          placeholder={full ? texts.full(max) : typeof texts.placeholder === "function" ? texts.placeholder(allowExternal) : texts.placeholder}
           onChange={(e) => {
             setQuery(e.target.value);
             setOpen(true);
@@ -212,7 +242,7 @@ export default function MultiPersonPicker({
           <ul
             id={listId}
             role="listbox"
-            aria-label="People"
+            aria-label={texts.list}
             className="absolute inset-x-0 top-full z-20 mt-1 max-h-64 overflow-y-auto rounded-[12px] border border-line bg-card p-1 shadow-lg"
           >
             {options.length === 0 ? (
@@ -248,16 +278,14 @@ export default function MultiPersonPicker({
                     <>
                       <Initials name={o.external.name} />
                       <span className="min-w-0 truncate font-medium text-fg">{o.external.name}</span>
-                      <ExternalBadge />
+                      <ExternalBadge text={texts.badge} />
                     </>
                   ) : (
                     <>
                       <span aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent-fg">
                         <Plus className="size-3.5" />
                       </span>
-                      <span className="min-w-0 truncate text-fg">
-                        Add “<span className="font-semibold">{o.name}</span>” as external presenter
-                      </span>
+                      <span className="min-w-0 truncate text-fg">{texts.add(o.name)}</span>
                     </>
                   )}
                 </li>

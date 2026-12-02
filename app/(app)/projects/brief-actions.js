@@ -18,6 +18,7 @@ import {
   canModifyItem,
   fileNameKey,
   parseTimecode,
+  programmeEntries,
   readBriefInput,
   readFileInput,
   sanitizeNoteHtml,
@@ -28,6 +29,7 @@ import {
   TIMECODES_MAX,
 } from "@/lib/tasks/briefRef";
 import { briefSource, loadBriefData } from "@/lib/tasks/briefRefStore";
+import { programmesById, resolveProgrammes } from "@/lib/tasks/briefProgrammes";
 import Task from "@/models/Task";
 import TaskBriefFile from "@/models/TaskBriefFile";
 import TaskExtraNote from "@/models/TaskExtraNote";
@@ -90,14 +92,31 @@ export async function saveBriefCardAction(taskId, input) {
   if (!scope.rights.canEditBrief) return fail("Only the task's creator, the project owner or an admin can edit it.");
   const b = readBriefInput(obj(input));
   if (Object.keys(b.errors).length) return fail(CHECK, b.errors);
+  // รายการ (round 62.2): picked ids must be saved names (active, or already on
+  // this Brief); new names are saved to the shared list (reused by nameKey).
   const prev = scope.source.details?.shootBrief ?? {};
-  const changed = (prev.clipTitle ?? "") !== b.clipTitle || (prev.programme ?? "") !== b.programme;
+  const prevEntries = programmeEntries(prev);
+  const keptIds = new Set(prevEntries.filter((e) => e.id).map((e) => e.id));
+  const pickedIds = b.programmes.filter((e) => e.id).map((e) => e.id);
+  const known = await programmesById(pickedIds);
+  if (!pickedIds.every((id) => known.has(id) && (known.get(id).active || keptIds.has(id)))) {
+    return fail(CHECK, { programmes: "รายการนี้ใช้ไม่ได้แล้ว ลบออกแล้วลองใหม่" });
+  }
+  const programmes = await resolveProgrammes(b.programmes, scope.viewer.id);
+  const sameList = Array.isArray(prev.programmes) && prev.programmes.map(String).join(",") === programmes.map(String).join(",");
+  // A legacy single-string Brief is always rewritten in the new shape.
+  const changed = (prev.clipTitle ?? "") !== b.clipTitle || !sameList;
   if (changed) {
     await Task.updateOne(
       { _id: scope.source._id, type: "production" },
-      { $set: { "details.shootBrief": { clipTitle: b.clipTitle, programme: b.programme, savedAt: new Date() }, updatedBy: scope.viewer.id } }
+      { $set: { "details.shootBrief": { clipTitle: b.clipTitle, programmes, savedAt: new Date() }, updatedBy: scope.viewer.id } }
     );
-    await log(scope, { action: "brief_edited", clipTitle: b.clipTitle, programme: b.programme });
+    const names = await programmesById(programmes);
+    await log(scope, {
+      action: "brief_edited",
+      clipTitle: b.clipTitle,
+      programmes: programmes.map((id) => names.get(String(id))?.name).filter(Boolean),
+    });
     scope.source = await Task.findById(scope.source._id).select("type project title status createdBy details").lean();
   }
   return done(scope);

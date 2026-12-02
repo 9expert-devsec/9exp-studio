@@ -13,7 +13,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { Expand, Loader2, Pencil, X } from "lucide-react";
+import { Clapperboard, Expand, Loader2, Pencil, X } from "lucide-react";
 import Modal from "@/components/ui/Modal";
 import { buttonClass } from "@/components/ui/Button";
 import { toast } from "@/components/ui/Toast";
@@ -21,7 +21,8 @@ import { isOwnDialogEvent, useCloseWhenHidden } from "@/components/ui/dialogLife
 import { FieldError, input, label } from "@/components/projects/ProjectForm";
 import { invalidateTaskPanel } from "@/components/tasks/panelCache";
 import { ExtraNotesPanel, TimecodePanel } from "@/components/tasks/BriefRefSections";
-import { CLIP_TITLE_MAX, PROGRAMME_MAX } from "@/lib/tasks/briefRef";
+import { CLIP_TITLE_MAX, PROGRAMMES_MAX } from "@/lib/tasks/briefRef";
+import MultiPersonPicker from "@/components/tasks/MultiPersonPicker";
 import { loadBriefAction, saveBriefCardAction } from "@/app/(app)/projects/brief-actions";
 
 const POLL_TAB_MS = 30_000;
@@ -106,16 +107,47 @@ function useBriefData(taskId, pollMs) {
   return { ...state, saving: saving > 0, run, reload: load };
 }
 
-/** แก้ไข Brief: ชื่อคลิป + รายการ (blank รายการ = the project name). */
+// Round 62.2: รายการ = the presenter picker (MultiPersonPicker) over saved names
+// only — chips, type-to-search, "เพิ่ม “name”" / Enter adds a new name, saved to
+// the shared list on save (lib/tasks/briefProgrammes.js).
+const PROGRAMME_TEXTS = {
+  placeholder: "ค้นหา หรือพิมพ์ชื่อรายการ",
+  add: (name) => (
+    <>
+      เพิ่ม “<span className="font-semibold">{name}</span>”
+    </>
+  ),
+  badge: null,
+  chips: "รายการที่เลือก",
+  list: "รายการ",
+  full: (max) => `สูงสุด ${max} รายการ`,
+  isNew: "ใหม่",
+};
+
+/** The รายการ chips (the "9Gen9AI" chip style). */
+function ProgrammeChips({ names }) {
+  return (
+    <span className="flex flex-wrap gap-1.5">
+      {names.map((n) => (
+        <span key={n} className="inline-flex max-w-full truncate rounded-full bg-plan-soft px-2.5 py-0.5 text-xs font-semibold text-plan-fg">
+          {n}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** แก้ไข Brief: ชื่อคลิป + รายการ (several; empty = the project name). */
 function BriefModal({ open, onClose, data, run, taskId }) {
   const [clipTitle, setClipTitle] = useState(data.brief.clipTitle);
-  const [programme, setProgramme] = useState(data.brief.programmeIsDefault ? "" : data.brief.programme);
+  const [programmes, setProgrammes] = useState(data.brief.entries ?? []);
   const [errors, setErrors] = useState({});
   const [pending, setPending] = useState(false);
   const submit = async (e) => {
     e.preventDefault();
     setPending(true);
-    const res = await run(() => saveBriefCardAction(taskId, { clipTitle, programme }), { quietFields: true, activity: true, toast: "บันทึก Brief แล้ว" });
+    const posted = programmes.map((e) => (e.id ? { id: e.id } : { name: e.name }));
+    const res = await run(() => saveBriefCardAction(taskId, { clipTitle, programmes: posted }), { quietFields: true, activity: true, toast: "บันทึก Brief แล้ว" });
     setPending(false);
     if (res?.ok) onClose();
     else setErrors(res?.fieldErrors ?? {});
@@ -139,23 +171,28 @@ function BriefModal({ open, onClose, data, run, taskId }) {
           <FieldError id="brief-clip-title-error" error={errors.clipTitle} />
         </div>
         <div>
-          <label htmlFor="brief-programme" className={label}>
+          <label htmlFor="brief-programme" id="brief-programme-label" className={label}>
             รายการ
           </label>
-          <input
+          <MultiPersonPicker
             id="brief-programme"
-            value={programme}
-            maxLength={PROGRAMME_MAX}
-            onChange={(e) => setProgramme(e.target.value)}
-            placeholder={data.brief.programmeIsDefault ? data.brief.programme : ""}
-            className={input}
-            aria-invalid={!!errors.programme || undefined}
-            aria-describedby="brief-programme-error brief-programme-hint"
+            people={[]}
+            externals={data.brief.options ?? []}
+            value={programmes}
+            onChange={setProgrammes}
+            allowExternal
+            savedOnEmpty
+            enterAdds
+            max={PROGRAMMES_MAX}
+            icon={Clapperboard}
+            texts={PROGRAMME_TEXTS}
+            error={errors.programmes}
+            emptyText="ยังไม่มีรายการที่บันทึกไว้ — พิมพ์ชื่อแล้วกด Enter"
           />
           <p id="brief-programme-hint" className="mt-1.5 text-xs text-fg-muted">
-            เว้นว่าง = ใช้ชื่อโปรเจกต์
+            เว้นว่าง = ใช้ชื่อโปรเจกต์{data.brief.fallback ? ` (${data.brief.fallback})` : ""}
           </p>
-          <FieldError id="brief-programme-error" error={errors.programme} />
+          <FieldError id="brief-programme-error" error={errors.programmes} />
         </div>
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <button type="button" onClick={onClose} className={buttonClass("secondary")}>
@@ -181,8 +218,10 @@ function BriefCard({ brief }) {
       <div className="grid grid-cols-[6rem_minmax(0,1fr)] items-center gap-3 border-t border-line-subtle py-2.5 text-sm">
         <dt className="text-fg-muted">รายการ</dt>
         <dd className="min-w-0">
-          {brief.programme ? (
-            <span className="inline-flex max-w-full truncate rounded-full bg-plan-soft px-2.5 py-0.5 text-xs font-semibold text-plan-fg">{brief.programme}</span>
+          {brief.programmes.length ? (
+            <ProgrammeChips names={brief.programmes} />
+          ) : brief.fallback ? (
+            <ProgrammeChips names={[brief.fallback]} />
           ) : (
             <span className="text-fg-muted">—</span>
           )}
@@ -209,8 +248,10 @@ function ShootMode({ onClose, data, saving, children }) {
     const d = ref.current;
     if (d && !d.open) d.showModal();
   }, [mounted]);
+  // Round 62.2: every รายการ (else the project name, as on the card).
+  const programmes = data.brief.programmes.length ? data.brief.programmes : [data.brief.fallback].filter(Boolean);
   const sub = [
-    data.brief.programme ? `รายการ ${data.brief.programme}` : "",
+    programmes.length ? `รายการ ${programmes.join(", ")}` : "",
     data.people.videographers.length ? `Videographer: ${data.people.videographers.join(", ")}` : "",
     data.people.presenters.length ? `ผู้ดำเนินรายการ: ${data.people.presenters.join(", ")}` : "",
   ].filter(Boolean);
