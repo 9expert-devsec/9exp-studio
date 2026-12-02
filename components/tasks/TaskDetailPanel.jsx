@@ -75,6 +75,7 @@ import StatusMoveForm from "@/components/tasks/StatusMoveForm";
 import ReviewDialog from "@/components/tasks/ReviewDialog";
 import ReviewsTab from "@/components/tasks/ReviewsTab";
 import WorkPlanTab from "@/components/tasks/WorkPlanTab";
+import BriefRefTab from "@/components/tasks/BriefRefTab";
 import { CopyIconButton, CopyTextButton } from "@/components/ui/CopyButton";
 import TypeStatusCard, { ShootDialog } from "@/components/tasks/TypeStatusCard";
 import Modal from "@/components/ui/Modal";
@@ -1172,7 +1173,8 @@ function ClipStatusCard({ panel, onReview }) {
   );
 }
 
-// ── Tabs (Activity · Work Plan · Reviews, the same for every type) ──────────
+// ── Tabs (Activity · Work Plan · Reviews; + Brief & Reference for Production
+// and a Clip linked to one, round 61) ───────────────────────────────────────
 
 function TaskTabs({ panel, tab, setTab, focus }) {
   // Reviews (N): sections waiting on THIS viewer (hidden at 0).
@@ -1182,6 +1184,7 @@ function TaskTabs({ panel, tab, setTab, focus }) {
     // Round 57.1: no Work Plan for Photo (panel.workPlan is null).
     ...(panel.workPlan ? [{ key: "work_plan", label: "Work Plan" }] : []),
     { key: "reviews", label: reviewCount ? `Reviews (${reviewCount})` : "Reviews" },
+    ...(panel.briefRef ? [{ key: "brief", label: "Brief & Reference" }] : []),
   ];
   const onKeyDown = (e) => {
     const i = tabs.findIndex((t) => t.key === tab);
@@ -1231,6 +1234,8 @@ function TaskTabs({ panel, tab, setTab, focus }) {
           <WorkPlanTab key={panel.id} panel={panel} />
         ) : tab === "reviews" && panel.review ? (
           <ReviewsTab panel={panel} focus={focus} />
+        ) : tab === "brief" && panel.briefRef ? (
+          <BriefRefTab key={panel.id} panel={panel} />
         ) : (
           <p className="rounded-[12px] bg-card-inset py-10 text-center text-sm text-fg-muted">
             {tab === "reviews" ? "งานประเภทนี้ไม่มีการตรวจ" : "เร็ว ๆ นี้"}
@@ -1263,6 +1268,7 @@ const KIND = {
   review_verdict: { Icon: Eye, tone: "bg-info/10 text-info" },
   review_withdrawn: { Icon: XCircle, tone: "bg-track text-fg-muted" },
   work_plan: { Icon: CalendarDays, tone: "bg-plan-soft text-plan-fg" },
+  brief_ref: { Icon: FileText, tone: "bg-accent-soft text-accent-fg" }, // round 61
 };
 
 function ActivityTimeline({ taskId, initial }) {

@@ -46,6 +46,7 @@ import { needsSubmit, reviewMoveOpts } from "@/lib/tasks/reviews";
 import { deleteReviews, withdrawOpenCycle } from "@/lib/tasks/reviewStore";
 import { deleteComments } from "@/lib/tasks/comments";
 import { deleteWorkEntries } from "@/lib/tasks/workplanStore";
+import { deleteBriefData } from "@/lib/tasks/briefRefStore";
 import { flowAction, parseArticlePublish, parsePostLinks, postLinksComplete } from "@/lib/tasks/statusView";
 import mongoose from "mongoose";
 import { bangkokDay } from "@/lib/tasks/workplan";
@@ -688,6 +689,7 @@ export async function deleteTaskAction(formData) {
   await deleteReviews([task._id]);
   await deleteComments([task._id]);
   await deleteWorkEntries([task._id]);
+  await deleteBriefData([task._id]); // round 61: Brief & Reference files / notes
   await recheckAssetDependents([task._id]); // round 49: a deleted asset no longer counts
 
   await recomputeRollups({ projectId: project._id, contentId: content._id });
