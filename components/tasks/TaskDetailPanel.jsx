@@ -22,7 +22,7 @@
 // card with ONE primary action (lib/tasks/clipFlow.js clipPrimaryAction).
 // Each column scrolls on its own (≥ lg); below that the body scrolls as one.
 
-import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -295,7 +295,10 @@ function PanelBody({ panel }) {
         <div className="relative min-h-0 lg:flex lg:flex-col">
           <InfoColumn panel={panel} />
         </div>
-        <div className="app-scrollbar relative mt-3 min-h-0 lg:mt-0 lg:overflow-y-auto lg:overscroll-contain">
+        {/* Round 62.1: from lg the column is a bounded flex column — Status & Progress
+            and the tab bar stay put; only the tab panel scrolls (TAB_PANEL). Below lg
+            the columns stack and the body above is the one normal scroll. */}
+        <div className="relative mt-3 min-h-0 lg:mt-0 lg:flex lg:flex-col">
           <StatusColumn panel={panel} />
         </div>
       </div>
@@ -1046,8 +1049,8 @@ function StatusColumn({ panel }) {
     setFocus({ key, n: Date.now() });
   };
   return (
-    <div className="flex flex-col gap-3">
-      <section aria-labelledby="task-status-heading" className="rounded-[16px] border border-line bg-card p-4 sm:p-5">
+    <div className="flex flex-col gap-3 lg:min-h-0 lg:flex-1">
+      <section aria-labelledby="task-status-heading" className="shrink-0 rounded-[16px] border border-line bg-card p-4 sm:p-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3 id="task-status-heading" className="text-lg font-bold text-fg">Status &amp; Progress</h3>
           {panel.updatedRelative && <p className="text-xs text-fg-muted">Updated {panel.updatedRelative}</p>}
@@ -1104,7 +1107,8 @@ function StatusColumn({ panel }) {
         )}
       </section>
 
-      <section aria-label="Task tabs" className="rounded-[16px] border border-line bg-card p-4 sm:p-5">
+      {/* Round 62.1: the tab bar is pinned (shrink-0); the panel below it scrolls. */}
+      <section aria-label="Task tabs" className="flex flex-col rounded-[16px] border border-line bg-card lg:min-h-0 lg:flex-1">
         <TaskTabs panel={panel} tab={tab} setTab={setTab} focus={focus} />
       </section>
     </div>
@@ -1247,7 +1251,21 @@ function ClipStatusCard({ panel, onReview }) {
 // ── Tabs (Activity · Work Plan · Reviews; + Brief & Reference for Production
 // and a Clip linked to one, round 61) ───────────────────────────────────────
 
+/**
+ * Round 62.1: the active tab's panel is the right column's ONE scroller from lg
+ * (the left INFO_CARD pattern, round 53: own scrollbar inside the card frame,
+ * track inset, overscroll contained). Below lg it doesn't scroll on its own.
+ */
+const TAB_PANEL =
+  "px-4 pb-4 pt-4 sm:px-5 sm:pb-5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:pr-3 app-scrollbar [&::-webkit-scrollbar-track]:my-3";
+
 function TaskTabs({ panel, tab, setTab, focus }) {
+  // A new tab starts at the top. Layout effect: runs before a child's passive
+  // effect, so "Review <Section>" can still scroll to its card afterwards.
+  const panelRef = useRef(null);
+  useLayoutEffect(() => {
+    if (panelRef.current) panelRef.current.scrollTop = 0;
+  }, [tab]);
   // Reviews (N): sections waiting on THIS viewer (hidden at 0).
   const reviewCount = panel.review?.mine.length ?? 0;
   const tabs = [
@@ -1271,34 +1289,36 @@ function TaskTabs({ panel, tab, setTab, focus }) {
       {/* Round 53: the baseline is an inset shadow (not a border the tabs overlap with
           -mb-px — that 1px made the overflow-x-auto list scroll vertically, with a
           tiny scrollbar). overflow-y-hidden; a horizontal overflow scrolls bar-less. */}
-      <div
-        role="tablist"
-        aria-label="Task sections"
-        onKeyDown={onKeyDown}
-        className="no-scrollbar -mx-1 flex gap-1 overflow-x-auto overflow-y-hidden px-1 shadow-[inset_0_-1px_0_var(--ds-line)]"
-      >
-        {tabs.map((t) => {
-          const selected = t.key === tab;
-          return (
-            <button
-              key={t.key}
-              type="button"
-              role="tab"
-              id={`task-tab-${t.key}`}
-              aria-selected={selected}
-              aria-controls={`task-panel-${t.key}`}
-              tabIndex={selected ? 0 : -1}
-              onClick={() => setTab(t.key)}
-              className={`min-h-10 shrink-0 border-b-2 px-3 text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-500 ${
-                selected ? "border-brand-500 font-semibold text-accent-fg" : "border-transparent text-fg-muted hover:text-fg"
-              }`}
-            >
-              {t.label}
-            </button>
-          );
-        })}
+      <div className="shrink-0 px-4 pt-4 sm:px-5 sm:pt-5">
+        <div
+          role="tablist"
+          aria-label="Task sections"
+          onKeyDown={onKeyDown}
+          className="no-scrollbar -mx-1 flex gap-1 overflow-x-auto overflow-y-hidden px-1 shadow-[inset_0_-1px_0_var(--ds-line)]"
+        >
+          {tabs.map((t) => {
+            const selected = t.key === tab;
+            return (
+              <button
+                key={t.key}
+                type="button"
+                role="tab"
+                id={`task-tab-${t.key}`}
+                aria-selected={selected}
+                aria-controls={`task-panel-${t.key}`}
+                tabIndex={selected ? 0 : -1}
+                onClick={() => setTab(t.key)}
+                className={`min-h-10 shrink-0 border-b-2 px-3 text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-500 ${
+                  selected ? "border-brand-500 font-semibold text-accent-fg" : "border-transparent text-fg-muted hover:text-fg"
+                }`}
+              >
+                {t.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
-      <div id={`task-panel-${tab}`} role="tabpanel" aria-labelledby={`task-tab-${tab}`} className="pt-4">
+      <div ref={panelRef} id={`task-panel-${tab}`} role="tabpanel" aria-labelledby={`task-tab-${tab}`} className={TAB_PANEL}>
         {tab === "activity" ? (
           <ActivityTimeline key={`${panel.id}:${panel.activity.entries[0]?.id ?? "none"}`} taskId={panel.id} initial={panel.activity} />
         ) : tab === "work_plan" && panel.workPlan ? (
