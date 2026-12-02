@@ -12,7 +12,8 @@ const { ObjectId } = mongoose.Schema.Types;
 const TaskWorkEntrySchema = new mongoose.Schema(
   {
     task: { type: ObjectId, ref: "Task", required: true },
-    project: { type: ObjectId, ref: "Project", required: true },
+    // Round 63: null for a standalone Post / Article task (no project).
+    project: { type: ObjectId, ref: "Project", default: null },
     person: { type: ObjectId, ref: "User", required: true },
     kind: { type: String, enum: ["plan", "log"], required: true },
     date: { type: String, required: true }, // "YYYY-MM-DD" (Asia/Bangkok)

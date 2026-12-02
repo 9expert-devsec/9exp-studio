@@ -24,7 +24,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import {
   ArrowRightLeft,
   BarChart3,
@@ -87,7 +87,8 @@ import {
   subscribePanelCache,
 } from "@/components/tasks/panelCache";
 import TaskOpenLink, { closeTaskPanel } from "@/components/tasks/TaskOpenLink";
-import { createLatestGuard, taskPanelUrl, validTaskId } from "@/lib/tasks/panelUrl";
+import { createLatestGuard, taskPanelUrl, validTaskId, withSearchParams } from "@/lib/tasks/panelUrl";
+import { MANAGEMENT_PAGES } from "@/lib/tasks/standalone";
 import { TaskMenu } from "@/components/projects/ProjectMenu";
 import { StatusChip } from "@/components/projects/ProjectBits";
 import AssetStatusChip from "@/components/tasks/AssetStatusChip";
@@ -258,9 +259,21 @@ function NotFound({ failed = false }) {
   );
 }
 
+/**
+ * Round 63: a standalone task's Edit opens its management page's drawer — on
+ * THAT page (opened from it) with every current param kept (filters, ?task=).
+ */
+function useEditHref(panel) {
+  const pathname = usePathname();
+  const sp = useSearchParams();
+  if (!panel.standalone || !panel.editHref || !panel.editHref.startsWith(`${pathname}?`)) return panel.editHref;
+  return `${pathname}${withSearchParams(sp.toString(), { task: panel.id, editTask: panel.id, newTask: null })}`;
+}
+
 /** ⋯ menu + Edit Task (none when read-only). */
 function HeaderActions({ panel }) {
   const close = useDrawerClose();
+  const editHref = useEditHref(panel);
   // Round 48: ⋯ → "เลื่อนวันนัดถ่าย" (Production / Photo; same right as Change status).
   const [reschedule, setReschedule] = useState(false);
   const canReschedule = !!panel.statusView?.canReschedule && panel.canChangeStatus;
@@ -270,8 +283,8 @@ function HeaderActions({ panel }) {
         <TaskMenu task={panel.menuTask} onDeleted={close} onReschedule={canReschedule ? () => setReschedule(true) : undefined} />
       )}
       {canReschedule && reschedule && <ShootDialog panel={panel} open onClose={() => setReschedule(false)} />}
-      {panel.editHref && (
-        <Link href={panel.editHref} scroll={false} className={buttonClass("primary", "min-h-10")}>
+      {editHref && (
+        <Link href={editHref} scroll={false} className={buttonClass("primary", "min-h-10")}>
           <Pencil className="size-4" aria-hidden="true" />
           Edit Task
         </Link>
@@ -329,6 +342,29 @@ function Row({ icon: Icon, label, children }) {
 const assetHref = (taskId) => (typeof window === "undefined" ? "#" : taskPanelUrl(window.location, taskId));
 
 /** A link when there's an href; plain text otherwise (read-only viewers). */
+/**
+ * Round 63 — the Project row of a standalone Post / Article: a grey
+ * "ไม่สังกัดโปรเจกต์" chip linking to its parent — the management page the panel
+ * was opened from, else the one of its type.
+ */
+function ProjectValue({ project }) {
+  const pathname = usePathname();
+  if (!project.standalone) return <MaybeLink href={project.href}>{project.name}</MaybeLink>;
+  const here = Object.values(MANAGEMENT_PAGES).find((m) => m.href === pathname);
+  const href = here?.href ?? project.href;
+  const chip = "inline-flex items-center rounded-full bg-track px-2.5 py-0.5 text-xs font-semibold text-fg-muted";
+  if (!href) return <span className={chip}>{project.name}</span>;
+  return (
+    <Link
+      href={href}
+      title={`กลับไป ${here?.label ?? project.parentLabel ?? ""}`.trim()}
+      className={`${chip} hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-500`}
+    >
+      {project.name}
+    </Link>
+  );
+}
+
 function MaybeLink({ href, children }) {
   if (!href) return <span>{children}</span>;
   return (
@@ -468,7 +504,7 @@ function InfoColumn({ panel }) {
 
       <dl className="mt-4 divide-y divide-line-subtle border-t border-line-subtle">
         <Row icon={FolderKanban} label="Project">
-          <MaybeLink href={panel.project.href}>{panel.project.name}</MaybeLink>
+          <ProjectValue project={panel.project} />
         </Row>
         <Row icon={FileText} label="Content">
           <MaybeLink href={panel.content.href}>{panel.content.name}</MaybeLink>
@@ -854,7 +890,7 @@ function ClipInfoColumn({ panel }) {
 
       <dl className="mt-4 divide-y divide-line-subtle border-t border-line-subtle">
         <Row icon={FolderKanban} label="Project">
-          <MaybeLink href={panel.project.href}>{panel.project.name}</MaybeLink>
+          <ProjectValue project={panel.project} />
         </Row>
         <Row icon={FileText} label="Content">
           <MaybeLink href={panel.content.href}>{panel.content.name}</MaybeLink>
@@ -1360,6 +1396,7 @@ const KIND = {
   review_withdrawn: { Icon: XCircle, tone: "bg-track text-fg-muted" },
   work_plan: { Icon: CalendarDays, tone: "bg-plan-soft text-plan-fg" },
   brief_ref: { Icon: FileText, tone: "bg-accent-soft text-accent-fg" }, // round 61
+  scope_changed: { Icon: FolderKanban, tone: "bg-accent-soft text-accent-fg" }, // round 63
 };
 
 function ActivityTimeline({ taskId, initial }) {

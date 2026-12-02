@@ -15,6 +15,13 @@
 // disabled ("Coming soon") for every other type. Back keeps all values.
 // Saving from Step 1 sends basics only; from Step 2 basics + details in ONE action
 // (create: one atomic insert). The server re-validates everything.
+//
+// Round 63 — "สังกัด" card (Figma 456:3789), first on Step 1 when `drawer.scope`
+// is set: a management page's create (Article / Post Management; standalone by
+// default, `fixedType`) and every Post / Article edit (attach / move / detach).
+// โปรเจกต์ (ไม่บังคับ) → Content (required once a project is chosen). Changing the
+// project resets Content and clears an assignee / Writer who isn't eligible there
+// (drawer.scope.byScope); the person list follows the chosen scope.
 
 import { useState, useTransition } from "react";
 import { useSearchParams } from "next/navigation";
@@ -32,6 +39,7 @@ import PhotoDetailsStep, { emptyPhotoDetails } from "@/components/tasks/PhotoDet
 import ProductionDetailsStep, { emptyProductionDetails } from "@/components/tasks/ProductionDetailsStep";
 import { TASK_TITLE_MAX } from "@/lib/projects/rules";
 import { getTaskType, taskTypes } from "@/lib/tasks/types";
+import { STANDALONE_LABEL, keepAssignee } from "@/lib/tasks/standalone";
 import { FieldError, input, label } from "./ProjectForm";
 
 const TITLE_ID = "create-task-title";
@@ -48,7 +56,10 @@ const DETAIL_FORMS = {
 };
 
 /** Fields shown on Step 1 (a Step 2 save that fails on these goes back to Step 1). */
-const STEP1_FIELDS = ["title", "type"];
+const STEP1_FIELDS = ["title", "type", "projectId", "contentId"];
+
+/** Who the person list is about, per type (the สังกัด card's helper). */
+const SCOPE_PERSON = { article: "Writer", post: "ผู้รับผิดชอบ" };
 
 /**
  * @param {{ projectId: string, contentId: string, projectName: string,
@@ -82,10 +93,16 @@ export default function CreateTaskDrawer({ returnFocusId, drawer, ...rest }) {
   );
 }
 
-function TaskForm({ projectId, contentId, projectName, contentName, allowedTypes, drawer, focus }) {
+function TaskForm({ projectId, contentId, projectName, contentName, allowedTypes, drawer, focus, pageLabel = "", fixedType = "" }) {
   const requestClose = useDrawerClose();
   const editing = drawer.editing;
   const isEdit = !!editing;
+  // Round 63: the สังกัด card's choice ("" = standalone). Without a card the
+  // task stays where the page put it (projectId / contentId props).
+  const scope = drawer.scope ?? null;
+  const [scopeProject, setScopeProject] = useState(scope?.value.projectId ?? "");
+  const [scopeContent, setScopeContent] = useState(scope?.value.contentId ?? "");
+  const scopeDirty = !!scope && (scopeProject !== scope.value.projectId || scopeContent !== scope.value.contentId);
   // Deep link to one Step 2 field (Task Detail → Related Production "เชื่อม").
   const focusField = isEdit && editing.type === "clip" && focus === "relatedProduction" ? focus : "";
   const [step, setStep] = useState(focusField ? 2 : 1);
@@ -93,7 +110,7 @@ function TaskForm({ projectId, contentId, projectName, contentName, allowedTypes
   // when the user goes Back and submits from Step 1 (they were silently dropped).
   const [detailsOpened, setDetailsOpened] = useState(!!focusField);
   const [title, setTitle] = useState(editing?.title ?? "");
-  const [type, setType] = useState(editing?.type ?? "");
+  const [type, setType] = useState(editing?.type ?? fixedType);
   const [details, setDetails] = useState(() =>
     editing && DETAIL_FORMS[editing.type]
       ? { ...DETAIL_FORMS[editing.type].empty(), ...editing.details, __type: editing.type }
@@ -104,6 +121,22 @@ function TaskForm({ projectId, contentId, projectName, contentName, allowedTypes
   const [pending, startTransition] = useTransition();
 
   const detailForm = drawer.detailTypes.includes(type) ? DETAIL_FORMS[type] : null;
+  // The chosen scope's candidates (the stored scope keeps the server's list, which
+  // also flags a stored person who is no longer eligible).
+  const scopeIds = (pid) => scope?.byScope[pid] ?? [];
+  const people =
+    scope && scopeProject !== scope.value.projectId && drawer.people[type]
+      ? { ...drawer.people[type], assignee: scope.people.filter((u) => scopeIds(scopeProject).includes(u.id)) }
+      : drawer.people[type];
+  const chooseProject = (pid) => {
+    setScopeProject(pid);
+    setScopeContent("");
+    // An assignee / Writer who can't work in the new scope is cleared.
+    if (details?.assignee) {
+      const ok = pid === scope.value.projectId ? drawer.people[type]?.assignee.map((u) => u.id) ?? [] : scopeIds(pid);
+      if (!keepAssignee(details.assignee, ok)) setDetails((d) => ({ ...d, assignee: "" }));
+    }
+  };
   // `value` may be an updater (cur → next), for fields that change asynchronously (photo uploads).
   const setField = (field, value) =>
     setDetails((d) => ({ ...d, [field]: typeof value === "function" ? value(d[field]) : value }));
@@ -119,8 +152,19 @@ function TaskForm({ projectId, contentId, projectName, contentName, allowedTypes
   const save = (withDetails) => {
     setFormError("");
     const fd = new FormData();
-    fd.set("projectId", projectId);
-    fd.set("contentId", contentId);
+    if (scope && !isEdit) {
+      // Create: the card's choice IS the scope.
+      fd.set("projectId", scopeProject);
+      fd.set("contentId", scopeContent);
+    } else {
+      fd.set("projectId", projectId);
+      fd.set("contentId", contentId);
+    }
+    if (scope && isEdit) {
+      fd.set("withScope", "1");
+      fd.set("targetProjectId", scopeProject);
+      fd.set("targetContentId", scopeContent);
+    }
     fd.set("title", title);
     if (isEdit) fd.set("taskId", editing.id);
     else fd.set("type", type);
@@ -156,7 +200,9 @@ function TaskForm({ projectId, contentId, projectName, contentName, allowedTypes
     if (e.target !== e.currentTarget) return;
     // Step 2 values go with the save whenever Step 2 was opened for THIS type
     // (also from Step 1 after Back). Switching the type drops them.
-    save(detailsOpened && !!detailForm && details?.__type === type);
+    // Round 63: an edit that moves the task sends its (stored) Step 2 values too,
+    // so a person cleared by the สังกัด card is cleared on the server.
+    save((detailsOpened || (isEdit && scopeDirty)) && !!detailForm && details?.__type === type);
   };
 
   const heading = isEdit ? "Edit Task" : "Create Task";
@@ -173,8 +219,14 @@ function TaskForm({ projectId, contentId, projectName, contentName, allowedTypes
         <div className="min-w-0 flex-1">
           <h2 id={TITLE_ID} className="text-[22px] font-semibold leading-tight text-fg">{heading}</h2>
           <p className="mt-1 truncate text-sm text-fg-muted">
-            {projectName} <span aria-hidden="true">›</span>
-            <span className="sr-only">,</span> {contentName}
+            {scope ? (
+              <ScopeCrumb scope={scope} projectId={scopeProject} contentId={scopeContent} pageLabel={pageLabel} fallback={{ projectName, contentName }} />
+            ) : (
+              <>
+                {projectName} <span aria-hidden="true">›</span>
+                <span className="sr-only">,</span> {contentName}
+              </>
+            )}
             {isEdit && <> · TASK {editing.numberLabel}</>}
           </p>
         </div>
@@ -192,9 +244,22 @@ function TaskForm({ projectId, contentId, projectName, contentName, allowedTypes
           (sr-only text, popovers) so they scroll and clip with this body instead
           of overflowing the dialog. */}
       <div className="relative flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain px-5 py-6 sm:px-6">
+        {step === 1 && scope && (
+          <ScopeCard
+            scope={scope}
+            type={type}
+            projectId={scopeProject}
+            contentId={scopeContent}
+            onProject={chooseProject}
+            onContent={setScopeContent}
+            errors={errors}
+            fallback={{ projectName, contentName }}
+          />
+        )}
         {step === 1 ? (
           <StepBasics
             isEdit={isEdit}
+            fixedType={fixedType}
             title={title}
             setTitle={setTitle}
             type={type}
@@ -218,10 +283,10 @@ function TaskForm({ projectId, contentId, projectName, contentName, allowedTypes
                 values={details}
                 setField={setField}
                 errors={errors}
-                projectId={projectId}
+                projectId={scope ? scopeProject : projectId}
                 isEdit={isEdit}
                 options={drawer.options}
-                people={drawer.people[type]}
+                people={people}
                 folders={drawer.folders?.[type] ?? []}
                 externals={drawer.externals ?? []}
                 productions={drawer.productions ?? []}
@@ -278,7 +343,102 @@ function TaskForm({ projectId, contentId, projectName, contentName, allowedTypes
   );
 }
 
-function StepBasics({ isEdit, title, setTitle, type, setType, allowedTypes, errors }) {
+/** The scope's projects, plus the task's stored one when it isn't listed (edit). */
+function scopeProjects(scope, fallback) {
+  const { projectId, contentId } = scope.value;
+  if (!projectId || scope.projects.some((p) => p.id === projectId)) return scope.projects;
+  return [{ id: projectId, name: fallback.projectName, icon: null, contents: [{ id: contentId, name: fallback.contentName }] }, ...scope.projects];
+}
+
+/** Header line: "Article Management · ไม่สังกัดโปรเจกต์" or "<Project> · <Content>". */
+function ScopeCrumb({ scope, projectId, contentId, pageLabel, fallback }) {
+  if (!projectId) {
+    return (
+      <>
+        {pageLabel && <>{pageLabel} · </>}
+        {STANDALONE_LABEL}
+      </>
+    );
+  }
+  const project = scopeProjects(scope, fallback).find((p) => p.id === projectId);
+  const content = project?.contents.find((c) => c.id === contentId);
+  return (
+    <>
+      {project?.name ?? "—"} · {content?.name ?? "เลือก Content"}
+    </>
+  );
+}
+
+/**
+ * Round 63 — "สังกัด": โปรเจกต์ (ไม่บังคับ) and its Content. Native selects (the
+ * lists are short; keyboard and screen readers for free). Content stays disabled
+ * ("เลือกโปรเจกต์ก่อน") until a project is chosen, then it is required.
+ */
+function ScopeCard({ scope, type, projectId, contentId, onProject, onContent, errors, fallback }) {
+  const projects = scopeProjects(scope, fallback);
+  const project = projects.find((p) => p.id === projectId) ?? null;
+  const who = SCOPE_PERSON[type] ?? "ผู้รับผิดชอบ";
+  const typeLabel = getTaskType(type)?.label ?? type;
+  return (
+    <section aria-labelledby="task-scope-title" className="flex flex-col gap-4 rounded-[14px] border border-line p-4">
+      <div>
+        <h3 id="task-scope-title" className="text-base font-semibold text-fg">
+          สังกัด
+        </h3>
+        <p className="mt-0.5 text-xs text-fg-muted">ไม่เลือกโปรเจกต์ = งานเดี่ยว ไม่อยู่ในโปรเจกต์ใด</p>
+      </div>
+      <div>
+        <label htmlFor="task-scope-project" className={label}>
+          โปรเจกต์ <span className="font-normal text-fg-muted">(ไม่บังคับ)</span>
+        </label>
+        <select
+          id="task-scope-project"
+          value={projectId}
+          onChange={(e) => onProject(e.target.value)}
+          className={input}
+          aria-invalid={!!errors.projectId || undefined}
+          aria-describedby="task-scope-project-error"
+        >
+          <option value="">— ไม่สังกัดโปรเจกต์ —</option>
+          {projects.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+        <FieldError id="task-scope-project-error" error={errors.projectId} />
+      </div>
+      <div>
+        <label htmlFor="task-scope-content" className={label}>
+          Content {project && <span className="text-danger" aria-hidden="true">*</span>}
+        </label>
+        <select
+          id="task-scope-content"
+          value={project ? contentId : ""}
+          onChange={(e) => onContent(e.target.value)}
+          disabled={!project}
+          required={!!project}
+          className={`${input} disabled:cursor-not-allowed disabled:bg-card-inset disabled:text-fg-muted`}
+          aria-invalid={!!errors.contentId || undefined}
+          aria-describedby="task-scope-content-error task-scope-help"
+        >
+          <option value="">{project ? (project.contents.length ? "เลือก Content" : "โปรเจกต์นี้ยังไม่มี Content") : "เลือกโปรเจกต์ก่อน"}</option>
+          {(project?.contents ?? []).map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+        <FieldError id="task-scope-content-error" error={errors.contentId} />
+        <p id="task-scope-help" className="mt-1.5 text-xs text-fg-muted">
+          {who} จะเลือกได้จากสมาชิก Studio ที่ role ทำงาน {typeLabel} ได้ · ถ้าเลือกโปรเจกต์ จะจำกัดเป็นสมาชิกโปรเจกต์นั้น
+        </p>
+      </div>
+    </section>
+  );
+}
+
+function StepBasics({ isEdit, fixedType = "", title, setTitle, type, setType, allowedTypes, errors }) {
   return (
     <>
       <p className="text-xs font-semibold uppercase tracking-wider text-accent-fg">Step 1 / Task basics</p>
@@ -332,7 +492,9 @@ function StepBasics({ isEdit, title, setTitle, type, setType, allowedTypes, erro
           )}
         </p>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          {taskTypes().map((t) => (
+          {taskTypes()
+            .filter((t) => !fixedType || t.key === fixedType)
+            .map((t) => (
             <TypeCard
               key={t.key}
               type={t}

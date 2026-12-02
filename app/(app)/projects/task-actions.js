@@ -10,6 +10,15 @@
 // Type and status keys are validated against the catalog (lib/tasks/types.js);
 // Step 2 details (incl. assignee / reviewer eligibility and MSDB snapshots) by
 // lib/tasks/details.js. Every write is followed by recomputeRollups().
+//
+// Round 63: a Post / Article may be STANDALONE (no project / content;
+// lib/tasks/standalone.js). Actions on an existing task post an EMPTY projectId
+// for it → the standalone scope (access.js findPostedScope), whose task query
+// matches only tasks with no project. Create and Edit's สังกัด card validate the
+// chosen scope with findTaskScope (content required with a project, and from
+// THAT project; other types never standalone). Standalone tasks are numbered by
+// their own sequence and never touch a project's progress (recomputeRollups
+// returns at once without a project).
 
 import { refresh } from "next/cache";
 import {
@@ -21,13 +30,21 @@ import {
   canView,
   taskReadAccess,
   findContentTask,
+  findPostedScope,
   findProjectContent,
+  findTaskScope,
   findViewableProject,
   getProjectViewer,
+  STANDALONE_PROJECT,
+  taskEligibility,
 } from "@/lib/projects/access";
 import { recomputeRollups } from "@/lib/projects/progress";
 import { loadTaskPanel } from "@/lib/projects/queries";
-import { TASK_SEQ, createNumbered, ensureSeq, logDuplicateKey } from "@/lib/projects/sequence";
+import { TASK_SEQ, createNumbered, ensureSeq, logDuplicateKey, moveNumbered, taskSeqFor } from "@/lib/projects/sequence";
+import { STANDALONE_LABEL, isStandaloneType, scopeChanged } from "@/lib/tasks/standalone";
+import TaskActivity from "@/models/TaskActivity";
+import TaskComment from "@/models/TaskComment";
+import TaskWorkEntry from "@/models/TaskWorkEntry";
 import { DuplicateKeyError, duplicateKeyKind, duplicateKeyMessage } from "@/lib/projects/dupKey";
 import { canOverrideTaskStatus } from "@/lib/permissions";
 import { canTransition, nextHoldMemory, taskHasRelatedAssets } from "@/lib/tasks/transitions";
@@ -71,16 +88,23 @@ const TASK_NOT_FOUND = "That task no longer exists.";
 const PROJECT_CANCELLED = "This project is cancelled. Reopen it to change its tasks.";
 const CHECK_FIELDS = "Please fix the highlighted fields.";
 
-/** Viewer + project + content from the posted ids, all scoped; or { error }. */
+/**
+ * Viewer + project + content from the posted ids, all scoped; or { error }.
+ * Round 63: an empty projectId = the standalone scope (access.js findPostedScope).
+ */
 async function loadScope(formData) {
   const viewer = await getProjectViewer();
   if (!viewer) return { error: SIGNED_OUT };
-  const project = await findViewableProject(viewer, str(formData.get("projectId")));
-  if (!project) return { error: PROJECT_NOT_FOUND };
-  const content = await findProjectContent(project, str(formData.get("contentId")));
-  if (!content) return { error: CONTENT_NOT_FOUND };
-  return { viewer, project, content };
+  const scope = await findPostedScope(viewer, str(formData.get("projectId")), str(formData.get("contentId")));
+  if (scope.error) return { error: scope.error === "project" ? PROJECT_NOT_FOUND : CONTENT_NOT_FOUND };
+  return { viewer, ...scope };
 }
+
+/** A scope's name for Activity ("Project · Content", or "ไม่สังกัดโปรเจกต์"). */
+const scopeName = (project, content) => (project?._id ? `${project.name} · ${content?.name ?? "—"}` : STANDALONE_LABEL);
+
+/** Scope field errors → a failure whose message is the first one (the form shows it even without the card). */
+const scopeFail = (errors) => fail(Object.values(errors)[0], errors);
 
 /** Step 2 was submitted: validate details for `type` (or { skip: true }). */
 async function readDetails(formData, type, project, existing, viewer) {
@@ -122,9 +146,9 @@ async function applyFolderTexts(type, folderId, project, set, details) {
   return { ...details, ...folderTextFields(type, set) };
 }
 
-/** A content's tasks, order fields only (scoped to content + project). */
-const siblingTasks = (project, content) =>
-  Task.find({ content: content._id, project: project._id }).select("_id number sortOrder").lean();
+/** A content's tasks, order fields only (scoped to content + project). Standalone: none (no manual order). */
+const siblingTasks = async (project, content) =>
+  content._id ? Task.find({ content: content._id, project: project._id }).select("_id number sortOrder").lean() : [];
 
 /**
  * Round 57.1 — Production นัดถ่าย side effects of a save, decided BEFORE the write
@@ -164,14 +188,17 @@ async function deletePhotos(publicIds) {
  * doesn't work on is rejected even if posted.
  */
 export async function createTaskAction(formData) {
-  const scope = await loadScope(formData);
-  if (scope.error) return fail(scope.error);
-  const { viewer, project, content } = scope;
-  if (project.status === "cancelled") return fail(PROJECT_CANCELLED);
-
+  const viewer = await getProjectViewer();
+  if (!viewer) return fail(SIGNED_OUT);
   const parsed = parseTaskForm(formData);
   if (parsed.errors) return fail(CHECK_FIELDS, parsed.errors);
   const { title, type } = parsed.values;
+  // Round 63: the สังกัด card — no project = standalone (Post / Article only); a
+  // project needs a content of THAT project.
+  const scope = await findTaskScope(viewer, { type, projectId: str(formData.get("projectId")), contentId: str(formData.get("contentId")) });
+  if (scope.errors) return scopeFail(scope.errors);
+  const { project, content } = scope;
+  if (project.status === "cancelled") return fail(PROJECT_CANCELLED);
   if (!(await canCreateTask(viewer, project, type))) {
     return fail(CHECK_FIELDS, { type: "You can't create this type of task." });
   }
@@ -219,7 +246,7 @@ export async function createTaskAction(formData) {
 
   let task;
   try {
-    task = await createNumbered(TASK_SEQ, content._id, {
+    task = await createNumbered(...taskSeqFor(content._id), {
       ...(folderId ? { folderId } : {}),
       ...(sortOrder ? { sortOrder } : {}),
       project: project._id,
@@ -277,8 +304,23 @@ export async function updateTaskAction(formData) {
     );
   }
 
+  // Round 63 — Post / Article สังกัด card: attach to a project + content, move to
+  // another one, or detach (standalone). Same checks as create; the viewer must
+  // be able to create this type in the target.
+  let target = null;
+  if (isStandaloneType(task.type) && str(formData.get("withScope")) === "1") {
+    const t = await findTaskScope(viewer, { type: task.type, projectId: str(formData.get("targetProjectId")), contentId: str(formData.get("targetContentId")) });
+    if (t.errors) return scopeFail(t.errors);
+    if (scopeChanged(task, { projectId: t.project._id, contentId: t.content._id })) {
+      if (t.project.status === "cancelled") return scopeFail({ projectId: "โปรเจกต์นี้ถูกยกเลิกแล้ว" });
+      if (!(await canCreateTask(viewer, t.project, task.type))) return scopeFail({ projectId: "คุณสร้างงานประเภทนี้ในโปรเจกต์นี้ไม่ได้" });
+      target = t;
+    }
+  }
+
   const parsedTitle = parseTaskTitle(formData);
-  const extra = await readDetails(formData, task.type, project, task, viewer);
+  // Eligibility (assignee) is checked against the scope the task is moving to.
+  const extra = await readDetails(formData, task.type, target?.project ?? project, task, viewer);
   const errors = { ...(parsedTitle.error ? { title: parsedTitle.error } : {}), ...(extra.errors ?? {}) };
   if (Object.keys(errors).length) return fail(CHECK_FIELDS, errors);
 
@@ -322,9 +364,36 @@ export async function updateTaskAction(formData) {
       textsAfter = folder.set;
     }
   }
+  // Round 63: moving without Step 2 posted — a stored assignee who isn't eligible
+  // in the new scope is cleared (the card clears it in the form too).
+  if (target && !extra.values && task.assignee) {
+    const eligible = await taskEligibility(target.project, task.type);
+    if (!eligible.assignee.has(String(task.assignee))) set.assignee = null;
+  }
+  const filter = { _id: task._id, content: content._id, project: project._id };
   try {
-    await Task.updateOne({ _id: task._id, content: content._id, project: project._id }, { $set: { ...set, updatedBy: viewer.id } });
+    if (target) {
+      // Keep the number free forever in the scope it leaves, then take the next
+      // number of the target (another content's sequence, or the standalone one).
+      await ensureSeq(...taskSeqFor(content._id));
+      const sortOrder = appendedSortOrder(await siblingTasks(target.project, target.content));
+      const moved = await moveNumbered(...taskSeqFor(target.content._id), filter, {
+        ...set,
+        ...(sortOrder ? { sortOrder } : {}),
+        project: target.project._id,
+        content: target.content._id,
+        updatedBy: viewer.id,
+      });
+      if (!moved) {
+        if (issuedFolderId) await discardFolder(issuedFolderId);
+        return fail("Could not move this task — please try again.");
+      }
+    } else await Task.updateOne(filter, { $set: { ...set, updatedBy: viewer.id } });
   } catch (err) {
+    if (err instanceof DuplicateKeyError) {
+      if (issuedFolderId) await discardFolder(issuedFolderId);
+      return fail(duplicateKeyMessage(err.kind));
+    }
     // e.g. switching to a shared folder while a stale unique folderId index exists (round 39).
     const kind = duplicateKeyKind(err, TASK_SEQ.childKey);
     if (!kind) throw err;
@@ -339,6 +408,22 @@ export async function updateTaskAction(formData) {
   const peopleKeys = editPeopleKeys(before, after);
   const names = peopleKeys.length ? await peopleNames(peopleKeys) : undefined;
   await logActivity(editEntries(before, after, { actor: viewer.id, names }));
+  if (target) {
+    await logActivity({
+      task: task._id,
+      project: target.project._id,
+      actor: viewer.id,
+      type: "scope_changed",
+      data: { from: scopeName(project, content), to: scopeName(target.project, target.content) },
+    });
+    // The task's records follow it (they are read by task; `project` is a lookup aid).
+    await Promise.all(
+      [TaskActivity, TaskComment, TaskWorkEntry].map((M) => M.updateMany({ task: task._id }, { $set: { project: target.project._id } }))
+    );
+    // Both scopes re-derive (a standalone side is a no-op).
+    await recomputeRollups({ projectId: project._id, contentId: content._id });
+    await recomputeRollups({ projectId: target.project._id, contentId: target.content._id });
+  }
   if (task.type === "production" && extra.values) {
     if (autoStatus) {
       await logActivity(shootStatusEntry(task, project, task.status, autoStatus, set.details.shootSessions.length));
@@ -691,7 +776,7 @@ export async function deleteTaskAction(formData) {
   }
 
   // Record the counter first so this task's number can never be handed out again.
-  await ensureSeq(TASK_SEQ, content._id);
+  await ensureSeq(...taskSeqFor(content._id));
   await Task.deleteOne({ _id: task._id, content: content._id, project: project._id });
   await deletePhotos(removedPhotoIds(task.details, {}));
   await deleteActivity([task._id]);
@@ -751,7 +836,7 @@ export async function duplicateTaskAction(formData) {
 
   let copy;
   try {
-    copy = await createNumbered(TASK_SEQ, content._id, buildTaskCopy(task, { createdBy: viewer.id }));
+    copy = await createNumbered(...taskSeqFor(content._id), buildTaskCopy(task, { createdBy: viewer.id }));
   } catch (err) {
     if (!(err instanceof DuplicateKeyError)) throw err;
     return fail(duplicateKeyMessage(err.kind));
@@ -763,10 +848,12 @@ export async function duplicateTaskAction(formData) {
   // Round 57.1: a Production copy keeps its sessions → its own linked plans.
   if (copy.type === "production") await syncShootPlans(copy, viewer.id);
 
-  // Right after the original: (re)write the whole content's order.
-  const ordered = sortByOrder(await siblingTasks(project, content)).map((t) => t._id.toString());
-  const ids = insertAfter(ordered, task._id.toString(), copy._id.toString());
-  await Task.bulkWrite(orderWrites(ids, { content: content._id, project: project._id }));
+  // Right after the original: (re)write the whole content's order (standalone: no manual order).
+  if (content._id) {
+    const ordered = sortByOrder(await siblingTasks(project, content)).map((t) => t._id.toString());
+    const ids = insertAfter(ordered, task._id.toString(), copy._id.toString());
+    await Task.bulkWrite(orderWrites(ids, { content: content._id, project: project._id }));
+  }
 
   await recomputeRollups({ projectId: project._id, contentId: content._id });
   refresh();
@@ -874,7 +961,8 @@ export async function searchRelatedAssetsAction(q, type) {
 export async function searchRelatedAction(projectId, type, q) {
   const viewer = await getProjectViewer();
   if (!viewer) return fail(SIGNED_OUT);
-  const project = await findViewableProject(viewer, str(projectId));
+  // Round 63: no project = a standalone Post / Article form (any signed-in user).
+  const project = str(projectId) ? await findViewableProject(viewer, str(projectId)) : STANDALONE_PROJECT;
   if (!project || !canView(viewer, project)) return fail(PROJECT_NOT_FOUND);
   try {
     const results = await searchRelated({ type: str(type), q: str(q) });

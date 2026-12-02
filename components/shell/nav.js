@@ -21,8 +21,8 @@ export const NAV_ITEMS = [
   { label: "All Tasks", href: "/all-tasks", icon: ListChecks },
   { label: "Review Queue", href: null, icon: ClipboardCheck },
   { label: "Content Library", href: null, icon: Library },
-  { label: "Post Management", href: null, icon: Megaphone },
-  { label: "Article Management", href: null, icon: Newspaper },
+  { label: "Post Management", href: "/posts", icon: Megaphone }, // round 63: placeholder page
+  { label: "Article Management", href: "/articles", icon: Newspaper }, // round 63
   { label: "Reports", href: null, icon: ChartColumn },
 ];
 

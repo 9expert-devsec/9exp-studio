@@ -1,19 +1,32 @@
 import mongoose from "mongoose";
 import { TASK_DESCRIPTION_MAX, TASK_TITLE_MAX } from "../lib/projects/rules.js";
 import { TASK_TYPE_KEYS } from "../lib/tasks/types.js";
+import { isStandaloneType } from "../lib/tasks/standalone.js";
 
 const { ObjectId } = mongoose.Schema.Types;
 
+/** `required` validator: every type but a standalone-capable one (Post / Article). */
+function requiredUnlessStandalone() {
+  return !isStandaloneType(this.type);
+}
+
+// Round 63: a Post / Article may be STANDALONE — `project` and `content` null
+// (lib/tasks/standalone.js); every other type requires both (the actions check
+// it too). Standalone tasks are numbered by their own sequence
+// (lib/projects/sequence.js STANDALONE_TASK_SEQ; the {content, number} index keeps
+// them unique among content: null).
+//
 // A unit of work inside a content item. Type and status keys come from the catalog
 // (lib/tasks/types.js). `status` must be one of the type's statuses; that is
 // checked against the catalog by every server action that writes it (create /
 // change status), since it depends on `type`.
 const TaskSchema = new mongoose.Schema(
   {
-    project: { type: ObjectId, ref: "Project", required: true, index: true },
-    content: { type: ObjectId, ref: "Content", required: true, index: true },
+    project: { type: ObjectId, ref: "Project", default: null, index: true, required: requiredUnlessStandalone },
+    content: { type: ObjectId, ref: "Content", default: null, index: true, required: requiredUnlessStandalone },
     // Per-content sequence ("TASK 01") from the atomic Content.taskSeq counter
-    // (lib/projects/sequence.js). Never reused; the unique index is the backstop.
+    // (lib/projects/sequence.js); standalone tasks: their own counter (round 63).
+    // Never reused; the unique index is the backstop.
     number: { type: Number, required: true, min: 1 },
     // Manual display order within its content (drag to reorder; lib/projects/order.js).
     // Absent until the content's first reorder/duplicate → ordered by number.

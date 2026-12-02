@@ -10,7 +10,8 @@ export const COMMENT_MAX = 5000;
 const TaskCommentSchema = new mongoose.Schema(
   {
     task: { type: ObjectId, ref: "Task", required: true },
-    project: { type: ObjectId, ref: "Project", required: true },
+    // Round 63: null for a standalone Post / Article task (no project).
+    project: { type: ObjectId, ref: "Project", default: null },
     author: { type: ObjectId, ref: "User", required: true },
     text: { type: String, required: true, maxlength: COMMENT_MAX },
     editedAt: { type: Date, default: null },

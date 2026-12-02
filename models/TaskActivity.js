@@ -35,6 +35,9 @@ const { ObjectId } = mongoose.Schema.Types;
 // Brief & Reference (round 61, Production; notes are NOT logged):
 //   brief_ref        { action: brief_edited, clipTitle, programmes: [name] } (before round 62.2: programme)
 //                    { action: file_added, name, label } · { action: file_deleted, name, label, timecodes }
+// Round 63 (Post / Article, Edit's สังกัด card):
+//   scope_changed    { from: name, to: name } — moved to another project + content,
+//                    attached to one, or detached (name "ไม่สังกัดโปรเจกต์")
 //   status_changed   may carry `review: { cycleNo, result }` = the automatic
 //                    move after the last verdict (actor null = System)
 // Deleted with the task (and with its content).
@@ -53,12 +56,14 @@ export const ACTIVITY_TYPES = [
   "shoot_set",
   "post_links",
   "brief_ref",
+  "scope_changed",
 ];
 
 const TaskActivitySchema = new mongoose.Schema(
   {
     task: { type: ObjectId, ref: "Task", required: true },
-    project: { type: ObjectId, ref: "Project", required: true },
+    // Round 63: null for a standalone Post / Article task (no project).
+    project: { type: ObjectId, ref: "Project", default: null },
     // null = System (round 45: automatic moves); a user id otherwise.
     actor: { type: ObjectId, ref: "User", default: null },
     type: { type: String, enum: ACTIVITY_TYPES, required: true },
