@@ -11,13 +11,19 @@ import User from "@/models/User";
 import TeamNavLink from "./TeamNavLink";
 import UserMenu from "./UserMenu";
 
-// Display only: hides the link from anyone without full access (superadmin or
-// manager). Access itself is enforced server-side by app/(app)/team/** (pages and
-// actions re-read the role from the DB).
-export async function TeamNavItem() {
+// Display only: hides Reports + Team Management from anyone without full access
+// (superadmin or manager). Access itself is enforced server-side by
+// app/(app)/reports/** and app/(app)/team/** (pages and actions re-read the role
+// from the DB).
+export async function FullAccessNavItems() {
   const session = await auth();
   if (!isFullAccess(session?.user)) return null;
-  return <TeamNavLink />;
+  return (
+    <>
+      <TeamNavLink which="reports" />
+      <TeamNavLink which="team" />
+    </>
+  );
 }
 
 // Display data read from the DB (not the JWT): the role's name ("Super Admin", not

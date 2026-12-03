@@ -16,7 +16,7 @@ import { ACCOUNT_ITEM, NAV_ITEMS } from "./nav";
 // close on route change, scroll lock, focus in/out).
 //
 // Session-dependent parts arrive as server-rendered slots wrapped in <Suspense>
-// by app/(app)/layout.js: `teamSlot` (Team Management, superadmin only) and
+// by app/(app)/layout.js: `teamSlot` (Reports + Team Management, full access only) and
 // `userMenuSlot` (account pill + dropdown).
 //
 // The pathname is read only inside <Suspense> (components/shell/PathnameBits.jsx):

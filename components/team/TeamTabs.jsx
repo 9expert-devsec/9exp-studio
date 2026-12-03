@@ -7,6 +7,7 @@ const TABS = [
   { label: "Accounts", href: "/team/accounts" },
   { label: "Roles", href: "/team/roles" },
   { label: "Task Options", href: "/team/task-options" },
+  { label: "การเชื่อมต่อ", href: "/team/integrations" }, // round 65
 ];
 
 // Figma view-switcher style: `control` pill track; the selected tab is brand-500 with navy text.

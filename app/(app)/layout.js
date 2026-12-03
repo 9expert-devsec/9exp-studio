@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import AppShell from "@/components/shell/AppShell";
 import { Toaster } from "@/components/ui/Toast";
-import { TeamNavItem, UserMenuSkeleton, UserMenuSlot } from "@/components/shell/SessionSlots";
+import { FullAccessNavItems, UserMenuSkeleton, UserMenuSlot } from "@/components/shell/SessionSlots";
 
 // Shell for every signed-in route. proxy.js already requires a session for
 // everything except /login, so all routes in this group are protected.
@@ -10,7 +10,7 @@ export default function AppLayout({ children }) {
     <AppShell
       teamSlot={
         <Suspense fallback={null}>
-          <TeamNavItem />
+          <FullAccessNavItems />
         </Suspense>
       }
       userMenuSlot={

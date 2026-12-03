@@ -2,12 +2,14 @@
 
 import { usePathname } from "next/navigation";
 import NavItem from "./NavItem";
-import { TEAM_ITEM } from "./nav";
+import { FULL_ACCESS_ITEMS } from "./nav";
 
-// Client wrapper so Team Management can show its active state for any /team/* path.
-// Rendered by the server-side TeamNavItem only for superadmin.
-export default function TeamNavLink() {
+// Client wrapper so a full-access item (Team Management, round 65: Reports) shows
+// its active state for any path under its prefix. Rendered by the server-side
+// FullAccessNavItems only for superadmin / manager. `which`: "team" | "reports".
+export default function TeamNavLink({ which = "team" }) {
   const pathname = usePathname();
-  const active = pathname === TEAM_ITEM.activePrefix || pathname.startsWith(`${TEAM_ITEM.activePrefix}/`);
-  return <NavItem item={TEAM_ITEM} active={active} />;
+  const item = FULL_ACCESS_ITEMS[which];
+  const active = pathname === item.activePrefix || pathname.startsWith(`${item.activePrefix}/`);
+  return <NavItem item={item} active={active} />;
 }

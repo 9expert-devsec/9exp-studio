@@ -23,15 +23,25 @@ export const NAV_ITEMS = [
   { label: "Content Library", href: null, icon: Library },
   { label: "Post Management", href: "/posts", icon: Megaphone }, // round 63: placeholder page
   { label: "Article Management", href: "/articles", icon: Newspaper }, // round 63
-  { label: "Reports", href: null, icon: ChartColumn },
 ];
 
-// Rendered only for superadmin (see TeamNavItem); active for any /team/* path.
+// Round 65: Reports and Team Management are rendered only for full access
+// (superadmin / manager — SessionSlots FullAccessNavItems), after NAV_ITEMS;
+// each is active for any path under its prefix. Pages and data check on the server.
+export const REPORTS_ITEM = {
+  label: "Reports",
+  href: "/reports",
+  activePrefix: "/reports",
+  icon: ChartColumn,
+};
+
 export const TEAM_ITEM = {
   label: "Team Management",
   href: "/team/accounts",
   activePrefix: "/team",
   icon: Users,
 };
+
+export const FULL_ACCESS_ITEMS = { reports: REPORTS_ITEM, team: TEAM_ITEM };
 
 export const ACCOUNT_ITEM = { label: "Account", href: "/account", icon: Settings };
