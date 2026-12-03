@@ -13,8 +13,8 @@ import { useRouter } from "next/navigation";
 import { Check, ChevronDown, Loader2, Search } from "lucide-react";
 import { COPIED_TEXT, CopyLive, useCopy } from "@/components/ui/CopyButton";
 
-/** `hrefFor` can't cross the server boundary, so the server passes the base query without q. */
-export function LibrarySearch({ q, baseQuery }) {
+/** `hrefFor` can't cross the server boundary, so the server passes the base query without q. Round 70: reused by the Review Queue (`path`). */
+export function LibrarySearch({ q, baseQuery, path = "/library", placeholder = "ค้นหาชื่องาน, Folder ID, หลักสูตร, คำสำคัญ…", label = "ค้นหาผลงาน" }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const timer = useRef(null);
@@ -27,18 +27,18 @@ export function LibrarySearch({ q, baseQuery }) {
       if (v) sp.set("q", v);
       else sp.delete("q");
       const s = sp.toString();
-      startTransition(() => router.replace(`/library${s ? `?${s}` : ""}`, { scroll: false }));
+      startTransition(() => router.replace(`${path}${s ? `?${s}` : ""}`, { scroll: false }));
     }, 300);
   };
   return (
     <label className="relative block min-w-0 flex-1">
-      <span className="sr-only">ค้นหาผลงาน</span>
+      <span className="sr-only">{label}</span>
       <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-fg-muted" aria-hidden="true" />
       <input
         type="search"
         defaultValue={q}
         onChange={onChange}
-        placeholder="ค้นหาชื่องาน, Folder ID, หลักสูตร, คำสำคัญ…"
+        placeholder={placeholder}
         className="min-h-11 w-full rounded-[14px] border border-line bg-card pr-10 pl-10 text-sm text-fg outline-none placeholder:text-fg-muted focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
       />
       {pending && <Loader2 className="absolute top-1/2 right-3.5 size-4 -translate-y-1/2 animate-spin text-fg-muted" aria-label="กำลังค้นหา" />}

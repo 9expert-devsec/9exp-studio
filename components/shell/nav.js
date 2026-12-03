@@ -19,7 +19,7 @@ export const NAV_ITEMS = [
   { label: "My Workspace", href: "/my-workspace", icon: Briefcase },
   { label: "Projects", href: "/projects", icon: FolderKanban },
   { label: "All Tasks", href: "/all-tasks", icon: ListChecks },
-  { label: "Review Queue", href: null, icon: ClipboardCheck },
+  { label: "Review Queue", href: "/review-queue", icon: ClipboardCheck }, // round 70
   { label: "Content Library", href: "/library", icon: Library }, // round 69
   { label: "Post Management", href: "/posts", icon: Megaphone }, // round 63: placeholder page
   { label: "Article Management", href: "/articles", icon: Newspaper }, // round 63
