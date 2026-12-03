@@ -28,6 +28,9 @@ const YoutubeVideoSchema = new mongoose.Schema(
     },
     lifetimeFetchedAt: { type: Date, default: null },
     linkedTaskIds: { type: [mongoose.Schema.Types.ObjectId], ref: "Task", default: [] },
+    // Round 67: the ONE playlist this video counts in for the category report
+    // (youtubeRules.js primaryPlaylist: added first; null = in no playlist).
+    primaryPlaylistId: { type: String, default: null },
   },
   { collection: "youtube_videos", timestamps: true }
 );
@@ -38,6 +41,8 @@ YoutubeVideoSchema.index({ contentType: 1, publishedAt: -1 });
 YoutubeVideoSchema.index({ linkedTaskIds: 1 });
 // Round 66: Reports Top 10 "คลิปที่ลงในช่วง" (published in range, by lifetime views).
 YoutubeVideoSchema.index({ publishedAt: 1, "lifetime.views": -1 });
+// Round 67: Reports "ยอดวิวตามหมวดหมู่" (videos per primary playlist).
+YoutubeVideoSchema.index({ primaryPlaylistId: 1 });
 
 const YoutubeVideo = mongoose.models.YoutubeVideo || mongoose.model("YoutubeVideo", YoutubeVideoSchema);
 

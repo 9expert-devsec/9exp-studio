@@ -23,7 +23,7 @@ export async function syncYoutubeNowAction() {
   const c = result.counts;
   return {
     ok: true,
-    message: `Sync เสร็จ · วิดีโอ ${c.videos} (ใหม่ ${c.newVideos}) · รายวัน ${c.days} วัน · ผูกกับโพสต์ ${c.linkedVideos} คลิป`,
+    message: `Sync เสร็จ · วิดีโอ ${c.videos} (ใหม่ ${c.newVideos}) · รายวัน ${c.days} วัน · Playlist ${c.playlists ?? 0} · ผูกกับโพสต์ ${c.linkedVideos} คลิป`,
   };
 }
 

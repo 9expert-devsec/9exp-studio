@@ -33,6 +33,16 @@ const IntegrationConnectionSchema = new mongoose.Schema(
     backfilledAt: { type: Date, default: null }, // first full channel-daily backfill done
     typeBackfilledAt: { type: Date, default: null }, // round 66: day × content-type backfill done
     lockedAt: { type: Date, default: null },
+    // Round 67, written by the sync. subscribersComputed = lifetime
+    // subscribersGained − subscribersLost (Analytics, channel creation → today): the
+    // exact total the Reports page shows. subscriberCount / viewCount = Data API
+    // channels.list statistics (subscriberCount is rounded to 3 significant figures:
+    // a sanity check only — lib/reports/insights.js subscriberDisplay).
+    subscribersComputed: { type: Number, default: null },
+    subscribersComputedAt: { type: Date, default: null },
+    subscriberCount: { type: Number, default: null },
+    viewCount: { type: Number, default: null },
+    statsFetchedAt: { type: Date, default: null },
   },
   { collection: "integration_connections", minimize: false, timestamps: true }
 );

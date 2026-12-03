@@ -184,6 +184,10 @@ export default function YoutubeCard({ view, flash }) {
                   </span>
                 )}
               </dd>
+              <dd className="text-fg">
+                Playlist {view.totals.playlists.toLocaleString()} รายการ
+                <span className="text-fg-muted"> · ไม่อยู่ใน playlist ใด {view.totals.noPlaylist.toLocaleString()} คลิป</span>
+              </dd>
               <dd className="text-fg">ผูกกับโพสต์ใน Studio {view.totals.linked.toLocaleString()} คลิป</dd>
             </div>
           </dl>

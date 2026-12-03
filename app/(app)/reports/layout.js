@@ -12,7 +12,7 @@ export const metadata = {
 // check again on their own (getFullAccessUser), so this is not the only guard.
 export default function ReportsLayout({ children }) {
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-6">
+    <div className="mx-auto flex max-w-[1240px] flex-col gap-6">
       <Suspense fallback={<span className="block h-64 animate-pulse rounded-[24px] bg-track" aria-hidden="true" />}>
         <FullAccessGate>{children}</FullAccessGate>
       </Suspense>
