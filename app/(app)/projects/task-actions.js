@@ -845,8 +845,8 @@ export async function duplicateTaskAction(formData) {
   await logActivity({ task: copy._id, project: project._id, actor: viewer.id, type: "created", data: { duplicatedFrom: task.title } });
   // Round 45: the copy keeps the Related Production link and starts at รอ Source.
   await applySourceReadyForClip(copy);
-  // Round 57.1: a Production copy keeps its sessions → its own linked plans.
-  if (copy.type === "production") await syncShootPlans(copy, viewer.id);
+  // Round 64.1: no dates are copied (lib/tasks/duplicate.js) — no shoot sessions,
+  // so no linked Work Plan entries for the copy.
 
   // Right after the original: (re)write the whole content's order (standalone: no manual order).
   if (content._id) {
