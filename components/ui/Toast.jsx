@@ -10,16 +10,22 @@
 // the "คัดลอกแล้ว" toast of "คัดลอก File Location" was never visible.
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { CircleAlert, CircleCheck, X } from "lucide-react";
 
 const EVENT = "studio:toast";
 const DURATION_MS = 4000;
 let seq = 0;
 
-/** @param {string} message @param {{ tone?: "success" | "error" }} [opts] */
-export function toast(message, { tone = "success" } = {}) {
+/**
+ * @param {string} message
+ * @param {{ tone?: "success" | "error", action?: { label: string, href: string } }} [opts]
+ *   action (round 69): an optional link after the message (e.g. "เปิดงาน").
+ */
+export function toast(message, { tone = "success", action = null } = {}) {
   if (typeof window === "undefined" || !message) return;
-  window.dispatchEvent(new CustomEvent(EVENT, { detail: { id: ++seq, message: String(message), tone } }));
+  const link = action?.href && action?.label ? { label: String(action.label), href: String(action.href) } : null;
+  window.dispatchEvent(new CustomEvent(EVENT, { detail: { id: ++seq, message: String(message), tone, action: link } }));
 }
 
 export function Toaster() {
@@ -75,7 +81,17 @@ export function Toaster() {
             className="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-[14px] border border-line bg-card px-4 py-3 text-sm text-fg shadow-xl"
           >
             <Icon className={`size-5 shrink-0 ${error ? "text-danger" : "text-success"}`} aria-hidden="true" />
-            <span className="min-w-0 flex-1">{t.message}</span>
+            <span className="min-w-0 flex-1">
+              {t.message}
+              {t.action && (
+                <>
+                  {" "}
+                  <Link href={t.action.href} scroll={false} onClick={() => dismiss(t.id)} className="font-semibold text-brand-600 underline-offset-2 hover:underline dark:text-brand-300">
+                    {t.action.label}
+                  </Link>
+                </>
+              )}
+            </span>
             <button
               type="button"
               onClick={() => dismiss(t.id)}

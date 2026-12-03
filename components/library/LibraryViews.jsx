@@ -1,0 +1,268 @@
+// Content Library views (round 69), server-rendered: the table (default), the grid
+// and the detail panel. Every link is built from the URL state
+// (lib/library/rules.js libraryQuery). A row / card opens the panel (?item=);
+// "เปิด Task" opens Task Detail (?task=, components/tasks/TaskDetailPanel).
+
+import Link from "next/link";
+import { ArrowDown, ArrowUp, ExternalLink, X } from "lucide-react";
+import Cover from "@/components/library/Cover";
+import { CopyPathButton } from "@/components/library/LibraryControls";
+import UseAsAssetButton from "@/components/library/UseAsAssetButton";
+import { COLUMN_SORTS, PAGE_SIZE, TYPE_COLOR, TYPE_LABEL, libraryQuery } from "@/lib/library/rules";
+import { withSearchParams } from "@/lib/tasks/panelUrl";
+
+const href = (p, patch) => `/library${libraryQuery(p, patch)}`;
+/** Opens Task Detail (?task=) over the library, every other param kept. */
+const taskHref = (p, id) => `/library${withSearchParams(libraryQuery(p, {}), { task: id })}`;
+
+export function TypeChip({ type }) {
+  const color = TYPE_COLOR[type] ?? "#64748b";
+  return (
+    <span className="rounded-[6px] px-1.5 py-0.5 text-[11px] font-semibold" style={{ background: `${color}1f`, color }}>
+      {TYPE_LABEL[type] ?? type}
+    </span>
+  );
+}
+
+const relatedText = (r) => (r ? `${r.typeLabel} · ${r.name || r.code}` : "—");
+
+function LocationCell({ item, compact = false }) {
+  if (item.type === "article") {
+    return item.articleUrl ? (
+      <a
+        href={item.articleUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="relative z-10 inline-flex items-center gap-1 text-sm font-semibold text-[#ff5100] hover:underline"
+      >
+        ลิงก์บทความ <ExternalLink className="size-3.5" aria-hidden="true" />
+      </a>
+    ) : (
+      <span className="text-fg-muted">—</span>
+    );
+  }
+  if (!item.fileLocation) return <span className="text-fg-muted">—</span>;
+  return (
+    <span className={`flex min-w-0 items-center gap-2 ${compact ? "" : "max-w-64"}`}>
+      <span className="min-w-0 truncate font-mono text-xs text-fg-muted" title={item.fileLocation}>
+        {item.fileLocation}
+      </span>
+      <CopyPathButton value={item.fileLocation} />
+    </span>
+  );
+}
+
+function SortHeader({ p, col, label, className = "" }) {
+  const [asc, desc] = COLUMN_SORTS[col];
+  const on = p.sort === asc || p.sort === desc;
+  const next = p.sort === asc ? desc : asc;
+  const Arrow = p.sort === asc ? ArrowUp : ArrowDown;
+  return (
+    <th scope="col" aria-sort={on ? (p.sort === asc ? "ascending" : "descending") : "none"} className={`px-3 py-2.5 text-left text-xs font-semibold text-fg-muted ${className}`}>
+      <Link href={href(p, { sort: next })} scroll={false} className="inline-flex items-center gap-1 hover:text-fg">
+        {label}
+        {on && <Arrow className="size-3" aria-hidden="true" />}
+      </Link>
+    </th>
+  );
+}
+
+function Footer({ p, data }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-fg-muted">
+      <span>
+        แสดง {data.rows.length.toLocaleString("en-US")} จาก {data.total.toLocaleString("en-US")} · คลิก{p.view === "grid" ? "การ์ด" : "แถว"} = เปิดแผงรายละเอียด
+        {p.view === "table" && " · เรียงตามคอลัมน์ได้"}
+      </span>
+      {data.total > data.rows.length && (
+        <Link href={href(p, { show: p.show + PAGE_SIZE })} scroll={false} className="rounded-full border border-line px-3 py-1 font-semibold text-fg hover:bg-card-inset">
+          แสดงเพิ่ม ({Math.min(PAGE_SIZE, data.total - data.rows.length)})
+        </Link>
+      )}
+    </div>
+  );
+}
+
+export function LibraryTable({ p, data }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="overflow-x-auto rounded-[20px] border border-line bg-card">
+        <table className="w-full min-w-[960px] text-sm">
+          <thead className="bg-card-inset">
+            <tr>
+              <SortHeader p={p} col="name" label="ผลงาน" className="w-[300px]" />
+              <SortHeader p={p} col="project" label="โปรเจกต์ · เกี่ยวข้อง" />
+              <SortHeader p={p} col="platform" label="Platform" />
+              <SortHeader p={p} col="assignee" label="ทำโดย" />
+              <SortHeader p={p} col="done" label="เสร็จเมื่อ" />
+              <th scope="col" className="px-3 py-2.5 text-left text-xs font-semibold text-fg-muted">File Location</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.rows.map((i) => {
+              const on = p.item === i.id;
+              return (
+                <tr key={i.id} className={`relative border-t border-line-subtle transition-colors ${on ? "bg-[#fff4ec] dark:bg-brand-500/10" : "hover:bg-card-inset"}`}>
+                  <td className="px-3 py-2.5">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <Cover item={i} variant="thumb" className="h-10 w-16 shrink-0 rounded-[8px]" />
+                      <div className="min-w-0">
+                        <Link
+                          href={href(p, { item: i.id })}
+                          scroll={false}
+                          aria-current={on ? "true" : undefined}
+                          className="block truncate font-semibold text-fg after:absolute after:inset-0 after:content-[''] focus-visible:outline-2 focus-visible:outline-brand-500"
+                          title={i.title}
+                        >
+                          {i.title}
+                        </Link>
+                        <span className="mt-0.5 flex items-center gap-1.5 text-xs text-fg-muted">
+                          <TypeChip type={i.type} />
+                          {i.folderId && <span className="font-mono">{i.folderId}</span>}
+                        </span>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="max-w-56 px-3 py-2.5">
+                    <span className="block truncate text-fg">{i.projectName}</span>
+                    <span className="block truncate text-xs text-fg-muted">{relatedText(i.related)}</span>
+                  </td>
+                  <td className="max-w-40 px-3 py-2.5 text-fg-muted">
+                    <span className="line-clamp-2">{i.platformText || "—"}</span>
+                  </td>
+                  <td className="px-3 py-2.5 text-fg">{i.assigneeName}</td>
+                  <td className="px-3 py-2.5 whitespace-nowrap text-fg-muted">{i.doneLabel}</td>
+                  <td className="px-3 py-2.5">
+                    <LocationCell item={i} />
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <Footer p={p} data={data} />
+    </div>
+  );
+}
+
+export function LibraryGrid({ p, data }) {
+  return (
+    <div className="flex flex-col gap-3">
+      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {data.rows.map((i) => {
+          const on = p.item === i.id;
+          return (
+            <li
+              key={i.id}
+              className={`relative flex min-w-0 flex-col overflow-hidden rounded-[18px] border-2 bg-card transition-colors ${on ? "border-[#ff5100]" : "border-line hover:border-fg-muted/40"}`}
+            >
+              <Cover item={i} variant="card" className="aspect-video w-full" />
+              <div className="flex flex-col gap-1.5 p-3">
+                <span className="flex items-center gap-1.5 text-xs text-fg-muted">
+                  <TypeChip type={i.type} />
+                  {i.folderId && <span className="font-mono">{i.folderId}</span>}
+                </span>
+                <Link
+                  href={href(p, { item: i.id })}
+                  scroll={false}
+                  aria-current={on ? "true" : undefined}
+                  className="line-clamp-2 text-sm leading-snug font-semibold text-fg after:absolute after:inset-0 after:content-[''] focus-visible:outline-2 focus-visible:outline-brand-500"
+                >
+                  {i.title}
+                </Link>
+                <span className="truncate text-xs text-fg-muted">
+                  {i.projectName} · {relatedText(i.related)}
+                </span>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <Footer p={p} data={data} />
+    </div>
+  );
+}
+
+function Row({ label, children }) {
+  return (
+    <div className="flex items-start justify-between gap-3 py-2 text-sm">
+      <dt className="shrink-0 text-fg-muted">{label}</dt>
+      <dd className="min-w-0 text-right text-fg">{children}</dd>
+    </div>
+  );
+}
+
+export function LibraryDetail({ p, item }) {
+  const closeHref = href(p, { item: "" });
+  return (
+    <aside
+      aria-label="รายละเอียดผลงาน"
+      className="flex w-full flex-col gap-4 rounded-[20px] border border-line bg-card p-4 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:w-[340px] lg:shrink-0 lg:overflow-y-auto"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span className="flex items-center gap-1.5 text-xs text-fg-muted">
+          <TypeChip type={item.type} />
+          {item.folderId && <span className="font-mono">{item.folderId}</span>}
+        </span>
+        <Link href={closeHref} scroll={false} aria-label="ปิดแผงรายละเอียด" className="flex size-8 items-center justify-center rounded-full text-fg-muted hover:bg-card-inset hover:text-fg">
+          <X className="size-4" aria-hidden="true" />
+        </Link>
+      </div>
+      <Cover item={item} variant="preview" className="aspect-video w-full rounded-[14px]" />
+      <h2 className="text-lg leading-snug font-bold text-fg">{item.title}</h2>
+      <dl className="divide-y divide-line-subtle">
+        <Row label="โปรเจกต์">{item.projectId ? `${item.projectName}${item.contentName ? ` › ${item.contentName}` : ""}` : item.projectName}</Row>
+        <Row label="เกี่ยวข้อง">{relatedText(item.related)}</Row>
+        <Row label="Platform">{item.platformText || "—"}</Row>
+        <Row label="ทำโดย">
+          {item.assigneeName} · เสร็จ {item.doneLabel}
+        </Row>
+        <Row label="ใช้ในโพสต์">
+          {item.usage.list.length ? (
+            <details className="text-right">
+              <summary className="cursor-pointer font-semibold text-[#ff5100] marker:content-none">{item.usage.summary}</summary>
+              <ul className="mt-1.5 flex flex-col gap-1 text-left">
+                {item.usage.list.map((u) => (
+                  <li key={u.id}>
+                    <Link href={taskHref(p, u.id)} scroll={false} className="block rounded-[8px] px-2 py-1 text-xs hover:bg-card-inset">
+                      <span className="block truncate font-medium text-fg">{u.title}</span>
+                      <span className="text-fg-muted">
+                        {u.type === "post" ? "Post" : "Article"} · {u.statusLabel}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : (
+            <span className="text-fg-muted">{item.usage.summary}</span>
+          )}
+        </Row>
+      </dl>
+      <div className="flex flex-col gap-2 rounded-[14px] bg-card-inset p-3">
+        <span className="text-xs font-semibold text-fg-muted">{item.type === "article" ? "ลิงก์บทความ" : "File Location"}</span>
+        {item.type === "article" ? (
+          <LocationCell item={item} compact />
+        ) : item.fileLocation ? (
+          <div className="flex items-start gap-2">
+            <span className="min-w-0 flex-1 font-mono text-xs break-all text-fg">{item.fileLocation}</span>
+            <CopyPathButton value={item.fileLocation} />
+          </div>
+        ) : (
+          <span className="text-sm text-fg-muted">ยังไม่ได้ระบุ</span>
+        )}
+      </div>
+      <div className="mt-auto flex gap-2">
+        <Link
+          href={taskHref(p, item.id)}
+          scroll={false}
+          className="inline-flex min-h-10 flex-1 items-center justify-center rounded-[12px] border border-line px-3 text-sm font-semibold text-fg hover:bg-card-inset focus-visible:outline-2 focus-visible:outline-brand-500"
+        >
+          เปิด Task
+        </Link>
+        <UseAsAssetButton assetId={item.id} assetTitle={item.title} />
+      </div>
+    </aside>
+  );
+}
