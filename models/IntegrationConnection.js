@@ -31,6 +31,7 @@ const IntegrationConnectionSchema = new mongoose.Schema(
     lastSyncCounts: { type: mongoose.Schema.Types.Mixed, default: null },
     lastError: { type: String, default: null },
     backfilledAt: { type: Date, default: null }, // first full channel-daily backfill done
+    typeBackfilledAt: { type: Date, default: null }, // round 66: day × content-type backfill done
     lockedAt: { type: Date, default: null },
   },
   { collection: "integration_connections", minimize: false, timestamps: true }

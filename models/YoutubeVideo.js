@@ -2,11 +2,12 @@ import mongoose from "mongoose";
 
 // Every upload of the connected channel (round 65; written ONLY by the sync,
 // lib/integrations/youtubeSync.js — upsert by videoId). `lifetime` = Data API
-// statistics at `lifetimeFetchedAt`. contentType comes from the Analytics
-// `creatorContentType` dimension (contentTypeSource "analytics"); when Analytics
-// has no row for a video, from liveStreamingDetails / duration ("duration", ≤ 180 s
-// = short) and it is retried on the next sync. linkedTaskIds = Studio Post tasks
-// whose publish links point at this video (refreshed every sync).
+// statistics at `lifetimeFetchedAt`. contentType is re-derived for EVERY video on
+// every sync (round 66, youtubeRules.js classifyVideo), first hit wins:
+// "analytics" (creatorContentType; the raw API value kept in contentTypeRaw) ·
+// "live-details" (liveStreamingDetails → live) · "duration" (> 180 s → video) ·
+// "none" (unknown). linkedTaskIds = Studio Post tasks whose publish links point at
+// this video (refreshed every sync).
 const thumbs = { default: String, medium: String, high: String, maxres: String };
 
 const YoutubeVideoSchema = new mongoose.Schema(
@@ -17,7 +18,8 @@ const YoutubeVideoSchema = new mongoose.Schema(
     durationSec: { type: Number, default: 0 },
     thumbnails: { type: thumbs, default: {} },
     contentType: { type: String, enum: ["short", "video", "live", "unknown"], default: "unknown" },
-    contentTypeSource: { type: String, enum: ["analytics", "duration"], default: "duration" },
+    contentTypeSource: { type: String, enum: ["analytics", "live-details", "duration", "none"], default: "none" },
+    contentTypeRaw: { type: String, default: null }, // Analytics creatorContentType as returned (diagnosis)
     privacyStatus: { type: String, default: null },
     lifetime: {
       views: { type: Number, default: 0 },
@@ -34,6 +36,8 @@ YoutubeVideoSchema.index({ videoId: 1 }, { unique: true });
 YoutubeVideoSchema.index({ publishedAt: -1 });
 YoutubeVideoSchema.index({ contentType: 1, publishedAt: -1 });
 YoutubeVideoSchema.index({ linkedTaskIds: 1 });
+// Round 66: Reports Top 10 "คลิปที่ลงในช่วง" (published in range, by lifetime views).
+YoutubeVideoSchema.index({ publishedAt: 1, "lifetime.views": -1 });
 
 const YoutubeVideo = mongoose.models.YoutubeVideo || mongoose.model("YoutubeVideo", YoutubeVideoSchema);
 

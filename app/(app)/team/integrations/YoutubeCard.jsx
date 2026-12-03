@@ -172,6 +172,9 @@ export default function YoutubeCard({ view, flash }) {
                   </span>
                 )}
               </dd>
+              <dd className={view.totals.unknown ? "text-warning" : "text-fg-muted"}>
+                ไม่ทราบประเภท {view.totals.unknown.toLocaleString()} คลิป
+              </dd>
               <dd className="text-fg">
                 รายวัน {view.totals.days.toLocaleString()} วัน
                 {view.totals.firstDay && (
