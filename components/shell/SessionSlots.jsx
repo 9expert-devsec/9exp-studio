@@ -5,7 +5,7 @@ import mongoose from "mongoose";
 import { auth } from "@/auth";
 import dbConnect from "@/lib/db";
 import { hasPermission } from "@/lib/permissions";
-import { REPORTS_PLAYLIST, isFullAccess } from "@/lib/permissionRules";
+import { REPORTS_PLAYLIST, SUPERADMIN, isFullAccess } from "@/lib/permissionRules";
 import { signOutAction } from "@/lib/session-actions";
 import Role from "@/models/Role";
 import User from "@/models/User";
@@ -34,6 +34,8 @@ export async function FullAccessNavItems() {
     <>
       <TeamNavLink which="reports" />
       <TeamNavLink which="team" />
+      {/* Round 71: superadmin only (the /system page and its actions re-check the DB role). */}
+      {session.user.role === SUPERADMIN && <TeamNavLink which="system" />}
     </>
   );
 }

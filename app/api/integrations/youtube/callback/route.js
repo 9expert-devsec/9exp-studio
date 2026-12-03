@@ -6,7 +6,9 @@
 // once here and dropped. Always ends on /team/integrations?yt=<code>.
 
 import { NextResponse } from "next/server";
-import { DATA_API, exchangeCode, googleGet } from "@/lib/integrations/google";
+import { DATA_API, exchangeCode, youtubeGet } from "@/lib/integrations/google";
+import { createMeter } from "@/lib/integrations/quota";
+import { flushUsage } from "@/lib/integrations/usageStore";
 import { COOKIE_PATH, NONCE_COOKIE, backToSettings, notFoundResponse, redirectUriFor } from "@/lib/integrations/oauthRoute";
 import { verifyState } from "@/lib/integrations/secrets";
 import { saveYoutubeConnection } from "@/lib/integrations/youtubeConnection";
@@ -42,7 +44,14 @@ export async function GET(request) {
     if (!YT_SCOPES.every((s) => tokens.scopes.includes(s))) return done("scopes");
     if (!tokens.refreshToken) return done("no_refresh");
 
-    const res = await googleGet(`${DATA_API}/channels`, { part: "snippet", mine: "true" }, { accessToken: tokens.accessToken });
+    // Round 71: counted like every other YouTube call (source "connect").
+    const meter = createMeter("youtube");
+    let res;
+    try {
+      res = await youtubeGet(`${DATA_API}/channels`, { part: "snippet", mine: "true" }, { accessToken: tokens.accessToken, meter });
+    } finally {
+      await flushUsage(meter, "connect");
+    }
     const ch = res.items?.[0];
     if (!ch) return done("no_channel");
     const t = ch.snippet?.thumbnails ?? {};

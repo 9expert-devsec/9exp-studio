@@ -43,6 +43,8 @@ const IntegrationConnectionSchema = new mongoose.Schema(
     subscriberCount: { type: Number, default: null },
     viewCount: { type: Number, default: null },
     statsFetchedAt: { type: Date, default: null },
+    // Round 71: the last successful access-token refresh (ระบบ & API → การเชื่อมต่อ card).
+    lastTokenRefreshAt: { type: Date, default: null },
   },
   { collection: "integration_connections", minimize: false, timestamps: true }
 );

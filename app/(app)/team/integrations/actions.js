@@ -12,13 +12,15 @@ import { authorizeFullAccess } from "@/lib/team";
 const fail = (error) => ({ ok: false, error });
 
 /** "Sync ตอนนี้": runs the full sync now (backfill on the first run). */
-export async function syncYoutubeNowAction() {
+export async function syncYoutubeNowAction(from = "manual") {
   const caller = await authorizeFullAccess();
   if (caller.error) return fail(caller.error);
 
-  const result = await syncYoutube({ reason: "manual" });
+  // Round 71: recorded on the SyncRun — "manual" (this page) or "header-button" (Reports).
+  const trigger = from === "header-button" ? "header-button" : "manual";
+  const result = await syncYoutube({ reason: trigger, trigger, triggeredBy: caller.me._id });
   refresh();
-  if (result.skipped) return fail("มีการ Sync กำลังทำงานอยู่ ลองใหม่อีกครั้งในอีกสักครู่");
+  if (result.skipped) return fail("กำลัง Sync อยู่ — ลองใหม่อีกครั้งเมื่อรอบนี้เสร็จ (บันทึกเป็น “ข้าม” ในประวัติ Sync)");
   if (!result.ok) return fail(result.error);
   const c = result.counts;
   return {

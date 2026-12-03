@@ -7,7 +7,7 @@
     },
     {
       "path": "/api/cron/youtube-sync",
-      "schedule": "10 20 * * *"
+      "schedule": "10 * * * *"
     }
   ]
 }

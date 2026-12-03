@@ -8,6 +8,7 @@ import {
   ListChecks,
   Megaphone,
   Newspaper,
+  Server,
   Settings,
   Users,
 } from "lucide-react";
@@ -42,6 +43,14 @@ export const TEAM_ITEM = {
   icon: Users,
 };
 
-export const FULL_ACCESS_ITEMS = { reports: REPORTS_ITEM, team: TEAM_ITEM };
+// Round 71: ระบบ & API — SUPERADMIN only (not Manager), after Team Management.
+export const SYSTEM_ITEM = {
+  label: "ระบบ & API",
+  href: "/system",
+  activePrefix: "/system",
+  icon: Server,
+};
+
+export const FULL_ACCESS_ITEMS = { reports: REPORTS_ITEM, team: TEAM_ITEM, system: SYSTEM_ITEM };
 
 export const ACCOUNT_ITEM = { label: "Account", href: "/account", icon: Settings };

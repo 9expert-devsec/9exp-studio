@@ -15,7 +15,7 @@ export default function RefreshButton() {
   const run = () => {
     toast("กำลัง Sync ข้อมูลจาก YouTube…");
     startTransition(async () => {
-      const res = await syncYoutubeNowAction();
+      const res = await syncYoutubeNowAction("header-button");
       if (res?.ok) toast(res.message);
       else toast(res?.error ?? "Sync ไม่สำเร็จ", { tone: "error" });
     });
