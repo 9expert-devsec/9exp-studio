@@ -66,7 +66,7 @@ export default function ProjectHeaderCard({ project }) {
               Edit project
             </Link>
           )}
-          {(project.canCancel || project.canReopen) && (
+          {(project.canCancel || project.canReopen || project.canDelete) && (
             <ProjectMenu project={project} showOpen={false} showPin={false} showCopy={false} showEdit={false} />
           )}
         </div>

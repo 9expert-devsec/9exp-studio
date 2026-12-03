@@ -30,9 +30,13 @@ import IconButton from "@/components/ui/IconButton";
 import Modal from "@/components/ui/Modal";
 import {
   cancelProjectAction,
+  deleteProjectAction,
+  projectDeleteSummaryAction,
   reopenProjectAction,
   togglePinAction,
 } from "@/app/(app)/projects/actions";
+import { useRouter } from "next/navigation";
+import { summaryLine, typedNameMatches } from "@/lib/projects/deleteRules";
 
 const itemClass =
   "flex min-h-10 w-full items-center gap-2.5 rounded-xl px-3 text-left text-sm text-fg hover:bg-card-inset focus-visible:outline-2 focus-visible:outline-brand-500 disabled:cursor-not-allowed disabled:opacity-60";
@@ -222,6 +226,7 @@ export default function ProjectMenu({
 }) {
   const [open, setOpen] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
   const [copied, copy] = useCopyLink(setError);
@@ -259,6 +264,11 @@ export default function ProjectMenu({
           >
             <CancelConfirm project={project} onDone={() => setConfirmCancel(false)} />
           </Modal>
+          {project.canDelete && (
+            <Modal open={confirmDelete} onClose={() => setConfirmDelete(false)} title={`ลบโปรเจกต์ “${project.name}”?`}>
+              {confirmDelete && <DeleteProjectConfirm project={project} onDone={() => setConfirmDelete(false)} />}
+            </Modal>
+          )}
         </>
       }
     >
@@ -305,6 +315,23 @@ export default function ProjectMenu({
           Reopen
         </button>
       )}
+      {project.canDelete && (
+        <>
+          <div role="separator" className="my-1 h-px bg-line-subtle" />
+          <button
+            role="menuitem"
+            type="button"
+            className={`${itemClass} text-danger`}
+            onClick={() => {
+              setOpen(false);
+              setConfirmDelete(true);
+            }}
+          >
+            <Trash2 className="size-4" aria-hidden="true" />
+            ลบโปรเจกต์
+          </button>
+        </>
+      )}
       {pending && (
         <p className="flex items-center gap-2 px-3 py-1.5 text-xs text-fg-muted">
           <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> Working…
@@ -312,6 +339,89 @@ export default function ProjectMenu({
       )}
       <MenuError error={error} />
     </ActionMenu>
+  );
+}
+
+/**
+ * Round 73 — "ลบโปรเจกต์" confirm (danger). Loads the real counts, shows what will
+ * be deleted, and keeps the red button disabled until the typed text equals the
+ * project name exactly (the server action checks it again, with the permission).
+ * Success → toast and /projects; a page of the deleted project then 404s.
+ */
+function DeleteProjectConfirm({ project, onDone }) {
+  const router = useRouter();
+  const [summary, setSummary] = useState(null);
+  const [typed, setTyped] = useState("");
+  const [error, setError] = useState("");
+  const [pending, startTransition] = useTransition();
+
+  useEffect(() => {
+    let live = true;
+    projectDeleteSummaryAction(project.id).then((res) => {
+      if (!live) return;
+      if (res?.ok) setSummary(res.counts);
+      else setError(res?.error ?? "โหลดข้อมูลไม่สำเร็จ");
+    });
+    return () => {
+      live = false;
+    };
+  }, [project.id]);
+
+  const ok = typedNameMatches(typed, project.name);
+  const confirm = () =>
+    startTransition(async () => {
+      setError("");
+      const res = await deleteProjectAction(project.id, typed);
+      if (!res?.ok) {
+        setError(res?.error ?? "ลบโปรเจกต์ไม่สำเร็จ");
+        return;
+      }
+      onDone();
+      toast(`ลบโปรเจกต์ “${res.name}” แล้ว`);
+      router.push("/projects");
+      router.refresh();
+    });
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="rounded-xl bg-card-inset p-3 text-sm text-fg">
+        <p className="font-medium">สิ่งที่จะถูกลบ</p>
+        <p className="mt-1 text-fg-muted">
+          {summary ? summaryLine(summary) : (
+            <span className="inline-flex items-center gap-2">
+              <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> กำลังนับข้อมูล…
+            </span>
+          )}
+        </p>
+        <p className="mt-1 text-xs text-fg-muted">รวมกิจกรรม ความเห็น Brief &amp; Reference และไฟล์ภาพของงานในโปรเจกต์ · งานนอกโปรเจกต์ที่อ้างถึงจะถูกล้างการอ้างอิง</p>
+      </div>
+      <p className="text-sm font-medium text-danger">ลบแล้วกู้คืนไม่ได้ ข้อมูลทั้งหมดในโปรเจกต์จะหายไปถาวร</p>
+      <label className="flex flex-col gap-1.5 text-sm text-fg">
+        พิมพ์ชื่อโปรเจกต์เพื่อยืนยัน
+        <input
+          value={typed}
+          onChange={(e) => setTyped(e.target.value)}
+          placeholder={project.name}
+          autoComplete="off"
+          className="min-h-10 rounded-xl border border-line bg-card px-3 text-sm text-fg outline-none focus:border-danger focus:ring-1 focus:ring-danger"
+        />
+      </label>
+      <p role="alert" className="min-h-5 text-sm text-danger">{error}</p>
+      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <button type="button" onClick={onDone} className={buttonClass("secondary")} data-autofocus>
+          ยกเลิก
+        </button>
+        <button
+          type="button"
+          onClick={confirm}
+          disabled={!ok || pending || !summary}
+          className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-danger-solid px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {pending ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Trash2 className="size-4" aria-hidden="true" />}
+          ลบโปรเจกต์
+        </button>
+      </div>
+    </div>
   );
 }
 

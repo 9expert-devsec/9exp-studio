@@ -177,6 +177,24 @@ async function System({ searchParams }) {
           <RunTable rows={d.recent} />
         </section>
       </div>
+
+      {d.audits.length > 0 && (
+        <section className="flex flex-col gap-3 rounded-[20px] border border-line bg-card p-5">
+          <h2 className="text-base font-semibold text-fg">บันทึกการลบโปรเจกต์</h2>
+          <ul className="divide-y divide-line-subtle">
+            {d.audits.map((a) => (
+              <li key={a.id} className="flex flex-wrap items-baseline justify-between gap-2 py-2 text-sm">
+                <span className="text-fg">
+                  <span className="font-semibold">“{a.name}”</span> <span className="text-fg-muted">ลบโดย {a.by}</span>
+                </span>
+                <span className="text-xs text-fg-muted">
+                  {a.at} · {a.line}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </>
   );
 }

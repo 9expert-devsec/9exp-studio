@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import ProjectBreadcrumb, { ProjectCrumbProvider } from "@/components/projects/ProjectBreadcrumb";
+import HideOnContent from "@/components/projects/HideOnContent";
 import ProjectHeaderCard from "@/components/projects/ProjectHeaderCard";
 import { ProjectTabs } from "@/components/projects/ProjectSectionNav";
 import { PROJECT_SCROLL_ID } from "@/components/projects/projectTopStyles";
@@ -59,7 +60,10 @@ async function ProjectTop({ params }) {
   return (
     <>
       <ProjectBreadcrumb name={project.name} href={project.href} />
-      <ProjectHeaderCard project={project} />
+      {/* Round 73: not on a Content page (detail / sub-views) — see HideOnContent. */}
+      <HideOnContent>
+        <ProjectHeaderCard project={project} />
+      </HideOnContent>
       <ProjectTabs href={project.href} />
     </>
   );

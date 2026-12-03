@@ -8,7 +8,7 @@
 // Every bar / pill / list row is a TaskOpenLink → the Task Detail drawer on this
 // page (?task=<id>); closing it leaves the calendar URL as it was.
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight, TriangleAlert } from "lucide-react";
@@ -18,10 +18,13 @@ import { cardClass } from "@/components/ui/Card";
 import { tasksHref } from "@/lib/tasks/allTasksFilters";
 import {
   MONTH_LANES,
+  MONTH_LANE_PX,
+  MONTH_ROW_MIN,
   THAI_DAY_ABBR,
   barSpan,
   clipSpan,
   colOf,
+  lanesForRow,
   layoutLanes,
   monthRange,
   monthTitle,
@@ -189,22 +192,40 @@ function taskItems(task, todayKey, dueOnly) {
 
 // ── Month ───────────────────────────────────────────────────────────────────
 
+/**
+ * Round 73: the weeks fill the card down to the legend — equal shares of the
+ * body's height (flex 1 1 0), each at least MONTH_ROW_MIN, so 5 or 6 weeks both
+ * fill it and a short screen scrolls inside the card. The body is measured with a
+ * ResizeObserver (first callback after layout, before paint) and every week shows
+ * as many lanes as its height fits (lanesForRow) before "+N งาน". Same pattern as
+ * the Post Management calendar (round 64.1).
+ */
 function MonthView({ f, data }) {
   const grid = monthRange(data.anchor);
   const items = data.tasks.flatMap((t) => taskItems(t, data.todayKey, f.dueOnly));
+  const bodyRef = useRef(null);
+  const [lanes, setLanes] = useState(MONTH_LANES);
+  const weeks = grid.weeks.length;
+  useLayoutEffect(() => {
+    const el = bodyRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => setLanes(lanesForRow(el.clientHeight / weeks - 1)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [weeks]);
   return (
     <div className={`${cardClass({ size: "sm", padded: false })} ${CARD_FILL}`}>
-      <div className={SCROLLER}>
-        <div className={`${STICKY_HEAD} grid min-w-[760px] grid-cols-7`}>
+      <div className={`${SCROLLER} flex flex-col`}>
+        <div className={`${STICKY_HEAD} grid min-w-[760px] shrink-0 grid-cols-7`}>
           {THAI_DAY_ABBR.map((d) => (
             <div key={d} className="px-3 py-2 text-xs font-medium text-fg-muted">
               {d}
             </div>
           ))}
         </div>
-        <div className="min-w-[760px]">
+        <div ref={bodyRef} className="flex min-w-[760px] flex-1 flex-col">
           {grid.weeks.map((week) => (
-            <MonthWeek key={week[0]} week={week} month={grid.month} items={items} todayKey={data.todayKey} />
+            <MonthWeek key={week[0]} week={week} month={grid.month} items={items} todayKey={data.todayKey} lanes={lanes} />
           ))}
         </div>
       </div>
@@ -212,13 +233,12 @@ function MonthView({ f, data }) {
   );
 }
 
-const MONTH_ROWS = `28px repeat(${MONTH_LANES}, 24px) 22px`;
-
-function MonthWeek({ week, month, items, todayKey }) {
-  const { placed, hidden } = layoutLanes(items, week);
+function MonthWeek({ week, month, items, todayKey, lanes = MONTH_LANES }) {
+  const { placed, hidden } = layoutLanes(items, week, lanes);
+  const MONTH_ROWS = `28px repeat(${lanes}, ${MONTH_LANE_PX}px) 22px 1fr`;
   const [openDay, setOpenDay] = useState(null);
   return (
-    <div className="relative grid grid-cols-7 border-b border-line-subtle last:border-0" style={{ gridTemplateRows: MONTH_ROWS }}>
+    <div className="relative grid flex-1 basis-0 grid-cols-7 border-b border-line-subtle last:border-0" style={{ gridTemplateRows: MONTH_ROWS, minHeight: MONTH_ROW_MIN + 1 }}>
       {/* Day cells (background + date number) */}
       {week.map((day, i) => {
         const outside = day.slice(0, 7) !== month;
@@ -241,7 +261,7 @@ function MonthWeek({ week, month, items, todayKey }) {
       })}
 
       {placed
-        .filter((p) => p.lane < MONTH_LANES)
+        .filter((p) => p.lane < lanes)
         .flatMap((p) => {
           const row = p.lane + 2;
           if (p.kind === "point") {
@@ -264,7 +284,7 @@ function MonthWeek({ week, month, items, todayKey }) {
       {/* "+N งาน" per day, with a popover of that day's tasks */}
       {week.map((day, i) =>
         hidden[i] > 0 ? (
-          <div key={`more-${day}`} className="relative z-[8] self-center px-1.5" style={{ gridColumn: i + 1, gridRow: MONTH_LANES + 2 }}>
+          <div key={`more-${day}`} className="relative z-[8] self-center px-1.5" style={{ gridColumn: i + 1, gridRow: lanes + 2 }}>
             <button
               type="button"
               aria-expanded={openDay === day}

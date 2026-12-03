@@ -1,12 +1,13 @@
 "use server";
 
 // Every export of a "use server" module is a public POST endpoint.
-// Export ONLY the six project actions; helpers stay module-private.
+// Export ONLY the project actions below; helpers stay module-private.
 //
 // Every action re-reads the viewer from the DB (getProjectViewer: active, no pending
 // password change; "admin" = superadmin) and re-checks project access itself
 // (lib/projects/access.js). Hiding buttons in the UI is only a convenience.
-// No hard delete exists.
+// Round 73: a project CAN be deleted (owner / Manager / superadmin), with
+// everything in it — deleteProjectAction (lib/projects/deleteStore.js).
 
 import mongoose from "mongoose";
 import { refresh } from "next/cache";
@@ -23,6 +24,8 @@ import { PROJECT_PIN_MAX, escapeRegex } from "@/lib/projects/rules";
 import { reopenedStatus } from "@/lib/projects/status";
 import { projectTaskCounts } from "@/lib/projects/progress";
 import { parseProjectForm } from "@/lib/projects/validate";
+import { canDeleteProject, typedNameMatches } from "@/lib/projects/deleteRules";
+import { deleteProjectCascade, projectDeleteSummary } from "@/lib/projects/deleteStore";
 import Project from "@/models/Project";
 import ProjectPin from "@/models/ProjectPin";
 import User from "@/models/User";
@@ -179,4 +182,35 @@ export async function searchAccountsAction(query, exclude = []) {
       avatarUrl: u.avatar?.url ?? null,
     })),
   };
+}
+
+/** Counts for the delete dialog (same permission as the delete). */
+export async function projectDeleteSummaryAction(id) {
+  const viewer = await getProjectViewer();
+  if (!viewer) return fail(SIGNED_OUT);
+  const project = await findViewableProject(viewer, str(id));
+  if (!project) return fail(NOT_FOUND);
+  if (!canDeleteProject(viewer, project)) return fail(NOT_ALLOWED);
+  return { ok: true, name: project.name, counts: await projectDeleteSummary(project._id) };
+}
+
+/**
+ * Round 73 — delete the project and everything in it (lib/projects/deleteStore.js:
+ * one transaction, outside references cleaned, an audit record kept). Owner,
+ * Manager or superadmin; the typed name must equal the project name exactly.
+ */
+export async function deleteProjectAction(id, typedName) {
+  const viewer = await getProjectViewer();
+  if (!viewer) return fail(SIGNED_OUT);
+  const project = await findViewableProject(viewer, str(id));
+  if (!project) return fail(NOT_FOUND);
+  if (!canDeleteProject(viewer, project)) return fail(NOT_ALLOWED);
+  if (!typedNameMatches(str(typedName), project.name)) return fail("พิมพ์ชื่อโปรเจกต์ให้ตรงกันทุกตัวอักษรเพื่อยืนยัน");
+  try {
+    await deleteProjectCascade({ viewer, project });
+  } catch (err) {
+    console.error(`[projects] delete ${String(project._id)} failed: ${err?.name ?? "Error"} ${String(err?.message ?? "").slice(0, 200)}`);
+    return fail("ลบโปรเจกต์ไม่สำเร็จ ลองใหม่อีกครั้ง (ข้อมูลยังไม่ถูกลบ)");
+  }
+  return { ok: true, name: project.name };
 }
