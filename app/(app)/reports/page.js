@@ -6,6 +6,7 @@ import { CircleAlert, Clock, ExternalLink, Eye, Film, Link2, TrendingUp, Users }
 import { ComingSoonPlatform, PlatformTabs, ViewTabs } from "@/components/reports/PlatformTabs";
 import PlaylistBrowser from "@/components/reports/PlaylistBrowser";
 import RefreshButton from "@/components/reports/RefreshButton";
+import ReportActions from "@/components/reports/ReportActions";
 import ReportControls from "@/components/reports/ReportControls";
 import { Donut, Sparkline } from "@/components/reports/Spark";
 import ShareDialog from "@/components/reports/ShareDialog";
@@ -94,8 +95,9 @@ async function Report({ searchParams }) {
 
   const p = parseReportParams(sp, { latestKey: ctx.latestKey, firstKey: ctx.firstKey });
   const k = `${p.start}|${p.end}|${p.type}|${p.compare ? 1 : 0}`;
+  // Round 72: #report-content is what "รูปภาพ PNG" captures (no sidebar).
   return (
-    <>
+    <div id="report-content" className="flex flex-col gap-6">
       <ReportHeader
         ctx={ctx}
         line={
@@ -104,7 +106,12 @@ async function Report({ searchParams }) {
             <SyncNote ctx={ctx} />
           </>
         }
-        actions={<RefreshButton />}
+        actions={
+          <>
+            <ReportActions p={p} rangeText={rangeLabel(p.start, p.end)} compareText={rangeLabel(p.prevStart, p.prevEnd)} typeLabel={p.type === "all" ? "ทุกประเภท" : TYPE_LABEL[p.type]} />
+            <RefreshButton />
+          </>
+        }
       />
       {platformTabs}
       {viewTabs}
@@ -130,7 +137,7 @@ async function Report({ searchParams }) {
         ที่มาข้อมูล: YouTube Analytics API (ยอดวิว เวลารับชม ผู้ติดตาม ยอดวิวแยกประเภทคลิปและรายคลิป) และ YouTube Data API (รายการคลิป Playlist ยอดสะสม)
         · ข้อมูลของ YouTube ล่าช้าประมาณ 2–3 วัน · วันที่ในรายงานเป็นวันตามเวลาแปซิฟิกของ YouTube · ยอดวิวรายคลิปและหมวดหมู่แคชไว้ 6 ชั่วโมง
       </p>
-    </>
+    </div>
   );
 }
 
@@ -507,7 +514,8 @@ function duration(sec) {
 function Thumb({ r, className, sizes, children }) {
   return (
     <div className={`relative overflow-hidden bg-track ${className}`}>
-      {r.thumb && <Image src={r.thumb} alt="" fill unoptimized sizes={sizes} className="object-cover" />}
+      {/* Round 72: optimized (served from this origin) so the PNG export can draw it. */}
+      {r.thumb && <Image src={r.thumb} alt="" fill sizes={sizes} className="object-cover" />}
       {r.durationSec > 0 && (
         <span className="absolute right-1.5 bottom-1.5 rounded-[6px] bg-black/75 px-1.5 py-0.5 text-[11px] font-semibold text-white tabular-nums">
           {duration(r.durationSec)}
