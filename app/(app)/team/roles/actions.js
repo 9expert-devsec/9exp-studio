@@ -10,7 +10,7 @@
 import mongoose from "mongoose";
 import { refresh } from "next/cache";
 import { PERMISSION_KEYS } from "@/lib/permissions";
-import { FULL_ACCESS_ROLES, isFullAccessRole } from "@/lib/permissionRules";
+import { FULL_ACCESS_ROLES, OPT_IN_KEYS, isFullAccessRole } from "@/lib/permissionRules";
 import { authorizeFullAccess } from "@/lib/team";
 import { TASK_TYPE_KEYS } from "@/lib/tasks/types";
 import Role, { ROLE_DESCRIPTION_MAX, ROLE_KEY_PATTERN, ROLE_NAME_MAX } from "@/models/Role";
@@ -51,6 +51,8 @@ function readRoleSettings(formData) {
     unset.permissionsKnown = 1;
     set.permissionsConfiguredAt = null;
   }
+  // Opt-in grants (round 68): exactly the ticked keys, always written.
+  set.grants = pick("grants", OPT_IN_KEYS);
   return { set, unset };
 }
 

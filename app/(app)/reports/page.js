@@ -2,26 +2,35 @@ import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound, unstable_rethrow } from "next/navigation";
-import { CircleAlert, Clock, Eye, Film, Link2, TrendingUp, Users } from "lucide-react";
+import { CircleAlert, Clock, ExternalLink, Eye, Film, Link2, TrendingUp, Users } from "lucide-react";
+import { ComingSoonPlatform, PlatformTabs, ViewTabs } from "@/components/reports/PlatformTabs";
+import PlaylistBrowser from "@/components/reports/PlaylistBrowser";
 import RefreshButton from "@/components/reports/RefreshButton";
 import ReportControls from "@/components/reports/ReportControls";
 import { Donut, Sparkline } from "@/components/reports/Spark";
+import ShareDialog from "@/components/reports/ShareDialog";
 import ViewsChart from "@/components/reports/ViewsChart";
 import { buttonClass } from "@/components/ui/Button";
 import { cardClass } from "@/components/ui/Card";
 import PageHeader from "@/components/ui/PageHeader";
 import { TYPE_COLORS, UNASSIGNED_COLOR, deltaView, roundedPcts } from "@/lib/reports/insights";
 import { TOP_MODES, TYPE_LABEL, dayLabelBE, formatDelta, parseReportParams, rangeLabel, reportQuery } from "@/lib/reports/range";
-import { loadCategories, loadChart, loadKpis, loadMix, loadReportContext, loadTop10 } from "@/lib/reports/youtubeReport";
-import { getFullAccessUser } from "@/lib/team";
+import { getReportAccess } from "@/lib/reports/access";
+import { DEFAULT_PLATFORM, PLATFORMS, getPlatform } from "@/lib/reports/platforms";
+import { playlistSort } from "@/lib/reports/playlistView";
+import { loadStudioPlaylists, shareablePlaylists } from "@/lib/reports/playlists";
+import { loadCategories, loadChannelHeader, loadChart, loadKpis, loadMix, loadReportContext, loadTop10 } from "@/lib/reports/youtubeReport";
+import { listActiveShareLinks } from "@/lib/share/links";
 
 export const metadata = {
   title: "รายงาน · 9Expert Studio",
 };
 
-// Reports (rounds 66–67): the main YouTube channel. Full access only — the
-// /reports layout gates, this page checks again, and every loader in
-// lib/reports/youtubeReport.js re-checks on its own (notFound() for anyone else).
+// Reports (rounds 66–68). Round 68: platform tabs (?platform=, TikTok / Facebook
+// Reels are "เร็วๆ นี้" placeholders) and YouTube's ภาพรวม | Playlist (?view=playlist).
+// Access (lib/reports/access.js): full access sees everything; the opt-in
+// "ดู Playlist ในรายงาน" permission sees YouTube › Playlist only — every other
+// variant 404s here, and every loader re-checks on its own.
 // The URL holds the whole state (lib/reports/range.js, incl. ?compare=off). Local
 // daily data feeds the KPIs, chart and donut; Top 10, categories and the chart's
 // peak callout use live Analytics cached 6 h. Each card loads in its own
@@ -40,16 +49,65 @@ export default function ReportsPage({ searchParams }) {
 const card = (extra = "") => cardClass({ className: extra });
 const SETTINGS = "/team/integrations";
 
+const one = (v) => (Array.isArray(v) ? v[0] : v);
+
 async function Report({ searchParams }) {
-  if (!(await getFullAccessUser())) notFound();
+  // Round 68: full access → every platform / view; the opt-in Playlist permission →
+  // YouTube › Playlist only (everything else 404s, here and in every loader).
+  const access = await getReportAccess();
+  if (!access) notFound();
+  const full = access.level === "full";
+  const sp = await searchParams;
+  const platform = getPlatform(one(sp?.platform) ?? DEFAULT_PLATFORM);
+  if (!platform) notFound();
+  const askedView = one(sp?.view);
+  if (!full && (platform.key !== "youtube" || askedView === "overview")) notFound();
+  const view = askedView === "playlist" || !full ? "playlist" : "overview";
+
+  const platformTabs = <PlatformTabs platforms={full ? PLATFORMS : PLATFORMS.filter((x) => x.key === "youtube")} active={platform.key} />;
+
+  if (platform.key !== "youtube") {
+    return (
+      <>
+        <header>
+          <h1 className="text-[27px] leading-tight font-bold text-fg sm:text-[28px]">รายงาน</h1>
+        </header>
+        {platformTabs}
+        <ComingSoonPlatform platform={platform} />
+      </>
+    );
+  }
+
+  const viewTabs = (
+    <ViewTabs
+      active={view}
+      tabs={[...(full ? [{ key: "overview", label: "ภาพรวม", href: "/reports" }] : []), { key: "playlist", label: "Playlist", href: "/reports?view=playlist" }]}
+    />
+  );
+
+  if (view === "playlist") {
+    return <PlaylistTab sp={sp} full={full} platformTabs={platformTabs} viewTabs={viewTabs} />;
+  }
+
   const ctx = await loadReportContext();
   if (ctx.state !== "ready") return <NotReady ctx={ctx} />;
 
-  const p = parseReportParams(await searchParams, { latestKey: ctx.latestKey, firstKey: ctx.firstKey });
+  const p = parseReportParams(sp, { latestKey: ctx.latestKey, firstKey: ctx.firstKey });
   const k = `${p.start}|${p.end}|${p.type}|${p.compare ? 1 : 0}`;
   return (
     <>
-      <ReportHeader ctx={ctx} />
+      <ReportHeader
+        ctx={ctx}
+        line={
+          <>
+            <span>ข้อมูลล่าสุดถึง {dayLabelBE(ctx.latestKey)} (วันตามเวลาแปซิฟิกของ YouTube)</span>
+            <SyncNote ctx={ctx} />
+          </>
+        }
+        actions={<RefreshButton />}
+      />
+      {platformTabs}
+      {viewTabs}
       <ReportControls latestKey={ctx.latestKey} firstKey={ctx.firstKey} rangeText={rangeLabel(p.start, p.end)} compareText={rangeLabel(p.prevStart, p.prevEnd)} />
       <Suspense key={`kpi|${k}`} fallback={<KpiSkeleton />}>
         <KpiRow p={p} subscribers={ctx.subscribers} />
@@ -80,35 +138,85 @@ async function Report({ searchParams }) {
 const int = (n) => Math.round(Number(n) || 0).toLocaleString("en-US");
 const signed = (n) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(Math.round(n)).toLocaleString("en-US")}`;
 const subsText = (s) => (s?.value == null ? "–" : `${s.approx ? "≈" : ""}${int(s.value)}`);
+const channelUrl = (ch) =>
+  ch?.handle ? `https://www.youtube.com/${ch.handle.startsWith("@") ? ch.handle : `@${ch.handle}`}` : `https://www.youtube.com/channel/${ch?.id ?? ""}`;
 
-function ReportHeader({ ctx }) {
+function SyncNote({ ctx }) {
+  if (!ctx.lastSyncAt) return null;
+  return (
+    <>
+      <span aria-hidden="true">·</span>
+      <span className="inline-flex items-center gap-1.5 text-fg">
+        <span className={`size-1.5 rounded-full ${ctx.lastSyncOk ? "bg-success" : "bg-warning"}`} aria-hidden="true" />
+        Sync ล่าสุด {ctx.lastSyncAt}
+        {!ctx.lastSyncOk && <span className="text-warning">(ไม่สำเร็จ)</span>}
+      </span>
+    </>
+  );
+}
+
+/** Title row: "รายงาน" + the YouTube badge (YouTube tabs only), a line under it, actions on the right. */
+function ReportHeader({ ctx, line, actions }) {
   return (
     <header className="flex flex-wrap items-start justify-between gap-4">
       <div className="flex min-w-0 flex-col gap-2">
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-[27px] leading-tight font-bold text-fg sm:text-[28px]">รายงาน</h1>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#fff1e8] px-3 py-1 text-xs font-semibold text-[#c2410c] dark:bg-brand-500/15 dark:text-brand-300">
-            <span className="size-1.5 rounded-full bg-[#ff0000]" aria-hidden="true" />
-            YouTube · {ctx.channel.handle || ctx.channel.title} · ผู้ติดตาม {subsText(ctx.subscribers)}
-          </span>
-        </div>
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-fg-muted">
-          <span>ข้อมูลล่าสุดถึง {dayLabelBE(ctx.latestKey)} (วันตามเวลาแปซิฟิกของ YouTube)</span>
-          {ctx.lastSyncAt && (
-            <>
-              <span aria-hidden="true">·</span>
-              <span className="inline-flex items-center gap-1.5 text-fg">
-                <span className={`size-1.5 rounded-full ${ctx.lastSyncOk ? "bg-success" : "bg-warning"}`} aria-hidden="true" />
-                Sync ล่าสุด {ctx.lastSyncAt}
-                {!ctx.lastSyncOk && <span className="text-warning">(ไม่สำเร็จ)</span>}
-              </span>
-            </>
+          {ctx.channel && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#fff1e8] px-3 py-1 text-xs font-semibold text-[#c2410c] dark:bg-brand-500/15 dark:text-brand-300">
+              <span className="size-1.5 rounded-full bg-[#ff0000]" aria-hidden="true" />
+              YouTube · {ctx.channel.handle || ctx.channel.title} · ผู้ติดตาม {subsText(ctx.subscribers)}
+            </span>
           )}
-        </p>
+        </div>
+        {line && <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-fg-muted">{line}</p>}
       </div>
-      <RefreshButton />
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>
   );
+}
+
+// ─── YouTube › Playlist (round 68; local data only) ─────────────────────────
+async function PlaylistTab({ sp, full, platformTabs, viewTabs }) {
+  const q = String(one(sp?.q) ?? "").slice(0, 100);
+  const sort = playlistSort(one(sp?.sort));
+  const pl = one(sp?.pl) ?? null;
+  const [head, shareData] = await Promise.all([loadChannelHeader(), full ? Promise.all([shareablePlaylists(), listActiveShareLinks()]) : null]);
+  return (
+    <>
+      <ReportHeader
+        ctx={head}
+        line={<span>Playlist ทั้งหมดของช่อง · ยอดวิวคือยอดสะสม ณ Sync ล่าสุด {head.lastSyncAt ?? "—"}</span>}
+        actions={
+          <>
+            {head.channel && (
+              <a
+                href={channelUrl(head.channel)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-10 items-center gap-2 rounded-[12px] border border-line bg-card px-4 text-sm font-semibold text-fg hover:bg-card-inset focus-visible:outline-2 focus-visible:outline-brand-500"
+              >
+                <ExternalLink className="size-4" aria-hidden="true" />
+                เปิดช่องใน YouTube
+              </a>
+            )}
+            {shareData && <ShareDialog playlists={shareData[0]} links={shareData[1]} />}
+          </>
+        }
+      />
+      {platformTabs}
+      {viewTabs}
+      <Suspense key={`pl|${q}|${sort}|${pl}`} fallback={<CardSkeleton h="h-[560px]" />}>
+        <PlaylistBody q={q} sort={sort} pl={pl} />
+      </Suspense>
+    </>
+  );
+}
+
+async function PlaylistBody({ q, sort, pl }) {
+  const data = await attempt(() => loadStudioPlaylists({ q, sort, pl }), "playlists");
+  if (data.failed) return <ErrorCard title="Playlist" text={LOAD_ERROR} />;
+  return <PlaylistBrowser data={data} base="/reports" keep={{ view: "playlist" }} q={q} sort={sort} heightClass="lg:h-[calc(100dvh-300px)]" />;
 }
 
 function NotReady({ ctx }) {
@@ -641,9 +749,14 @@ function Mover({ label, m, dir }) {
 async function CategoryCard({ p }) {
   const c = await attempt(() => loadCategories(p), "categories");
   const title = (
-    <div>
-      <h2 className="text-lg font-semibold text-fg">ยอดวิวตามหมวดหมู่{p.type !== "all" && <span className="font-normal text-fg-muted"> · {TYPE_LABEL[p.type]}</span>}</h2>
-      <p className="mt-0.5 text-sm text-fg-muted">ตาม Playlist ของช่อง (sync จากช่องจริง) · 1 คลิปนับใน 1 playlist หลัก</p>
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h2 className="text-lg font-semibold text-fg">ยอดวิวตามหมวดหมู่{p.type !== "all" && <span className="font-normal text-fg-muted"> · {TYPE_LABEL[p.type]}</span>}</h2>
+        <p className="mt-0.5 text-sm text-fg-muted">ตาม Playlist ของช่อง (sync จากช่องจริง) · 1 คลิปนับใน 1 playlist หลัก</p>
+      </div>
+      <Link href="/reports?view=playlist" className="text-sm font-semibold text-[#ff5100] hover:underline focus-visible:outline-2 focus-visible:outline-brand-500">
+        ดู Playlist ทั้งหมด →
+      </Link>
     </div>
   );
   if (c.failed || c.error) {

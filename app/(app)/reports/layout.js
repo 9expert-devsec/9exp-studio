@@ -1,14 +1,14 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { getFullAccessUser } from "@/lib/team";
+import { getReportAccess } from "@/lib/reports/access";
 
 export const metadata = {
   title: "Reports · 9Expert Studio",
 };
 
-// Reports (round 65 placeholder; the report itself is round 66). Full access only
-// (superadmin / manager, session + DB role re-read); anyone else gets notFound()
-// for the page and everything under it. Pages / data loaders under /reports must
+// Reports (rounds 65–68). Full access (superadmin / manager) or the opt-in
+// "ดู Playlist ในรายงาน" permission (YouTube › Playlist only) — lib/reports/access.js,
+// DB role re-read; anyone else gets notFound() for the page and everything under it. Pages / data loaders under /reports must
 // check again on their own (getFullAccessUser), so this is not the only guard.
 export default function ReportsLayout({ children }) {
   return (
@@ -21,6 +21,6 @@ export default function ReportsLayout({ children }) {
 }
 
 async function FullAccessGate({ children }) {
-  if (!(await getFullAccessUser())) notFound();
+  if (!(await getReportAccess())) notFound();
   return children;
 }

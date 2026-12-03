@@ -12,6 +12,20 @@ const nextConfig = {
       { protocol: "https", hostname: "yt3.ggpht.com" },
     ],
   },
+  // Round 68: temporary public share links — never indexed, never leak the token
+  // (the path) to other sites via the Referer header.
+  async headers() {
+    return [
+      {
+        source: "/s/:path*",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "Cache-Control", value: "private, no-store" },
+        ],
+      },
+    ];
+  },
   turbopack: {
     rules: {
       "*.css": {

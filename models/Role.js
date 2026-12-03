@@ -38,6 +38,9 @@ const RoleSchema = new mongoose.Schema(
     // never configured for this role → allowed. Absent on roles saved before it
     // existed (they knew review_content + review_video). lib/permissionRules.js.
     permissionsKnown: { type: [String], default: undefined },
+    // Round 68: OPT-IN permission keys (lib/permissionRules.js OPT_IN_PERMISSIONS,
+    // e.g. reports_playlist). Granted only when listed — absent = none.
+    grants: { type: [String], default: undefined },
   },
   { timestamps: true, collection: "roles" }
 );

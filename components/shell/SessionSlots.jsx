@@ -4,7 +4,8 @@
 import mongoose from "mongoose";
 import { auth } from "@/auth";
 import dbConnect from "@/lib/db";
-import { isFullAccess } from "@/lib/permissionRules";
+import { hasPermission } from "@/lib/permissions";
+import { REPORTS_PLAYLIST, isFullAccess } from "@/lib/permissionRules";
 import { signOutAction } from "@/lib/session-actions";
 import Role from "@/models/Role";
 import User from "@/models/User";
@@ -12,12 +13,23 @@ import TeamNavLink from "./TeamNavLink";
 import UserMenu from "./UserMenu";
 
 // Display only: hides Reports + Team Management from anyone without full access
-// (superadmin or manager). Access itself is enforced server-side by
+// (superadmin or manager). Round 68: Reports also shows for a role with the opt-in
+// "ดู Playlist ในรายงาน" permission. Access itself is enforced server-side by
 // app/(app)/reports/** and app/(app)/team/** (pages and actions re-read the role
 // from the DB).
 export async function FullAccessNavItems() {
   const session = await auth();
-  if (!isFullAccess(session?.user)) return null;
+  if (!isFullAccess(session?.user)) {
+    if (!session?.user) return null;
+    let playlistOnly = false;
+    try {
+      await dbConnect();
+      playlistOnly = await hasPermission(session.user, REPORTS_PLAYLIST);
+    } catch {
+      playlistOnly = false; // DB unreachable: hide the item (the page checks anyway)
+    }
+    return playlistOnly ? <TeamNavLink which="reports" /> : null;
+  }
   return (
     <>
       <TeamNavLink which="reports" />

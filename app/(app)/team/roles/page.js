@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import TableSkeleton from "@/components/team/TableSkeleton";
 import RolesManager from "./RolesManager";
 import { getFullAccessUser, loadRolesView } from "@/lib/team";
-import { PERMISSIONS } from "@/lib/permissions";
+import { OPT_IN_PERMISSIONS, PERMISSIONS } from "@/lib/permissions";
 import { taskTypes } from "@/lib/tasks/types";
 
 export const metadata = {
@@ -24,5 +24,5 @@ async function RolesData() {
   const roles = await loadRolesView();
   // Plain data for the client form (the catalog holds icon components).
   const taskTypeOptions = taskTypes().map((t) => ({ key: t.key, label: t.label, enabled: t.enabled }));
-  return <RolesManager roles={roles} taskTypeOptions={taskTypeOptions} permissionOptions={PERMISSIONS} />;
+  return <RolesManager roles={roles} taskTypeOptions={taskTypeOptions} permissionOptions={PERMISSIONS} grantOptions={OPT_IN_PERMISSIONS} />;
 }

@@ -55,7 +55,7 @@ function settingSummary(keys, options) {
   return options.filter((o) => keys.includes(o.key)).map((o) => o.label).join(", ");
 }
 
-export default function RolesManager({ roles, taskTypeOptions, permissionOptions }) {
+export default function RolesManager({ roles, taskTypeOptions, permissionOptions, grantOptions = [] }) {
   // { type: "add" } | { type: "edit", role } | { type: "delete", role } | null
   const [modal, setModal] = useState(null);
   const close = () => setModal(null);
@@ -131,6 +131,11 @@ export default function RolesManager({ roles, taskTypeOptions, permissionOptions
                     </td>
                     <td className={`${td} max-w-40 text-xs text-fg-muted`}>
                       {isFullAccessRole(role.key) ? FULL_ACCESS_LABEL : settingSummary(role.permissions, permissionOptions)}
+                      {!isFullAccessRole(role.key) && role.grants?.length > 0 && (
+                        <span className="mt-0.5 block text-fg">
+                          + {grantOptions.filter((o) => role.grants.includes(o.key)).map((o) => o.label).join(", ")}
+                        </span>
+                      )}
                     </td>
                     <td className={`${td} text-right tabular-nums`}>{role.accountCount}</td>
                     <td className={`${td} text-right`}>
@@ -173,12 +178,12 @@ export default function RolesManager({ roles, taskTypeOptions, permissionOptions
       )}
 
       <Modal open={modal?.type === "add"} onClose={close} title="Add role">
-        <RoleForm existingKeys={existingKeys} onDone={close} taskTypeOptions={taskTypeOptions} permissionOptions={permissionOptions} />
+        <RoleForm existingKeys={existingKeys} onDone={close} taskTypeOptions={taskTypeOptions} permissionOptions={permissionOptions} grantOptions={grantOptions} />
       </Modal>
 
       <Modal open={modal?.type === "edit"} onClose={close} title="Edit role">
         {modal?.type === "edit" && (
-          <RoleForm role={modal.role} onDone={close} taskTypeOptions={taskTypeOptions} permissionOptions={permissionOptions} />
+          <RoleForm role={modal.role} onDone={close} taskTypeOptions={taskTypeOptions} permissionOptions={permissionOptions} grantOptions={grantOptions} />
         )}
       </Modal>
 
@@ -242,11 +247,12 @@ function SettingField({ legend, hint, name, options, value, onChange }) {
 }
 
 // Add when `role` is undefined; edit otherwise (key stays locked).
-function RoleForm({ role, existingKeys = [], onDone, taskTypeOptions, permissionOptions }) {
+function RoleForm({ role, existingKeys = [], onDone, taskTypeOptions, permissionOptions, grantOptions = [] }) {
   const isEdit = !!role;
   const fullAccess = isEdit && isFullAccessRole(role.key);
   const [taskTypes, setTaskTypes] = useState(role?.taskTypes ?? null);
   const [permissions, setPermissions] = useState(role?.permissions ?? null);
+  const [grants, setGrants] = useState(role?.grants ?? []);
   const [name, setName] = useState(role?.name ?? "");
   const [key, setKey] = useState(role?.key ?? "");
   const [keyTouched, setKeyTouched] = useState(false);
@@ -270,6 +276,7 @@ function RoleForm({ role, existingKeys = [], onDone, taskTypeOptions, permission
     (taskTypes ?? []).forEach((k) => fd.append("taskTypes", k));
     fd.set("permissionsMode", permissions === null ? "all" : "limited");
     (permissions ?? []).forEach((k) => fd.append("permissions", k));
+    grants.forEach((k) => fd.append("grants", k));
 
     startTransition(async () => {
       const result = isEdit ? await updateRoleAction(fd) : await createRoleAction(fd);
@@ -378,6 +385,23 @@ function RoleForm({ role, existingKeys = [], onDone, taskTypeOptions, permission
             value={permissions}
             onChange={setPermissions}
           />
+          {grantOptions.length > 0 && (
+            <fieldset className="flex flex-col gap-2">
+              <legend className={label}>รายงาน</legend>
+              <p className="-mt-1 text-xs text-fg-muted">ให้สิทธิ์เฉพาะที่ติ๊กเท่านั้น (ไม่ติ๊ก = ไม่มีสิทธิ์)</p>
+              {grantOptions.map((o) => (
+                <label key={o.key} className="flex items-center gap-2 text-sm text-fg">
+                  <input
+                    type="checkbox"
+                    checked={grants.includes(o.key)}
+                    onChange={(e) => setGrants((cur) => (e.target.checked ? [...new Set([...cur, o.key])] : cur.filter((k) => k !== o.key)))}
+                    className="size-4 accent-brand-500"
+                  />
+                  {o.label}
+                </label>
+              ))}
+            </fieldset>
+          )}
         </>
       )}
 

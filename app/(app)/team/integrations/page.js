@@ -7,6 +7,7 @@ import { getYoutubeConnection, isConnected, youtubeDataTotals } from "@/lib/inte
 import { CONNECT_MESSAGES } from "@/lib/integrations/youtubeRules";
 import { formatThaiDateTime, formatThaiDay } from "@/lib/projects/format";
 import { getFullAccessUser } from "@/lib/team";
+import ComingSoonCards from "./ComingSoonCards";
 import YoutubeCard from "./YoutubeCard";
 
 export const metadata = {
@@ -61,5 +62,10 @@ async function IntegrationsData({ searchParams }) {
     lastCounts: c ? { types: c.types ?? null, apiCalls: c.apiCalls ?? null, typeMethod: c.typeMethod ?? null } : null,
     totals: { ...totals, firstDay: dayLabel(totals.firstDay), lastDay: dayLabel(totals.lastDay) },
   };
-  return <YoutubeCard view={view} flash={flash} />;
+  return (
+    <div className="flex flex-col gap-4">
+      <YoutubeCard view={view} flash={flash} />
+      <ComingSoonCards />
+    </div>
+  );
 }
