@@ -1397,6 +1397,7 @@ const KIND = {
   work_plan: { Icon: CalendarDays, tone: "bg-plan-soft text-plan-fg" },
   brief_ref: { Icon: FileText, tone: "bg-accent-soft text-accent-fg" }, // round 61
   scope_changed: { Icon: FolderKanban, tone: "bg-accent-soft text-accent-fg" }, // round 63
+  post_rescheduled: { Icon: CalendarDays, tone: "bg-info/10 text-info" }, // round 64
 };
 
 function ActivityTimeline({ taskId, initial }) {

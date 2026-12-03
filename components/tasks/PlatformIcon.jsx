@@ -21,6 +21,23 @@ const PLATFORM_ICONS = {
   other: { Icon: FaCircleQuestion, className: "text-fg-muted" },
 };
 
+/**
+ * Round 64: a platform's brand colour as a BACKGROUND (dots, the calendar item's
+ * left bar): { style } for a brand colour, else { className } with the same
+ * theme token the icon uses (TikTok / X → foreground; Internal… → muted).
+ */
+export function platformSwatch(icon) {
+  const p = PLATFORM_ICONS[icon] ?? PLATFORM_ICONS.other;
+  if (p.color) return { style: { backgroundColor: p.color }, className: "" };
+  return { style: undefined, className: p.className === "text-fg" ? "bg-fg" : "bg-fg-muted" };
+}
+
+/** A small brand-colour dot (decorative; the label next to it names the platform). */
+export function PlatformDot({ icon, className = "size-2" }) {
+  const s = platformSwatch(icon);
+  return <span aria-hidden="true" style={s.style} className={`inline-block shrink-0 rounded-full ${s.className} ${className}`} />;
+}
+
 export default function PlatformIcon({ icon, size = 18, className = "" }) {
   const { Icon, color, className: tone = "" } = PLATFORM_ICONS[icon] ?? PLATFORM_ICONS.other;
   return (

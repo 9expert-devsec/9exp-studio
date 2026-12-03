@@ -37,7 +37,8 @@ import { TypeBadge } from "./AllTasksTable";
 import { CARD_FILL, SCROLLER, STICKY_HEAD } from "./allTasksStyles";
 
 const href = (f, changes) => tasksHref(f, changes);
-const navBtn =
+/** ‹ › / วันนี้ button (round 64: shared with the Post Management calendar). */
+export const CAL_NAV_BTN =
   "inline-flex size-9 items-center justify-center rounded-[10px] border border-line bg-card text-fg hover:bg-card-inset focus-visible:outline-2 focus-visible:outline-brand-500";
 const seg = "inline-flex min-h-8 items-center rounded-[9px] px-3 text-sm focus-visible:outline-2 focus-visible:outline-brand-500";
 const isDone = (t) => t.stage === "done";
@@ -67,16 +68,16 @@ function CalendarBar({ f, data, month }) {
   const title = month ? monthTitle(data.anchor) : weekTitle(data.anchor);
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-2">
-      <Link href={href(f, { date: shiftAnchor(data.anchor, f.cal, -1) })} scroll={false} aria-label={month ? "เดือนก่อน" : "สัปดาห์ก่อน"} className={navBtn}>
+      <Link href={href(f, { date: shiftAnchor(data.anchor, f.cal, -1) })} scroll={false} aria-label={month ? "เดือนก่อน" : "สัปดาห์ก่อน"} className={CAL_NAV_BTN}>
         <ChevronLeft className="size-4" aria-hidden="true" />
       </Link>
-      <Link href={href(f, { date: shiftAnchor(data.anchor, f.cal, 1) })} scroll={false} aria-label={month ? "เดือนถัดไป" : "สัปดาห์ถัดไป"} className={navBtn}>
+      <Link href={href(f, { date: shiftAnchor(data.anchor, f.cal, 1) })} scroll={false} aria-label={month ? "เดือนถัดไป" : "สัปดาห์ถัดไป"} className={CAL_NAV_BTN}>
         <ChevronRight className="size-4" aria-hidden="true" />
       </Link>
       <h2 aria-live="polite" className="mx-1 min-w-0 text-lg font-bold text-fg">
         {title}
       </h2>
-      <Link href={href(f, { date: "" })} scroll={false} className={`${navBtn} w-auto px-3 text-sm font-medium`}>
+      <Link href={href(f, { date: "" })} scroll={false} className={`${CAL_NAV_BTN} w-auto px-3 text-sm font-medium`}>
         วันนี้
       </Link>
 
@@ -280,8 +281,12 @@ function MonthWeek({ week, month, items, todayKey }) {
   );
 }
 
-/** Every task touching `day` (visible lanes too); a click opens Task Detail. */
-function DayPopover({ day, placed, onClose }) {
+/**
+ * A small popover under a "+N" button (round 64: shared with the Post Management
+ * calendar). Closes on an outside pointer-down (not on its own toggle) and on
+ * Escape; focuses its first link on open.
+ */
+export function CalendarPopover({ label, onClose, children, className = "left-0 top-full mt-1 w-64" }) {
   const ref = useRef(null);
   useEffect(() => {
     const onDown = (e) => !ref.current?.contains(e.target) && !e.target.closest?.("[aria-expanded]") && onClose();
@@ -294,12 +299,21 @@ function DayPopover({ day, placed, onClose }) {
       document.removeEventListener("keydown", onKey);
     };
   }, [onClose]);
+  return (
+    <div ref={ref} role="dialog" aria-label={label} className={`absolute z-30 rounded-[14px] border border-line bg-card p-1.5 shadow-xl ${className}`}>
+      {children}
+    </div>
+  );
+}
+
+/** Every task touching `day` (visible lanes too); a click opens Task Detail. */
+function DayPopover({ day, placed, onClose }) {
   const seen = new Set();
   const list = placed
     .filter((p) => p.s <= day && p.e >= day)
     .filter((p) => (seen.has(p.task.id) ? false : seen.add(p.task.id)));
   return (
-    <div ref={ref} role="dialog" aria-label={`งานวันที่ ${Number(day.slice(8))}`} className="absolute left-0 top-full z-30 mt-1 w-64 rounded-[14px] border border-line bg-card p-1.5 shadow-xl">
+    <CalendarPopover label={`งานวันที่ ${Number(day.slice(8))}`} onClose={onClose}>
       <ul className="flex max-h-64 flex-col gap-0.5 overflow-y-auto app-scrollbar">
         {list.map((p) => (
           <li key={p.task.id}>
@@ -314,7 +328,7 @@ function DayPopover({ day, placed, onClose }) {
           </li>
         ))}
       </ul>
-    </div>
+    </CalendarPopover>
   );
 }
 

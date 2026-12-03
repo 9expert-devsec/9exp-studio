@@ -38,6 +38,8 @@ const { ObjectId } = mongoose.Schema.Types;
 // Round 63 (Post / Article, Edit's สังกัด card):
 //   scope_changed    { from: name, to: name } — moved to another project + content,
 //                    attached to one, or detached (name "ไม่สังกัดโปรเจกต์")
+// Round 64 (Post Management calendar, drag to another day):
+//   post_rescheduled { from, to } — the Due ("วันเวลาโพสต์") ISO instants; same time
 //   status_changed   may carry `review: { cycleNo, result }` = the automatic
 //                    move after the last verdict (actor null = System)
 // Deleted with the task (and with its content).
@@ -57,6 +59,7 @@ export const ACTIVITY_TYPES = [
   "post_links",
   "brief_ref",
   "scope_changed",
+  "post_rescheduled",
 ];
 
 const TaskActivitySchema = new mongoose.Schema(
