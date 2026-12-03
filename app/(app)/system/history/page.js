@@ -6,7 +6,7 @@ import { requireSuperadmin } from "@/lib/system/access";
 import { RUN_STATUSES, loadSyncHistory } from "@/lib/system/usage";
 
 export const metadata = {
-  title: "ประวัติการ Sync · ระบบ & API · 9Expert Studio",
+  title: "ประวัติการ Sync · System & API · 9Expert Studio",
 };
 
 // The full sync history (round 71) — superadmin only, paginated, filter by result
@@ -38,7 +38,7 @@ async function History({ searchParams }) {
   const h = await loadSyncHistory({ status, page: Number(one(sp?.page)) || 1 });
   return (
     <>
-      <PageHeader breadcrumb={[{ label: "ระบบ & API", href: "/system" }, { label: "ประวัติการ Sync" }]} title="ประวัติการ Sync">
+      <PageHeader breadcrumb={[{ label: "System & API", href: "/system" }, { label: "ประวัติการ Sync" }]} title="ประวัติการ Sync">
         <p className="-mt-1 text-sm text-fg-muted">ทุกรอบ Sync ของ YouTube · {h.total.toLocaleString("en-US")} รายการ</p>
       </PageHeader>
       <nav aria-label="กรองตามผล" className="flex flex-wrap gap-2">

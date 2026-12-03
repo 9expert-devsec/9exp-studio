@@ -8,20 +8,17 @@ import { ArrowDown, ArrowUp, ExternalLink, X } from "lucide-react";
 import Cover from "@/components/library/Cover";
 import { CopyPathButton } from "@/components/library/LibraryControls";
 import UseAsAssetButton from "@/components/library/UseAsAssetButton";
-import { COLUMN_SORTS, PAGE_SIZE, TYPE_COLOR, TYPE_LABEL, libraryQuery } from "@/lib/library/rules";
+import { COLUMN_SORTS, PAGE_SIZE, TYPE_LABEL, libraryQuery } from "@/lib/library/rules";
+import TypeCapsule from "@/components/tasks/TypeCapsule";
 import { withSearchParams } from "@/lib/tasks/panelUrl";
 
 const href = (p, patch) => `/library${libraryQuery(p, patch)}`;
 /** Opens Task Detail (?task=) over the library, every other param kept. */
 const taskHref = (p, id) => `/library${withSearchParams(libraryQuery(p, {}), { task: id })}`;
 
+/** Round 74: the task-type capsule (lib/tasks/typeStyles.js). */
 export function TypeChip({ type }) {
-  const color = TYPE_COLOR[type] ?? "#64748b";
-  return (
-    <span className="rounded-[6px] px-1.5 py-0.5 text-[11px] font-semibold" style={{ background: `${color}1f`, color }}>
-      {TYPE_LABEL[type] ?? type}
-    </span>
-  );
+  return <TypeCapsule type={type} label={TYPE_LABEL[type]} size="xs" />;
 }
 
 const relatedText = (r) => (r ? `${r.typeLabel} · ${r.name || r.code}` : "—");

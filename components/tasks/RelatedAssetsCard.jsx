@@ -17,11 +17,12 @@ import { buttonClass } from "@/components/ui/Button";
 import { FieldError, input } from "@/components/projects/ProjectForm";
 import { RELATED_ASSETS_MAX, deriveAssetStatus } from "@/lib/tasks/assets";
 import { ASSET_TASK_TYPE_KEYS, assetStatusLabel, getTaskType } from "@/lib/tasks/types";
+import { typeCapsule } from "@/lib/tasks/typeStyles";
 
 function TypeTile({ type }) {
   const Icon = getTaskType(type)?.icon;
   return (
-    <span className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-card-inset text-fg-muted">
+    <span className={`flex size-10 shrink-0 items-center justify-center rounded-[10px] ${typeCapsule(type)}`}>
       {Icon && <Icon className="size-5" aria-hidden="true" />}
     </span>
   );

@@ -35,7 +35,7 @@ import {
   weekRange,
   weekTitle,
 } from "@/lib/tasks/calendar";
-import { taskTypeTone } from "@/lib/tasks/types";
+import { typeBar } from "@/lib/tasks/typeStyles";
 import { TypeBadge } from "./AllTasksTable";
 import { CARD_FILL, SCROLLER, STICKY_HEAD } from "./allTasksStyles";
 
@@ -130,7 +130,7 @@ function BarPiece({ task, clip, style, children }) {
       href={task.openHref}
       title={`${task.title} · ${task.statusLabel}`}
       style={style}
-      className={`relative z-[6] flex h-5 min-w-0 items-center gap-1 self-center overflow-hidden rounded-[6px] px-1.5 text-[11px] font-medium outline-none focus-visible:outline-2 focus-visible:outline-brand-500 ${taskTypeTone(task.type)} ${
+      className={`relative z-[6] flex h-5 min-w-0 items-center gap-1 self-center overflow-hidden rounded-[6px] px-1.5 text-[11px] font-medium outline-none focus-visible:outline-2 focus-visible:outline-brand-500 ${typeBar(task.type)} ${
         isDone(task) ? "opacity-45" : ""
       } ${clip.cutStart ? "rounded-l-none" : "ml-0.5"} ${clip.cutEnd ? "rounded-r-none" : "mr-0.5"}`}
     >
@@ -166,7 +166,7 @@ function PointPill({ task, point, withTitle, style }) {
       href={task.openHref}
       title={`${task.title} · ${point.label}`}
       style={style}
-      className={`relative z-[7] mx-0.5 flex h-5 min-w-0 items-center gap-1 self-center overflow-hidden rounded-full px-1.5 text-[11px] font-medium outline-none focus-visible:outline-2 focus-visible:outline-brand-500 ${taskTypeTone(task.type)} ${
+      className={`relative z-[7] mx-0.5 flex h-5 min-w-0 items-center gap-1 self-center overflow-hidden rounded-full px-1.5 text-[11px] font-medium outline-none focus-visible:outline-2 focus-visible:outline-brand-500 ${typeBar(task.type)} ${
         isDone(task) ? "opacity-60" : ""
       }`}
     >

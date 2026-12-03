@@ -1,18 +1,18 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import PresentDeck from "@/components/reports/slides/PresentDeck";
+import PresentDeck, { TopModePills } from "@/components/reports/slides/PresentDeck";
 import { CategoriesSlide, OverviewSlide, PALETTES, Top10Slide } from "@/components/reports/slides/Slides";
 import { loadDeck } from "@/lib/reports/deckData";
-import { PRESENT_SLIDES, presentHref, reportHref } from "@/lib/reports/exportRules";
+import { PRESENT_SLIDES, reportHref } from "@/lib/reports/exportRules";
 
 export const metadata = {
   title: "โหมดนำเสนอ · รายงาน · 9Expert Studio",
 };
 
-// Present mode (round 72): /reports/present?{the report's params}. Lives in its own
-// route group so the app shell (sidebar, header) is not rendered. Manager /
-// superadmin only (lib/reports/deckData.js → notFound() otherwise). Slides: ภาพรวม
-// (KPIs + highlights + daily chart) · Top 10 · หมวดหมู่ — the sections that exist.
+// Present mode (rounds 72 / 74): /reports/present?{the report's params}. Own route
+// group (no app shell). Manager / superadmin only (lib/reports/deckData.js →
+// notFound() otherwise). The data for every slide — both Top 10 modes included — is
+// loaded ONCE here; switching slides / modes is client-side only (PresentDeck).
 export default function PresentPage({ searchParams }) {
   return (
     <Suspense fallback={<div className="fixed inset-0 bg-[#061826]" aria-hidden="true" />}>
@@ -29,9 +29,13 @@ async function Present({ searchParams }) {
   if (d.notReady) redirect("/reports");
   const pal = PALETTES.dark;
   const { p } = d;
+  const pills = <TopModePills />;
   const nodes = [
-    <OverviewSlide key="overview" p={p} kpis={d.kpis} chart={d.chart} top={d.top} highlights={d.highlights} pal={pal} withChart />,
-    <Top10Slide key="top10" p={p} top={d.top} pal={pal} modeHref={(mode) => presentHref({ ...p, top: mode }, 1)} />,
+    <OverviewSlide key="overview" p={p} kpis={d.kpis} chart={d.chart} top={d.tops.gained} highlights={d.highlights} pal={pal} withChart />,
+    {
+      gained: <Top10Slide key="g" p={p} mode="gained" top={d.tops.gained} pal={pal} modePills={pills} />,
+      published: <Top10Slide key="p" p={p} mode="published" top={d.tops.published} pal={pal} modePills={pills} />,
+    },
     <CategoriesSlide key="categories" p={p} cats={d.cats} pal={pal} />,
   ];
   return (
@@ -39,6 +43,8 @@ async function Present({ searchParams }) {
       slides={PRESENT_SLIDES}
       nodes={nodes}
       initial={Number(one(sp?.s)) || 0}
+      initialTop={p.top}
+      // Exit: the report with the same filters (period / compare / type; the mode the deck was opened with).
       exitHref={reportHref(p)}
       title={`รายงานช่อง YouTube · ${d.ctx.channel?.handle || d.ctx.channel?.title || ""}`}
       subtitle={p.compare ? `${d.rangeText} · เทียบกับ ${d.compareText}` : d.rangeText}

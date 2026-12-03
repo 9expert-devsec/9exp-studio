@@ -2,6 +2,7 @@
 // summary card + Tasks section (cards / table), and the task card. No hooks
 // (server-rendered); the ⋯ menus and the toolbar are client islands.
 
+import TypeCapsule from "@/components/tasks/TypeCapsule";
 import Link from "next/link";
 import {
   ArrowDown,
@@ -147,15 +148,9 @@ function TaskPerson({ label, person, extra = 0 }) {
   );
 }
 
-/** Muted type indicator (catalog icon + label), so mixed types are readable. */
+/** Round 74: the task-type capsule (lib/tasks/typeStyles.js) next to TASK 01. */
 function TaskTypeTag({ type, label }) {
-  const Icon = getTaskType(type)?.icon ?? ListChecks;
-  return (
-    <span className="inline-flex min-w-0 items-center gap-1 text-[11px] text-fg-muted">
-      <Icon className="size-3.5 shrink-0" aria-hidden="true" />
-      <span className="truncate">{label}</span>
-    </span>
-  );
+  return <TypeCapsule type={type} label={label} size="xs" />;
 }
 
 /** Status chip: the catalog's Thai label, coloured by its group. */

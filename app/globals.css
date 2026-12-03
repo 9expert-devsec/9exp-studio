@@ -55,19 +55,51 @@
     display: none;
   }
 }
+/* Round 74: kept as a marker class; the look now comes from the app-wide rules
+   below (every scroll container gets the same thin scrollbar). */
 @utility app-scrollbar {
-  scrollbar-width: thin;
-  scrollbar-color: var(--ds-line) transparent;
-  &::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
+  overscroll-behavior: contain;
+}
+
+/* Round 74 — ONE thin scrollbar for every internal scroll container, both themes:
+   6 px (8 px on hover), no arrow buttons, transparent track, rounded thumb.
+   WebKit/Blink use the ::-webkit-scrollbar rules (Chrome ignores them when the
+   standard properties are set, so those go to Firefox only). The navy sidebar
+   always uses the light-on-dark thumb. Scrollbars stay inside their card frame
+   (round 53: the containers keep their own padding / rounded frame). */
+@layer base {
+  #app-sidebar {
+    --ds-scroll-thumb: rgba(255, 255, 255, 0.18);
+    --ds-scroll-thumb-hover: rgba(255, 255, 255, 0.32);
   }
-  &::-webkit-scrollbar-track {
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  *::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+  *::-webkit-scrollbar-track,
+  *::-webkit-scrollbar-corner {
     background: transparent;
   }
-  &::-webkit-scrollbar-thumb {
-    background: var(--ds-line);
+  *::-webkit-scrollbar-thumb {
+    background-color: var(--ds-scroll-thumb);
+    background-clip: padding-box;
+    border: 1px solid transparent;
     border-radius: 9999px;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: var(--ds-scroll-thumb-hover);
+    border-width: 0;
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--ds-scroll-thumb) transparent;
+    }
   }
 }
 
@@ -106,6 +138,20 @@
   --ds-nav-active-bg: rgba(249, 115, 22, 0.16);
   --ds-nav-divider: #e0e6ed;
 
+
+  /* Round 74: task-type colours — ONE source (lib/tasks/typeStyles.js reads these).
+     fg/bg = the capsule (tinted pill, coloured icon + text; never a status dot);
+     bar/bar-fg = calendar / timeline blocks; solid = cover fills (white text). */
+  --tt-production-fg: #a16207; --tt-production-bg: #fef9c3; --tt-production-bar: #fde047; --tt-production-bar-fg: #713f12; --tt-production-solid: #ca8a04;
+  --tt-clip-fg: #1d4ed8; --tt-clip-bg: #dbeafe; --tt-clip-bar: #bfdbfe; --tt-clip-bar-fg: #1e3a8a; --tt-clip-solid: #2563eb;
+  --tt-graphic-fg: #15803d; --tt-graphic-bg: #dcfce7; --tt-graphic-bar: #bbf7d0; --tt-graphic-bar-fg: #14532d; --tt-graphic-solid: #16a34a;
+  --tt-post-fg: #6d28d9; --tt-post-bg: #ede9fe; --tt-post-bar: #ddd6fe; --tt-post-bar-fg: #4c1d95; --tt-post-solid: #7c3aed;
+  --tt-article-fg: #374151; --tt-article-bg: #f3f4f6; --tt-article-bar: #e5e7eb; --tt-article-bar-fg: #1f2937; --tt-article-solid: #4b5563;
+  --tt-photo-fg: #be185d; --tt-photo-bg: #fce7f3; --tt-photo-bar: #fbcfe8; --tt-photo-bar-fg: #831843; --tt-photo-solid: #db2777;
+
+  /* Round 74: one thin scrollbar everywhere (see the base layer below). */
+  --ds-scroll-thumb: rgba(15, 23, 42, 0.18);
+  --ds-scroll-thumb-hover: rgba(15, 23, 42, 0.32);
 }
 
 /* Round 51: "A · Slate Navy" (Figma 369:124) — one cool navy family with a clear
@@ -141,6 +187,17 @@
   --ds-nav-active-bg: rgba(249, 115, 22, 0.16);
   --ds-nav-divider: rgba(255, 255, 255, 0.1);
 
+
+  /* Round 74: task-type colours, dark values (lib/tasks/typeStyles.js). */
+  --tt-production-fg: #fde047; --tt-production-bg: rgba(250, 204, 21, 0.16); --tt-production-bar: rgba(250, 204, 21, 0.34); --tt-production-bar-fg: #fef9c3; --tt-production-solid: #a16207;
+  --tt-clip-fg: #93c5fd; --tt-clip-bg: rgba(59, 130, 246, 0.18); --tt-clip-bar: rgba(59, 130, 246, 0.38); --tt-clip-bar-fg: #dbeafe; --tt-clip-solid: #1d4ed8;
+  --tt-graphic-fg: #86efac; --tt-graphic-bg: rgba(34, 197, 94, 0.16); --tt-graphic-bar: rgba(34, 197, 94, 0.34); --tt-graphic-bar-fg: #dcfce7; --tt-graphic-solid: #15803d;
+  --tt-post-fg: #c4b5fd; --tt-post-bg: rgba(139, 92, 246, 0.18); --tt-post-bar: rgba(139, 92, 246, 0.4); --tt-post-bar-fg: #ede9fe; --tt-post-solid: #6d28d9;
+  --tt-article-fg: #d1d5db; --tt-article-bg: rgba(156, 163, 175, 0.18); --tt-article-bar: rgba(156, 163, 175, 0.36); --tt-article-bar-fg: #f3f4f6; --tt-article-solid: #4b5563;
+  --tt-photo-fg: #f9a8d4; --tt-photo-bg: rgba(236, 72, 153, 0.18); --tt-photo-bar: rgba(236, 72, 153, 0.38); --tt-photo-bar-fg: #fce7f3; --tt-photo-solid: #be185d;
+
+  --ds-scroll-thumb: rgba(255, 255, 255, 0.18);
+  --ds-scroll-thumb-hover: rgba(255, 255, 255, 0.32);
 }
 
 /* Expose the semantic tokens as Tailwind utilities (bg-page, text-fg, border-line,

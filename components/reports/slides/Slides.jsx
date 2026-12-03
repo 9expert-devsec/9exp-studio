@@ -4,7 +4,6 @@
 // Sections that exist today only: ภาพรวม · กราฟรายวัน · Top 10 · หมวดหมู่.
 
 import Image from "next/image";
-import Link from "next/link";
 import SlideChart from "@/components/reports/slides/SlideChart";
 import { TYPE_COLORS, deltaView } from "@/lib/reports/insights";
 import { TOP_MODES, TYPE_LABEL } from "@/lib/reports/range";
@@ -93,12 +92,14 @@ export function OverviewSlide({ p, kpis, chart, top, highlights, pal, withChart 
     { label: "คลิปใหม่", value: int(kpis.published.cur), unit: "คลิป", d: deltaView(p.compare, kpis.published.cur, kpis.published.prev) },
   ];
   const top3 = (top?.rows ?? []).slice(0, 3);
+  // Round 74: fits by construction — the panel takes the rest of the column
+  // (flex 1, min-height 0) and its rows are sized so all three top clips show.
   const highlightPanel = (
-    <Glass pal={pal} style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-      <p style={{ fontSize: 22, fontWeight: 700, color: pal.fg }}>ไฮไลต์ของช่วงนี้</p>
+    <Glass pal={pal} style={{ display: "flex", flexDirection: "column", gap: 14, flex: "1 1 0", minHeight: 0, overflow: "hidden", padding: 24 }}>
+      <p style={{ fontSize: 21, fontWeight: 700, color: pal.fg }}>ไฮไลต์ของช่วงนี้</p>
       {highlights.length ? (
         highlights.map((h, i) => (
-          <p key={i} style={{ borderLeft: `5px solid ${BAR[h.tone]}`, paddingLeft: 16, fontSize: 20, lineHeight: 1.45, color: pal.fg }}>
+          <p key={i} style={{ borderLeft: `5px solid ${BAR[h.tone]}`, paddingLeft: 14, fontSize: 18, lineHeight: 1.4, color: pal.fg, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
             {h.text}
           </p>
         ))
@@ -107,14 +108,14 @@ export function OverviewSlide({ p, kpis, chart, top, highlights, pal, withChart 
       )}
       {top3.length > 0 && (
         <>
-          <div style={{ height: 1, background: pal.line, margin: "4px 0" }} />
-          <p style={{ fontSize: 18, fontWeight: 700, color: pal.muted }}>คลิปเด่น 3 อันดับแรก</p>
+          <div style={{ height: 1, background: pal.line, margin: "2px 0", flexShrink: 0 }} />
+          <p style={{ fontSize: 17, fontWeight: 700, color: pal.muted }}>คลิปเด่น 3 อันดับแรก</p>
           {top3.map((r, i) => (
-            <div key={r.videoId} style={{ display: "flex", alignItems: "center", gap: 14 }}>
-              <span style={{ width: 22, fontSize: 20, fontWeight: 800, color: pal.muted }}>{i + 1}</span>
-              <Thumb src={r.thumb} w={96} h={54} radius={8} />
-              <span style={{ flex: 1, minWidth: 0, fontSize: 18, color: pal.fg, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.title}</span>
-              <span style={{ fontSize: 18, fontWeight: 700, color: pal.fg }}>{r.views == null ? "–" : int(r.views)}</span>
+            <div key={r.videoId} style={{ display: "flex", alignItems: "center", gap: 12, flexShrink: 0 }}>
+              <span style={{ width: 20, fontSize: 18, fontWeight: 800, color: pal.muted }}>{i + 1}</span>
+              <Thumb src={r.thumb} w={80} h={45} radius={8} />
+              <span style={{ flex: 1, minWidth: 0, fontSize: 17, color: pal.fg, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.title}</span>
+              <span style={{ fontSize: 17, fontWeight: 700, color: pal.fg }}>{r.views == null ? "–" : int(r.views)}</span>
             </div>
           ))}
         </>
@@ -123,22 +124,22 @@ export function OverviewSlide({ p, kpis, chart, top, highlights, pal, withChart 
   );
 
   const left = (
-    <div style={{ display: "flex", flexDirection: "column", gap: 26, minWidth: 0 }}>
-      <div>
-        <p style={{ fontSize: 26, fontWeight: 600, color: pal.accent }}>ยอดวิวทั้งหมด{p.type !== "all" ? ` · ${TYPE_LABEL[p.type]}` : ""}</p>
-        <p style={{ fontSize: 148, lineHeight: 1, fontWeight: 800, color: pal.fg, letterSpacing: -2, marginTop: 8 }}>{int(kpis.views.cur)}</p>
+    <div style={{ display: "flex", flexDirection: "column", gap: 20, minWidth: 0, minHeight: 0, height: "100%" }}>
+      <div style={{ flexShrink: 0 }}>
+        <p style={{ fontSize: 24, fontWeight: 600, color: pal.accent }}>ยอดวิวทั้งหมด{p.type !== "all" ? ` · ${TYPE_LABEL[p.type]}` : ""}</p>
+        <p style={{ fontSize: 124, lineHeight: 1, fontWeight: 800, color: pal.fg, letterSpacing: -2, marginTop: 6 }}>{int(kpis.views.cur)}</p>
         {views && (
-          <p style={{ display: "flex", alignItems: "center", gap: 14, marginTop: 18, fontSize: 20, color: pal.muted }}>
+          <p style={{ display: "flex", alignItems: "center", gap: 14, marginTop: 14, fontSize: 19, color: pal.muted }}>
             <Delta d={views} pal={pal} size={20} />
             จาก {int(kpis.views.prev)} ในช่วงก่อนหน้า
           </p>
         )}
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 16 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 14, flexShrink: 0 }}>
         {tiles.map((t) => (
-          <Glass key={t.label} pal={pal} style={{ padding: 20 }}>
-            <p style={{ fontSize: 17, color: pal.muted }}>{t.label}</p>
-            <p style={{ fontSize: 36, fontWeight: 800, color: pal.fg, marginTop: 6 }}>
+          <Glass key={t.label} pal={pal} style={{ padding: 18 }}>
+            <p style={{ fontSize: 16, color: pal.muted }}>{t.label}</p>
+            <p style={{ fontSize: 32, fontWeight: 800, color: pal.fg, marginTop: 4 }}>
               {t.value} <span style={{ fontSize: 16, fontWeight: 500, color: pal.muted }}>{t.unit}</span>
             </p>
             {t.d && (
@@ -154,12 +155,14 @@ export function OverviewSlide({ p, kpis, chart, top, highlights, pal, withChart 
   );
 
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "640px minmax(0, 1fr)", gap: 40, height: "100%" }}>
+    <div style={{ display: "grid", gridTemplateColumns: "640px minmax(0, 1fr)", gap: 40, height: "100%", minHeight: 0 }}>
       {left}
       {withChart ? (
-        <Glass pal={pal} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+        <Glass pal={pal} style={{ display: "flex", flexDirection: "column", gap: 16, minHeight: 0, overflow: "hidden" }}>
           <ChartHeader p={p} pal={pal} split={chart?.split} />
-          {chart && !chart.failed ? <SlideChart points={chart.points} split={chart.split} type={p.type} compare={p.compare} peak={chart.peak} dark={pal.dark} height={720} /> : <Missing pal={pal} />}
+          <div style={{ flex: "1 1 0", minHeight: 0 }}>
+            {chart && !chart.failed ? <SlideChart points={chart.points} split={chart.split} type={p.type} compare={p.compare} peak={chart.peak} dark={pal.dark} height="100%" /> : <Missing pal={pal} />}
+          </div>
         </Glass>
       ) : (
         highlightPanel
@@ -196,41 +199,36 @@ const Missing = ({ pal, text = "โหลดข้อมูลส่วนนี
 /** กราฟรายวัน on its own page (PDF). */
 export function ChartSlide({ p, chart, pal }) {
   return (
-    <Glass pal={pal} style={{ height: "100%", display: "flex", flexDirection: "column", gap: 16 }}>
+    <Glass pal={pal} style={{ height: "100%", minHeight: 0, overflow: "hidden", display: "flex", flexDirection: "column", gap: 16 }}>
       <ChartHeader p={p} pal={pal} split={chart?.split} />
-      {chart && !chart.failed ? <SlideChart points={chart.points} split={chart.split} type={p.type} compare={p.compare} peak={chart.peak} dark={pal.dark} height={760} /> : <Missing pal={pal} />}
+      <div style={{ flex: "1 1 0", minHeight: 0 }}>
+        {chart && !chart.failed ? <SlideChart points={chart.points} split={chart.split} type={p.type} compare={p.compare} peak={chart.peak} dark={pal.dark} height="100%" /> : <Missing pal={pal} />}
+      </div>
     </Glass>
   );
 }
 
-/** Slide 2 — Top 10. `modeHref(mode)`: present mode switches the mode (null on paper). */
-export function Top10Slide({ p, top, pal, modeHref = null }) {
+/**
+ * Slide 2 — Top 10 for `mode`. `modePills`: present mode passes the client pills
+ * (switch without a navigation); on paper the current mode is shown as a label.
+ */
+export function Top10Slide({ p, top, pal, mode = p.top, modePills = null }) {
   const rows = top?.rows ?? [];
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 28, height: "100%" }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 24, height: "100%", minHeight: 0, overflow: "hidden" }}>
       <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 20 }}>
         <div>
           <p style={{ fontSize: 40, fontWeight: 800, color: pal.fg }}>Top 10 คลิปของช่วงนี้</p>
           <p style={{ fontSize: 20, color: pal.muted, marginTop: 4 }}>
-            {p.top === "gained" ? "คลิปที่ได้ยอดวิวมากที่สุดในช่วงนี้ (รวมคลิปเก่า)" : "คลิปที่เผยแพร่ในช่วงนี้ เรียงตามยอดวิวในช่วง"}
+            {mode === "gained" ? "คลิปที่ได้ยอดวิวมากที่สุดในช่วงนี้ (รวมคลิปเก่า)" : "คลิปที่เผยแพร่ในช่วงนี้ เรียงตามยอดวิวในช่วง"}
             {p.type !== "all" && ` · ${TYPE_LABEL[p.type]}`}
           </p>
         </div>
-        <div style={{ display: "flex", gap: 8, background: pal.glass, border: `1px solid ${pal.glassBorder}`, borderRadius: 999, padding: 6 }}>
-          {TOP_MODES.map((m) => {
-            const on = p.top === m.key;
-            const style = { fontSize: 18, fontWeight: 700, padding: "8px 20px", borderRadius: 999, background: on ? "#ff5100" : "transparent", color: on ? "#fff" : pal.muted };
-            return modeHref ? (
-              <Link key={m.key} href={modeHref(m.key)} replace scroll={false} style={style}>
-                {m.label}
-              </Link>
-            ) : (
-              <span key={m.key} style={style}>
-                {m.label}
-              </span>
-            );
-          })}
-        </div>
+        {modePills ?? (
+          <span style={{ fontSize: 18, fontWeight: 700, padding: "8px 20px", borderRadius: 999, background: "#ff5100", color: "#fff" }}>
+            {TOP_MODES.find((m) => m.key === mode)?.label}
+          </span>
+        )}
       </div>
       {top?.error || top?.failed ? (
         <Missing pal={pal} text={top.error ?? "โหลด Top 10 ไม่สำเร็จ"} />
@@ -301,7 +299,7 @@ export function CategoriesSlide({ p, cats, pal }) {
   const max = Math.max(rows[0]?.views ?? 0, cats.unassigned.views);
   const all = [...rows, { playlistId: "_none", title: "ไม่อยู่ใน playlist ใด", views: cats.unassigned.views, pct: cats.unassigned.pct, deltaPct: cats.unassigned.deltaPct, color: "#a3acc2", muted: true }];
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 24, height: "100%" }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 24, height: "100%", minHeight: 0, overflow: "hidden" }}>
       <div>
         <p style={{ fontSize: 40, fontWeight: 800, color: pal.fg }}>ยอดวิวตามหมวดหมู่</p>
         <p style={{ fontSize: 20, color: pal.muted, marginTop: 4 }}>ตาม Playlist ของช่อง · 1 คลิปนับใน 1 playlist หลัก{p.type !== "all" ? ` · ${TYPE_LABEL[p.type]}` : ""}</p>

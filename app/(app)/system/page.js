@@ -9,7 +9,7 @@ import { requireSuperadmin } from "@/lib/system/access";
 import { loadSystemPage, MONTH_RE } from "@/lib/system/usage";
 
 export const metadata = {
-  title: "ระบบ & API · 9Expert Studio",
+  title: "System & API · 9Expert Studio",
 };
 
 // ระบบ & API (round 71, Figma 496:195) — SUPERADMIN ONLY (Manager gets 404): the
@@ -54,7 +54,7 @@ async function System({ searchParams }) {
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-[27px] leading-tight font-bold text-fg sm:text-[28px]">ระบบ & API</h1>
+            <h1 className="text-[27px] leading-tight font-bold text-fg sm:text-[28px]">System & API</h1>
             <span className="rounded-full bg-[#071d2b] px-2.5 py-1 text-xs font-semibold text-white dark:bg-white dark:text-[#071d2b]">Super admin เท่านั้น</span>
           </div>
           <p className="mt-1.5 text-sm text-fg-muted">การใช้โควตา YouTube API ของการ Sync และตั้งเวลา Sync อัตโนมัติ · {d.monthName}</p>
@@ -180,11 +180,12 @@ async function System({ searchParams }) {
 
       {d.audits.length > 0 && (
         <section className="flex flex-col gap-3 rounded-[20px] border border-line bg-card p-5">
-          <h2 className="text-base font-semibold text-fg">บันทึกการลบโปรเจกต์</h2>
+          <h2 className="text-base font-semibold text-fg">บันทึกการลบ</h2>
           <ul className="divide-y divide-line-subtle">
             {d.audits.map((a) => (
               <li key={a.id} className="flex flex-wrap items-baseline justify-between gap-2 py-2 text-sm">
                 <span className="text-fg">
+                  <span className="mr-1.5 rounded-full bg-track px-2 py-0.5 text-[11px] font-semibold text-fg-muted">{a.kind}</span>
                   <span className="font-semibold">“{a.name}”</span> <span className="text-fg-muted">ลบโดย {a.by}</span>
                 </span>
                 <span className="text-xs text-fg-muted">

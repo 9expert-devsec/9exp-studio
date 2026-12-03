@@ -21,7 +21,8 @@ import {
   CalendarClock,
 } from "lucide-react";
 import { deleteContentAction, duplicateContentAction } from "@/app/(app)/projects/content-actions";
-import { deleteTaskAction, duplicateTaskAction } from "@/app/(app)/projects/task-actions";
+import { deleteTaskAction, duplicateTaskAction, taskDeleteSummaryAction } from "@/app/(app)/projects/task-actions";
+import { taskSummaryLine } from "@/lib/tasks/deleteRules";
 import { toast } from "@/components/ui/Toast";
 import { invalidateTaskPanel } from "@/components/tasks/panelCache";
 import StatusMoveForm from "@/components/tasks/StatusMoveForm";
@@ -686,14 +687,8 @@ export function TaskMenu({ task, onDeleted, onReschedule }) {
             </Modal>
           )}
           {task.canDelete && (
-            <Modal
-              open={dialog === "delete"}
-              onClose={close}
-              closeOnBackdrop
-              title="Delete task?"
-              description={`“${task.title}” will be permanently deleted. This can't be undone.`}
-            >
-              <DeleteTaskConfirm task={task} onDone={close} onDeleted={onDeleted} />
+            <Modal open={dialog === "delete"} onClose={close} closeOnBackdrop title={`ลบ Task “${task.title}”?`}>
+              {dialog === "delete" && <DeleteTaskConfirm task={task} onDone={close} onDeleted={onDeleted} />}
             </Modal>
           )}
         </>
@@ -746,7 +741,7 @@ export function TaskMenu({ task, onDeleted, onReschedule }) {
       )}
       {task.canDelete && (
         <>
-          {(canEdit || task.canChangeStatus || task.canDuplicate) && <div role="separator" className="my-1 h-px bg-line-subtle" />}
+          {(canEdit || task.canChangeStatus || task.canDuplicate || onReschedule) && <div role="separator" className="my-1 h-px bg-line-subtle" />}
           <button
             role="menuitem"
             type="button"
@@ -757,7 +752,7 @@ export function TaskMenu({ task, onDeleted, onReschedule }) {
             }}
           >
             <Trash2 className="size-4" aria-hidden="true" />
-            Delete task
+            ลบ Task
           </button>
         </>
       )}
@@ -765,36 +760,85 @@ export function TaskMenu({ task, onDeleted, onReschedule }) {
   );
 }
 
+/**
+ * Round 74 — "ลบ Task" confirm (danger): real counts of what goes with the task,
+ * and the tasks that will lose a reference to it. Project tasks AND standalone Post /
+ * Article tasks (an empty projectId = the standalone scope). The server action
+ * re-checks the permission and runs the shared cascade (lib/tasks/deleteStore.js).
+ */
 function DeleteTaskConfirm({ task, onDone, onDeleted }) {
+  const [summary, setSummary] = useState(null);
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
+  const form = () => {
+    const fd = new FormData();
+    fd.set("projectId", task.projectId ?? "");
+    fd.set("contentId", task.contentId ?? "");
+    fd.set("taskId", task.id);
+    return fd;
+  };
+
+  useEffect(() => {
+    let live = true;
+    taskDeleteSummaryAction(form()).then((res) => {
+      if (!live) return;
+      if (res?.ok) setSummary(res.summary);
+      else setError(res?.error ?? "โหลดข้อมูลไม่สำเร็จ");
+    });
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per opened dialog
+  }, [task.id]);
 
   const confirm = () => {
     setError("");
-    const fd = new FormData();
-    fd.set("projectId", task.projectId);
-    fd.set("contentId", task.contentId);
-    fd.set("taskId", task.id);
     startTransition(async () => {
-      const res = await deleteTaskAction(fd);
+      const res = await deleteTaskAction(form());
       if (res?.ok) {
         invalidateTaskPanel(); // Task Detail cache
         onDone();
         onDeleted?.(); // e.g. the Task Detail panel closes itself
-      } else setError(res?.error ?? "Something went wrong.");
+        toast(`ลบ Task “${res.title ?? task.title}” แล้ว`);
+      } else setError(res?.error ?? "ลบ Task ไม่สำเร็จ");
     });
   };
 
   return (
     <div className="flex flex-col gap-4">
+      <div className="rounded-xl bg-card-inset p-3 text-sm text-fg">
+        <p className="font-medium">สิ่งที่จะถูกลบไปด้วย</p>
+        <p className="mt-1 text-fg-muted">
+          {summary ? (
+            taskSummaryLine(summary)
+          ) : (
+            <span className="inline-flex items-center gap-2">
+              <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> กำลังนับข้อมูล…
+            </span>
+          )}
+        </p>
+        {summary?.refs?.length > 0 && (
+          <div className="mt-2 border-t border-line pt-2">
+            <p className="text-xs font-medium text-fg">งานเหล่านี้จะถูกเอาการอ้างอิงออก:</p>
+            <ul className="mt-1 flex max-h-32 flex-col gap-0.5 overflow-y-auto text-xs text-fg-muted">
+              {summary.refs.map((r) => (
+                <li key={r.id} className="truncate">
+                  • {r.title} <span className="opacity-75">({r.where})</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+      <p className="text-sm font-medium text-danger">ลบแล้วกู้คืนไม่ได้</p>
       <p role="alert" className="min-h-5 text-sm text-danger">{error}</p>
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <button type="button" onClick={onDone} className={buttonClass("secondary")} data-autofocus>
-          Cancel
+          ยกเลิก
         </button>
-        <button type="button" onClick={confirm} disabled={pending} className={buttonClass("danger")}>
-          {pending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
-          Delete
+        <button type="button" onClick={confirm} disabled={pending || !summary} className={buttonClass("danger")}>
+          {pending ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Trash2 className="size-4" aria-hidden="true" />}
+          ลบ Task
         </button>
       </div>
     </div>

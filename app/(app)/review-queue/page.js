@@ -10,7 +10,7 @@ import { getProjectViewer } from "@/lib/projects/access";
 import { QUEUE_SORTS, REVIEW_TYPES, SENT_STATUSES, STATUS_TEXT, TABS, parseQueueParams, queueQuery } from "@/lib/tasks/reviewQueue";
 import { loadReviewQueue } from "@/lib/tasks/reviewQueueStore";
 import { withSearchParams } from "@/lib/tasks/panelUrl";
-import { getTaskType } from "@/lib/tasks/types";
+import TypeCapsule from "@/components/tasks/TypeCapsule";
 
 export const metadata = {
   title: "Review Queue · 9Expert Studio",
@@ -44,10 +44,8 @@ const taskHref = (p, taskId) => `/review-queue${withSearchParams(queueQuery(p, {
 const DOT = { pending: "bg-fg-muted", pass: "bg-emerald-500", fail: "bg-rose-500" };
 const TEXT = { pending: "text-fg-muted", pass: "text-emerald-700 dark:text-emerald-300", fail: "text-rose-600 dark:text-rose-300" };
 
-function TypeChip({ type }) {
-  const t = getTaskType(type);
-  return <span className={`rounded-[6px] px-1.5 py-0.5 text-[11px] font-semibold ${t?.tone ?? "bg-track text-fg"}`}>{t?.label ?? type}</span>;
-}
+/** Round 74: the task-type capsule. */
+const TypeChip = ({ type }) => <TypeCapsule type={type} size="xs" />;
 const KindChip = ({ label }) => <span className="rounded-[6px] border border-line bg-card-inset px-1.5 py-0.5 text-[11px] font-semibold text-fg">{label}</span>;
 function Status({ verdict }) {
   return (

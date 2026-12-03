@@ -30,7 +30,8 @@ import {
   weekday,
   weekdayShort,
 } from "@/lib/timeline/layout";
-import { getTaskType, taskTypeTone } from "@/lib/tasks/types";
+import { getTaskType } from "@/lib/tasks/types";
+import { typeBar } from "@/lib/tasks/typeStyles";
 
 export const LEFT_VARS = "[--tl-left:176px] sm:[--tl-left:380px]";
 const GROUP_H = 52;
@@ -200,7 +201,7 @@ function TaskBar({ task, span, win, dayWidth, nowMs }) {
         title={full}
         aria-label={full}
         className={`absolute top-1/2 z-10 flex h-6 -translate-y-1/2 items-center gap-1 overflow-hidden whitespace-nowrap rounded-md px-2 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500 ${
-          cancelled ? "border border-line bg-card text-fg-muted line-through" : taskTypeTone(task.type)
+          cancelled ? "border border-line bg-card text-fg-muted line-through" : typeBar(task.type)
         } ${overdue ? "ring-2 ring-danger ring-inset" : ""} ${startOnly ? "border-r-2 border-dashed border-r-fg-muted" : ""}`}
         style={{
           left,

@@ -72,6 +72,7 @@ import { AUTO_DUE_TIME, autoDueDay, autoStatusForSessions, isHexId, parseShootSe
 import { syncShootPlans } from "@/lib/tasks/shootPlanStore";
 import { moveSessionLocations } from "@/lib/tasks/production";
 import { recheckAssetDependents, recheckAssetTask, readinessOf } from "@/lib/tasks/assetFlowStore";
+import { deleteTaskCascade, taskDeleteSummary } from "@/lib/tasks/deleteStore";
 import { draftExitTarget } from "@/lib/tasks/assets";
 import { folderSuffixForType, parseFolderId } from "@/lib/tasks/folderId";
 import TaskFolder from "@/models/TaskFolder";
@@ -775,20 +776,29 @@ export async function deleteTaskAction(formData) {
     );
   }
 
-  // Record the counter first so this task's number can never be handed out again.
-  await ensureSeq(...taskSeqFor(content._id));
-  await Task.deleteOne({ _id: task._id, content: content._id, project: project._id });
-  await deletePhotos(removedPhotoIds(task.details, {}));
-  await deleteActivity([task._id]);
-  await deleteReviews([task._id]);
-  await deleteComments([task._id]);
-  await deleteWorkEntries([task._id]);
-  await deleteBriefData([task._id]); // round 61: Brief & Reference files / notes
-  await recheckAssetDependents([task._id]); // round 49: a deleted asset no longer counts
-
-  await recomputeRollups({ projectId: project._id, contentId: content._id });
+  // Round 74: the ONE task cascade (lib/tasks/deleteStore.js, shared with the project
+  // delete): children, outside references cleaned + their รอชิ้นงาน re-check, an
+  // unused folder, Cloudinary photos, the AuditLog record, the parent's progress.
+  // Works for standalone Post / Article tasks too (empty projectId → standalone scope).
+  try {
+    await deleteTaskCascade({ viewer, task, project, content });
+  } catch (err) {
+    console.error(`[tasks] delete ${String(task._id)} failed: ${err?.name ?? "Error"} ${String(err?.message ?? "").slice(0, 200)}`);
+    return fail("ลบ Task ไม่สำเร็จ ลองใหม่อีกครั้ง (ข้อมูลยังไม่ถูกลบ)");
+  }
   refresh();
-  return { ok: true };
+  return { ok: true, title: task.title };
+}
+
+/** Round 74: counts + the tasks that will lose a reference, for the delete dialog (same permission). */
+export async function taskDeleteSummaryAction(formData) {
+  const scope = await loadScope(formData);
+  if (scope.error) return fail(scope.error);
+  const { viewer, project, content } = scope;
+  const task = await findContentTask(project, content, str(formData.get("taskId")));
+  if (!task) return fail(TASK_NOT_FOUND);
+  if (!canDeleteTask(viewer, project, task)) return fail("Only the task's creator, the project owner or an admin can delete it.");
+  return { ok: true, title: task.title, summary: await taskDeleteSummary(task) };
 }
 
 /**

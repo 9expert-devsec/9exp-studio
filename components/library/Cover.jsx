@@ -7,13 +7,13 @@
 //                   type colour with the type glyph
 // Plain <img> with a Cloudinary fill transform (same as the Graphic form's thumbs).
 
-import { coverUrl, TYPE_COLOR } from "@/lib/library/rules";
+import { coverUrl } from "@/lib/library/rules";
+import { typeCapsule, typeVar } from "@/lib/tasks/typeStyles";
 import { getTaskType } from "@/lib/tasks/types";
 
 const SIZES = { thumb: [128, 80], card: [640, 360], preview: [680, 383] };
 
 export default function Cover({ item, variant = "card", className = "" }) {
-  const color = TYPE_COLOR[item.type] ?? "#64748b";
   const Icon = getTaskType(item.type)?.icon;
   const [w, h] = SIZES[variant] ?? SIZES.card;
   const small = variant === "thumb";
@@ -34,7 +34,7 @@ export default function Cover({ item, variant = "card", className = "" }) {
 
   if (item.type === "clip") {
     return (
-      <div className={`relative flex overflow-hidden ${small ? "items-center justify-center" : "flex-col justify-end gap-1 p-3"} ${className}`} style={{ background: color }}>
+      <div className={`relative flex overflow-hidden ${small ? "items-center justify-center" : "flex-col justify-end gap-1 p-3"} ${className}`} style={{ background: typeVar(item.type, "solid") }}>
         {small ? (
           Icon && <Icon className="size-4 text-white/90" aria-hidden="true" />
         ) : (
@@ -48,8 +48,8 @@ export default function Cover({ item, variant = "card", className = "" }) {
   }
 
   return (
-    <div className={`flex items-center justify-center ${className}`} style={{ background: `${color}1f` }}>
-      {Icon && <Icon className={small ? "size-4" : "size-9"} style={{ color }} aria-hidden="true" />}
+    <div className={`flex items-center justify-center ${typeCapsule(item.type)} ${className}`}>
+      {Icon && <Icon className={small ? "size-4" : "size-9"} aria-hidden="true" />}
     </div>
   );
 }

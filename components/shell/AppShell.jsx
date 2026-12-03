@@ -101,7 +101,7 @@ export default function AppShell({ children, teamSlot, userMenuSlot }) {
         </div>
 
         <nav className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
-          <ul className="flex flex-col gap-1">
+          <ul className="flex flex-col gap-1 [@media(max-height:860px)]:gap-0.5">
             <Suspense fallback={<NavItems items={NAV_ITEMS} onNavigate={close} />}>
               <ActiveNavItems items={NAV_ITEMS} onNavigate={close} />
             </Suspense>

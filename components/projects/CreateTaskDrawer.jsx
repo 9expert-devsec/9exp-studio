@@ -23,6 +23,7 @@
 // project resets Content and clears an assignee / Writer who isn't eligible there
 // (drawer.scope.byScope); the person list follows the chosen scope.
 
+import { typeCapsule } from "@/lib/tasks/typeStyles";
 import { useState, useTransition } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, Check, FileText, Info, Loader2, Lock, Pencil, Plus, X } from "lucide-react";
@@ -547,7 +548,7 @@ function TypeCard({ type, checked, onSelect, disabled, locked }) {
       <span className="flex items-center gap-2.5">
         <span
           aria-hidden="true"
-          className="flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-card-inset text-fg-muted group-has-[:checked]:bg-card group-has-[:checked]:text-brand-500"
+          className={`flex size-8 shrink-0 items-center justify-center rounded-[10px] ${typeCapsule(type.key)}`}
         >
           <Icon className="size-4" />
         </span>

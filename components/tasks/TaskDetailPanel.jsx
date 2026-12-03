@@ -90,6 +90,7 @@ import TaskOpenLink, { closeTaskPanel } from "@/components/tasks/TaskOpenLink";
 import { createLatestGuard, taskPanelUrl, validTaskId, withSearchParams } from "@/lib/tasks/panelUrl";
 import { MANAGEMENT_PAGES } from "@/lib/tasks/standalone";
 import { TaskMenu } from "@/components/projects/ProjectMenu";
+import TypeCapsule from "@/components/tasks/TypeCapsule";
 import { StatusChip } from "@/components/projects/ProjectBits";
 import AssetStatusChip from "@/components/tasks/AssetStatusChip";
 import MsdbIcon from "@/components/tasks/MsdbIcon";
@@ -453,14 +454,11 @@ function Description({ text }) {
 
 /** Type + ID chips, title, description (shared by every left column). */
 function InfoHead({ panel }) {
-  const TypeIcon = getTaskType(panel.type)?.icon ?? ListChecks;
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-3 py-1 text-xs font-semibold text-accent-fg">
-          <TypeIcon className="size-3.5" aria-hidden="true" />
-          {panel.typeLabel}
-        </span>
+        {/* Round 74: the task-type capsule (lib/tasks/typeStyles.js). */}
+        <TypeCapsule type={panel.type} label={panel.typeLabel} size="md" />
         <span className="inline-flex items-center rounded-full bg-track px-3 py-1 font-mono text-xs font-semibold text-fg-muted">
           {panel.idChip}
         </span>

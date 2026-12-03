@@ -4,8 +4,10 @@ import Link from "next/link";
 // Figma nav item: 44px tall, radius 12, padding 8/12, gap 12, 20px icon,
 // 14px/20px medium label in nav-fg, truncating with an ellipsis.
 
+// Round 74: 40px on short screens (≤ 860px tall) so the whole nav fits a 768px
+// laptop without scrolling; it scrolls (thin app scrollbar) only below that.
 const base =
-  "flex h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium leading-5 transition-colors";
+  "flex h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium leading-5 transition-colors [@media(max-height:860px)]:h-10";
 
 export default function NavItem({ item, active = false, onNavigate }) {
   const Icon = item.icon;

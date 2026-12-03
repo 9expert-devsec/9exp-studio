@@ -45,7 +45,7 @@ export const TEAM_ITEM = {
 
 // Round 71: ระบบ & API — SUPERADMIN only (not Manager), after Team Management.
 export const SYSTEM_ITEM = {
-  label: "ระบบ & API",
+  label: "System & API", // round 74 (was "ระบบ & API")
   href: "/system",
   activePrefix: "/system",
   icon: Server,

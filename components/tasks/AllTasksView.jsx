@@ -11,6 +11,7 @@
 // Round 58: also the My Workspace body (f.scope "mine"): the chips come from
 // chipsFor(f); `header` (its main tabs + cards) sits at the top of the fixed part.
 
+import { typeBar } from "@/lib/tasks/typeStyles";
 import Link from "next/link";
 import { TAB_BASE, TAB_IDLE_COLOR, TAB_LIST, TAB_NAV } from "@/components/projects/projectTopStyles";
 import { cardClass } from "@/components/ui/Card";
@@ -89,7 +90,7 @@ function CalendarLegend() {
         const t = taskTypes().find((x) => x.key === key);
         return (
           <span key={key} className="inline-flex items-center gap-1.5">
-            <span aria-hidden="true" className={`${swatch} ${t.tone}`} />
+            <span aria-hidden="true" className={`${swatch} ${typeBar(key)}`} />
             {t.label}
           </span>
         );

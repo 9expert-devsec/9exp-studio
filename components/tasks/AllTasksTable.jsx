@@ -29,7 +29,8 @@ import { buttonClass } from "@/components/ui/Button";
 import { cardClass } from "@/components/ui/Card";
 import Pagination from "@/components/ui/Pagination";
 import { allTasksQuery, clearedFilters, hasNarrowing, tasksHref } from "@/lib/tasks/allTasksFilters";
-import { STOPPED_STAGE, TASK_STAGES, taskTypeTone } from "@/lib/tasks/types";
+import { STOPPED_STAGE, TASK_STAGES } from "@/lib/tasks/types";
+import TypeCapsule from "@/components/tasks/TypeCapsule";
 import { CARD_FILL, COL, ROW_SKELETON_H, SCROLLER, STICKY_HEAD, TABLE_HEAD } from "./allTasksStyles";
 
 const th = `${STICKY_HEAD} px-4 text-left text-xs font-semibold text-fg-muted`;
@@ -37,8 +38,9 @@ const td = "px-4 py-3 align-middle";
 const stageOf = (key) => TASK_STAGES.find((s) => s.key === key) ?? STOPPED_STAGE;
 
 /** The type badge: the catalog's real name in the type's tint. */
+/** Round 74: the task-type capsule (lib/tasks/typeStyles.js). */
 export function TypeBadge({ type, label }) {
-  return <span className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${taskTypeTone(type)}`}>{label}</span>;
+  return <TypeCapsule type={type} label={label} size="sm" />;
 }
 
 function SortHeader({ f, field, label }) {
