@@ -17,11 +17,19 @@
 // after 6px (mouse / pen) or a long press (touch), so a plain click still opens.
 //
 // Table (ตาราง): the shared grouped table (components/tasks/ManagementTable.jsx).
+//
+// Round 64.1 — fit to the screen: ONE control row (nav left; Platform ▾ ·
+// โปรเจกต์ ▾ · สถานะ ▾ · เฉพาะของฉัน · the view toggle right; wraps, never
+// overflows). The calendar card fills the rest down to the legend: month rows
+// split its height equally (min MONTH_ROW_MIN each, then the grid scrolls inside
+// under a sticky weekday header); week columns fill it. Items per month cell
+// follow the measured row height (lib/tasks/postFilters.js itemsPerCell, min 2;
+// a ResizeObserver, delivered before paint, so no jump).
 
-import { useRef, useState, useTransition } from "react";
+import { useLayoutEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { DndContext, DragOverlay, PointerSensor, TouchSensor, useDraggable, useDroppable, useSensor, useSensors } from "@dnd-kit/core";
-import { ChevronDown, ChevronLeft, ChevronRight, TriangleAlert } from "lucide-react";
+import { Check, ChevronDown, ChevronLeft, ChevronRight, TriangleAlert } from "lucide-react";
 import { reschedulePostAction } from "@/app/(app)/projects/post-actions";
 import TaskOpenLink from "@/components/tasks/TaskOpenLink";
 import { invalidateTaskPanel } from "@/components/tasks/panelCache";
@@ -32,11 +40,13 @@ import { withSearchParams } from "@/lib/tasks/panelUrl";
 import { THAI_DAY_ABBR, shiftAnchor } from "@/lib/tasks/calendar";
 import {
   MONTH_CELL_ITEMS,
+  MONTH_ROW_MIN,
   POST_STATUSES,
   POST_STATUS_LOOK,
   clearedPostFilters,
   hasPostFilters,
   itemsByDay,
+  itemsPerCell,
   monthTitleTh,
   parsePostFilters,
   periodLabel,
@@ -120,11 +130,12 @@ function StatCards({ view, anchor, stats }) {
   );
 }
 
-function CalendarNav({ f, hrefWith, todayKey }) {
+/** ONE row: ‹ title › วันนี้ (left) · Platform · โปรเจกต์ · สถานะ · เฉพาะของฉัน · view toggle (right). */
+function CalendarControls({ f, go, hrefWith, options, todayKey }) {
   const month = f.view !== "week";
   const unit = month ? "month" : "week";
   return (
-    <div className="flex shrink-0 flex-wrap items-center gap-2">
+    <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-x-2 gap-y-2">
       <Link href={hrefWith({ date: shiftAnchor(f.anchor, unit, -1) })} scroll={false} aria-label={month ? "เดือนก่อน" : "สัปดาห์ก่อน"} className={CAL_NAV_BTN}>
         <ChevronLeft className="size-4" aria-hidden="true" />
       </Link>
@@ -137,9 +148,58 @@ function CalendarNav({ f, hrefWith, todayKey }) {
       <Link href={hrefWith({ date: "" })} scroll={false} className={`${CAL_NAV_BTN} w-auto px-3 text-sm font-medium`}>
         วันนี้
       </Link>
-      <div className="ml-auto">
+      <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
+        <PlatformFilter value={f.platform} options={options.platforms} onChange={(platform) => go({ platform })} />
+        <FilterPill label="โปรเจกต์" value={f.project} options={options.projects} onChange={(project) => go({ project })} />
+        <StatusFilter value={f.statuses} onChange={(status) => go({ status })} />
+        <MineToggle on={f.mine} onToggle={() => go({ mine: !f.mine })} />
         <PostViewToggle todayKey={todayKey} />
       </div>
+    </div>
+  );
+}
+
+/**
+ * Platform ▾ (round 64.1; calendar AND table): single select — "ทั้งหมด" + each
+ * platform with its brand dot; the button shows the choice with its dot.
+ */
+function PlatformFilter({ value, options, onChange }) {
+  const [open, setOpen] = useState(false);
+  const current = options.find((p) => p.id === value) ?? null;
+  const pick = (id) => {
+    setOpen(false);
+    if (id !== value) onChange(id);
+  };
+  const row = "flex w-full items-center gap-2 rounded-[10px] px-2 py-1.5 text-left text-sm text-fg hover:bg-card-inset focus-visible:outline-2 focus-visible:outline-brand-500";
+  return (
+    <div className="relative">
+      <button type="button" aria-expanded={open} aria-haspopup="true" onClick={() => setOpen((o) => !o)} className={`${pill} ${current ? pillOn : pillIdle} focus-visible:outline-2 focus-visible:outline-brand-500`}>
+        Platform:
+        {current ? (
+          <span className="inline-flex items-center gap-1.5 font-semibold">
+            <PlatformDot icon={current.icon} />
+            {current.label}
+          </span>
+        ) : (
+          <span>ทั้งหมด</span>
+        )}
+        <ChevronDown className="size-4 shrink-0 opacity-70" aria-hidden="true" />
+      </button>
+      {open && (
+        <CalendarPopover label="เลือก Platform" onClose={() => setOpen(false)} className="left-0 top-full mt-1 w-56">
+          <ul className="flex max-h-72 flex-col gap-0.5 overflow-y-auto p-1 app-scrollbar">
+            {[{ id: "", label: "ทั้งหมด", icon: null }, ...options].map((p) => (
+              <li key={p.id || "all"}>
+                <button type="button" aria-pressed={value === p.id} onClick={() => pick(p.id)} className={row}>
+                  {p.id ? <PlatformDot icon={p.icon} /> : <span aria-hidden="true" className="size-2 shrink-0" />}
+                  <span className="min-w-0 flex-1 truncate">{p.label}</span>
+                  {value === p.id && <Check className="size-4 shrink-0 text-accent-fg" aria-hidden="true" />}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </CalendarPopover>
+      )}
     </div>
   );
 }
@@ -172,30 +232,6 @@ function StatusFilter({ value, onChange }) {
           </fieldset>
         </CalendarPopover>
       )}
-    </div>
-  );
-}
-
-function CalendarFilters({ f, go, options }) {
-  const chip = "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-brand-500";
-  return (
-    <div className="flex shrink-0 flex-wrap items-center gap-2">
-      <div role="group" aria-label="Platform" className="flex flex-wrap items-center gap-1.5">
-        <button type="button" aria-pressed={!f.platform} onClick={() => go({ platform: "" })} className={`${chip} ${!f.platform ? pillOn : pillIdle}`}>
-          ทุก Platform
-        </button>
-        {options.platforms.map((p) => (
-          <button key={p.id} type="button" aria-pressed={f.platform === p.id} onClick={() => go({ platform: p.id })} className={`${chip} ${f.platform === p.id ? pillOn : pillIdle}`}>
-            <PlatformDot icon={p.icon} />
-            {p.label}
-          </button>
-        ))}
-      </div>
-      <div className="ml-auto flex flex-wrap items-center gap-2">
-        <FilterPill label="โปรเจกต์" value={f.project} options={options.projects} onChange={(project) => go({ project })} />
-        <StatusFilter value={f.statuses} onChange={(status) => go({ status })} />
-        <MineToggle on={f.mine} onToggle={() => go({ mine: !f.mine })} />
-      </div>
     </div>
   );
 }
@@ -265,12 +301,12 @@ function DayNumber({ day, todayKey, outside }) {
   );
 }
 
-function MonthCell({ day, list, todayKey, outside, rowHref, justDragged }) {
+function MonthCell({ day, list, fit, todayKey, outside, rowHref, justDragged }) {
   const [open, setOpen] = useState(false);
-  const shown = list.slice(0, MONTH_CELL_ITEMS);
+  const shown = list.slice(0, fit);
   const more = list.length - shown.length;
   return (
-    <DayDrop day={day} className={`relative flex min-h-[104px] min-w-0 flex-col gap-1 border-l border-line-subtle p-1.5 first:border-l-0 ${outside ? "bg-card-inset/50" : ""}`}>
+    <DayDrop day={day} className={`relative flex min-w-0 flex-col gap-1 border-l border-line-subtle p-1.5 first:border-l-0 ${outside ? "bg-card-inset/50" : ""}`}>
       <DayNumber day={day} todayKey={todayKey} outside={outside} />
       {shown.map((item) => (
         <PostItem key={item.id} item={item} href={rowHref(item.id)} justDragged={justDragged} />
@@ -365,7 +401,9 @@ function CalendarGrid({ f, data, rowHref }) {
     >
       <div className={`${cardClass({ size: "sm", padded: false })} ${CARD_FILL}`}>
         <div className={SCROLLER}>
-          <div className={`${STICKY_HEAD} grid min-w-[760px] grid-cols-7`}>
+          {/* Round 64.1: a column at least as tall as the scroller, so the body fills the card. */}
+          <div className="flex min-h-full min-w-[760px] flex-col">
+          <div className={`${STICKY_HEAD} grid shrink-0 grid-cols-7`}>
             {THAI_DAY_ABBR.map((d, i) =>
               week ? (
                 <div key={d} className={`flex items-center gap-2 px-3 py-2 ${i ? "border-l border-line-subtle" : ""}`}>
@@ -380,9 +418,10 @@ function CalendarGrid({ f, data, rowHref }) {
             )}
           </div>
           {week ? (
-            <div className="grid min-h-full min-w-[760px] grid-cols-7">
+            // Columns stretch to the card's full height; content scrolls inside it.
+            <div className="grid flex-1 grid-cols-7" style={{ minHeight: MONTH_ROW_MIN * 2 }}>
               {period.days.map((day) => (
-                <DayDrop key={day} day={day} className="flex min-h-[420px] min-w-0 flex-col gap-1 border-l border-line-subtle p-1.5 first:border-l-0">
+                <DayDrop key={day} day={day} className="flex min-w-0 flex-col gap-1 border-l border-line-subtle p-1.5 first:border-l-0">
                   {(byDay.get(day) ?? []).map((item) => (
                     <PostItem key={item.id} item={item} href={rowHref(item.id)} justDragged={justDragged} />
                   ))}
@@ -390,28 +429,51 @@ function CalendarGrid({ f, data, rowHref }) {
               ))}
             </div>
           ) : (
-            <div className="min-w-[760px]">
-              {period.weeks.map((days) => (
-                <div key={days[0]} className="grid grid-cols-7 border-b border-line-subtle last:border-0">
-                  {days.map((day) => (
-                    <MonthCell
-                      key={day}
-                      day={day}
-                      list={byDay.get(day) ?? []}
-                      todayKey={data.todayKey}
-                      outside={day.slice(0, 7) !== period.month}
-                      rowHref={rowHref}
-                      justDragged={justDragged}
-                    />
-                  ))}
-                </div>
-              ))}
-            </div>
+            <MonthBody weeks={period.weeks} month={period.month} byDay={byDay} todayKey={data.todayKey} rowHref={rowHref} justDragged={justDragged} />
           )}
+          </div>
         </div>
       </div>
       <DragOverlay dropAnimation={null}>{active ? <ItemFace item={active} dragging /> : null}</DragOverlay>
     </DndContext>
+  );
+}
+
+/**
+ * Month weeks: equal shares of the body's height (flex 1 1 0), each at least
+ * MONTH_ROW_MIN (+1 px border). The body is measured with a ResizeObserver; its
+ * first callback runs after layout and BEFORE paint, so the item count is right
+ * on the first frame. Rows never grow with their items (the count fits them).
+ */
+function MonthBody({ weeks, month, byDay, todayKey, rowHref, justDragged }) {
+  const bodyRef = useRef(null);
+  const [fit, setFit] = useState(MONTH_CELL_ITEMS);
+  useLayoutEffect(() => {
+    const el = bodyRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => setFit(itemsPerCell(el.clientHeight / weeks.length - 1)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [weeks.length]);
+  return (
+    <div ref={bodyRef} className="flex flex-1 flex-col">
+      {weeks.map((days) => (
+        <div key={days[0]} className="grid flex-1 basis-0 grid-cols-7 border-b border-line-subtle last:border-0" style={{ minHeight: MONTH_ROW_MIN + 1 }}>
+          {days.map((day) => (
+            <MonthCell
+              key={day}
+              day={day}
+              list={byDay.get(day) ?? []}
+              fit={fit}
+              todayKey={todayKey}
+              outside={day.slice(0, 7) !== month}
+              rowHref={rowHref}
+              justDragged={justDragged}
+            />
+          ))}
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -437,8 +499,7 @@ export function PostCalendar({ data }) {
   return (
     <>
       <StatCards view={f.view} anchor={f.anchor} stats={data.stats} />
-      <CalendarNav f={f} hrefWith={hrefWith} todayKey={data.todayKey} />
-      <CalendarFilters f={f} go={go} options={data.options} />
+      <CalendarControls f={f} go={go} hrefWith={hrefWith} options={data.options} todayKey={data.todayKey} />
       <div className={BODY}>
         {data.truncated && (
           <p className="flex shrink-0 items-center gap-2 text-xs text-warning">
@@ -497,7 +558,7 @@ function TableToolbar({ f, go, options, todayKey }) {
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-2">
       <SearchBox value={f.q} label="ค้นหาโพสต์" placeholder="ค้นหาชื่อโพสต์, ผู้รับผิดชอบ, หลักสูตร" onCommit={(q) => go({ q })} />
-      <FilterPill label="Platform" value={f.platform} options={options.platforms} onChange={(platform) => go({ platform })} />
+      <PlatformFilter value={f.platform} options={options.platforms} onChange={(platform) => go({ platform })} />
       <FilterPill label="Post Type" value={f.ptype} options={options.postTypes} onChange={(ptype) => go({ ptype })} />
       <FilterPill label="โปรเจกต์" value={f.project} options={options.projects} onChange={(project) => go({ project })} />
       <FilterPill label="เดือนที่โพสต์" value={f.month} options={options.months} onChange={(month) => go({ month })} />
@@ -555,17 +616,17 @@ export function PostCalendarSkeleton({ week = false }) {
           </div>
         ))}
       </div>
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 flex-wrap items-center gap-2">
         <span className="size-9 animate-pulse rounded-[10px] bg-card-inset" />
         <span className={`h-5 w-36 ${bar}`} />
         <span className="size-9 animate-pulse rounded-[10px] bg-card-inset" />
-        <span className="ml-auto h-9 w-52 animate-pulse rounded-[12px] bg-card-inset" />
-      </div>
-      <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-        {[96, 92, 86, 76, 92, 70].map((w, i) => (
-          <span key={i} className="h-8 animate-pulse rounded-full bg-card-inset" style={{ width: w }} />
-        ))}
-        <span className={`${TOOLBAR_H} ml-auto w-64 animate-pulse rounded-full bg-card-inset`} />
+        <span className="h-9 w-16 animate-pulse rounded-[10px] bg-card-inset" />
+        <span className="ml-auto flex flex-wrap items-center gap-2">
+          {[140, 150, 130, 120].map((w, i) => (
+            <span key={i} className={`${TOOLBAR_H} animate-pulse rounded-full bg-card-inset`} style={{ width: w }} />
+          ))}
+          <span className="h-9 w-52 animate-pulse rounded-[12px] bg-card-inset" />
+        </span>
       </div>
       <div className={BODY}>
         <div className={`${cardClass({ size: "sm", padded: false })} ${CARD_FILL}`}>
@@ -576,11 +637,11 @@ export function PostCalendarSkeleton({ week = false }) {
               </span>
             ))}
           </div>
-          <div className="min-h-0 flex-1 overflow-hidden">
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
             {(week ? [0] : [0, 1, 2, 3, 4]).map((r) => (
-              <div key={r} className="grid grid-cols-7 border-b border-line-subtle">
+              <div key={r} className="grid flex-1 basis-0 grid-cols-7 border-b border-line-subtle last:border-0" style={{ minHeight: MONTH_ROW_MIN + 1 }}>
                 {THAI_DAY_ABBR.map((d) => (
-                  <div key={d} className={`flex flex-col gap-1.5 border-l border-line-subtle p-1.5 first:border-l-0 ${week ? "min-h-[420px]" : "min-h-[104px]"}`}>
+                  <div key={d} className="flex flex-col gap-1.5 border-l border-line-subtle p-1.5 first:border-l-0">
                     <span className={`h-3 w-4 ${bar}`} />
                     <span className="h-6 animate-pulse rounded-[6px] bg-card-inset" />
                   </div>
