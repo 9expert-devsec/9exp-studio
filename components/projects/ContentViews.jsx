@@ -168,12 +168,15 @@ const WorkLevelPill = ({ label }) =>
  * Task card: the content card's "Tasks" (compact: due date in the body, no
  * menu) and, withFooter, the content detail Cards view, whose footer strip carries
  * the due date (left) and the task ⋯ menu (right). Shape: queries.js taskView().
+ * Round 82: the card fills its grid cell (h-full) and the people row + footer sit
+ * at the bottom (mt-auto), so every card in a row has the same height and the
+ * footers line up (a Post's extra "Asset" line no longer makes it taller).
  */
 export function TaskCard({ task, withFooter = false }) {
   return (
     <article
       aria-label={`TASK ${task.numberLabel}: ${task.title}`}
-      className={`relative flex min-w-0 flex-col overflow-hidden rounded-[14px] border border-line bg-card ${
+      className={`relative flex h-full min-w-0 flex-col overflow-hidden rounded-[14px] border border-line bg-card ${
         task.openHref ? "transition-colors hover:border-brand-500/60" : ""
       }`}
     >
@@ -227,7 +230,7 @@ function TaskCardBody({ task, showDue }) {
           <AssetStatusChip status={task.assetStatus} label={task.assetStatusLabel} />
         </p>
       )}
-      <div className="grid grid-cols-2 gap-3 border-t border-line-subtle pt-3">
+      <div className="mt-auto grid grid-cols-2 gap-3 border-t border-line-subtle pt-3">
         <TaskPerson label="Created by" person={task.createdBy} />
         <TaskPerson label="Assigned to" person={task.assignee} extra={task.extraPeople ?? 0} />
       </div>

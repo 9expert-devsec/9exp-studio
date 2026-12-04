@@ -97,7 +97,7 @@ function SortableItem({ id, Item, radius, children }) {
     >
       {isDragging ? (
         // Placeholder gap where the card will land (keeps the card's size).
-        <div className={`border-2 border-dashed border-brand-500/60 bg-accent-soft/40 ${radius}`}>
+        <div className={`h-full border-2 border-dashed border-brand-500/60 bg-accent-soft/40 ${radius}`}>
           <div className="invisible" aria-hidden="true">
             {children}
           </div>
