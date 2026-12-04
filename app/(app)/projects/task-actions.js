@@ -4,7 +4,8 @@
 // Export ONLY the task actions below; helpers stay module-private.
 //
 // Each write action re-reads the viewer from the DB, re-loads the project with
-// findViewableProject (missing / not viewable → "not found"), loads the content
+// findViewableProject (missing / not viewable → "not found"; round 76.2: projectForWrite
+// tells the two apart — WRITE_NOT_FOUND / WRITE_FORBIDDEN), loads the content
 // ONLY within that project (findProjectContent) and the task ONLY within that
 // content + project (findContentTask), then re-checks lib/projects/access.js.
 // Type and status keys are validated against the catalog (lib/tasks/types.js);
@@ -27,16 +28,18 @@ import {
   canDeleteTask,
   canEditTask,
   canReorderTasks,
-  canView,
   taskReadAccess,
   findContentTask,
   findPostedScope,
   findProjectContent,
   findTaskScope,
-  findViewableProject,
   getProjectViewer,
   STANDALONE_PROJECT,
   taskEligibility,
+  CONTENT_GONE,
+  WRITE_NOT_FOUND,
+  projectForWrite,
+  writeScopeMessage,
 } from "@/lib/projects/access";
 import { recomputeRollups } from "@/lib/projects/progress";
 import { loadTaskPanel } from "@/lib/projects/queries";
@@ -84,9 +87,10 @@ import Task from "@/models/Task";
 const fail = (error, fieldErrors) => ({ ok: false, error, ...(fieldErrors ? { fieldErrors } : {}) });
 const str = (v) => (typeof v === "string" ? v : "");
 const SIGNED_OUT = "Your session has expired. Please sign in again.";
-const PROJECT_NOT_FOUND = "That project no longer exists.";
-const CONTENT_NOT_FOUND = "That content item no longer exists.";
-const TASK_NOT_FOUND = "That task no longer exists.";
+// Round 76.2: Thai, and "missing" vs "not yours" told apart (access.js projectForWrite).
+const PROJECT_NOT_FOUND = WRITE_NOT_FOUND;
+const CONTENT_NOT_FOUND = CONTENT_GONE;
+const TASK_NOT_FOUND = WRITE_NOT_FOUND;
 const PROJECT_CANCELLED = "This project is cancelled. Reopen it to change its tasks.";
 const CHECK_FIELDS = "Please fix the highlighted fields.";
 
@@ -98,7 +102,7 @@ async function loadScope(formData) {
   const viewer = await getProjectViewer();
   if (!viewer) return { error: SIGNED_OUT };
   const scope = await findPostedScope(viewer, str(formData.get("projectId")), str(formData.get("contentId")));
-  if (scope.error) return { error: scope.error === "project" ? PROJECT_NOT_FOUND : CONTENT_NOT_FOUND };
+  if (scope.error) return { error: writeScopeMessage(scope.error) };
   return { viewer, ...scope };
 }
 
@@ -817,8 +821,9 @@ export async function taskDeleteSummaryAction(formData) {
 export async function reorderTasksAction(projectId, contentId, orderedIds) {
   const viewer = await getProjectViewer();
   if (!viewer) return fail(SIGNED_OUT);
-  const project = await findViewableProject(viewer, str(projectId));
-  if (!project) return fail(PROJECT_NOT_FOUND);
+  const found = await projectForWrite(viewer, str(projectId));
+  if (found.error) return fail(writeScopeMessage(found.error));
+  const { project } = found;
   const content = await findProjectContent(project, str(contentId));
   if (!content) return fail(CONTENT_NOT_FOUND);
   if (!canReorderTasks(viewer, project, content)) {
@@ -886,8 +891,9 @@ export async function duplicateTaskAction(formData) {
 export async function signTaskPhotoUploadAction(projectId) {
   const viewer = await getProjectViewer();
   if (!viewer) return fail(SIGNED_OUT);
-  const project = await findViewableProject(viewer, str(projectId));
-  if (!project || !canView(viewer, project)) return fail(PROJECT_NOT_FOUND);
+  const found = await projectForWrite(viewer, str(projectId));
+  if (found.error) return fail(writeScopeMessage(found.error));
+  const { project } = found;
   if (project.status === "cancelled") return fail(PROJECT_CANCELLED);
   try {
     return { ok: true, ...signTaskPhotoUpload(String(viewer.id)) };
@@ -903,8 +909,9 @@ export async function signTaskPhotoUploadAction(projectId) {
 export async function deleteUnsavedTaskPhotoAction(projectId, publicId) {
   const viewer = await getProjectViewer();
   if (!viewer) return fail(SIGNED_OUT);
-  const project = await findViewableProject(viewer, str(projectId));
-  if (!project || !canView(viewer, project)) return fail(PROJECT_NOT_FOUND);
+  const found = await projectForWrite(viewer, str(projectId));
+  if (found.error) return fail(writeScopeMessage(found.error));
+  const { project } = found;
   const id = str(publicId);
   if (!isOwnTaskPhotoId(id, String(viewer.id))) return fail("That photo can't be removed.");
   if (await Task.exists({ "details.photos.publicId": id })) return { ok: true }; // saved: the save handles it
@@ -980,8 +987,8 @@ export async function searchRelatedAction(projectId, type, q) {
   const viewer = await getProjectViewer();
   if (!viewer) return fail(SIGNED_OUT);
   // Round 63: no project = a standalone Post / Article form (any signed-in user).
-  const project = str(projectId) ? await findViewableProject(viewer, str(projectId)) : STANDALONE_PROJECT;
-  if (!project || !canView(viewer, project)) return fail(PROJECT_NOT_FOUND);
+  const found = str(projectId) ? await projectForWrite(viewer, str(projectId)) : { project: STANDALONE_PROJECT };
+  if (found.error) return fail(writeScopeMessage(found.error));
   try {
     const results = await searchRelated({ type: str(type), q: str(q) });
     return { ok: true, results };

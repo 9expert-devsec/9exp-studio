@@ -11,7 +11,7 @@
 // Activity only (no notifications). Saving a log never changes plans or status.
 
 import mongoose from "mongoose";
-import { findContentTask, findPostedScope, getProjectViewer } from "@/lib/projects/access";
+import { WRITE_NOT_FOUND, findContentTask, findPostedScope, getProjectViewer, writeScopeMessage } from "@/lib/projects/access";
 import { logActivity } from "@/lib/tasks/activity";
 import {
   MAX_CARDS,
@@ -52,12 +52,12 @@ async function loadScope(formData) {
   if (!viewer) return { error: SIGNED_OUT };
   // Round 63: an empty projectId = a standalone Post / Article (access.js findPostedScope).
   const scope = await findPostedScope(viewer, str(formData.get("projectId")), str(formData.get("contentId")));
-  if (scope.error === "project") return { error: "That project no longer exists." };
-  if (scope.error) return { error: "That content item no longer exists." };
+  // Round 76.2: "not found" vs "not yours" (access.js writeScopeMessage).
+  if (scope.error) return { error: writeScopeMessage(scope.error) };
   const { project, content } = scope;
   if (project.status === "cancelled") return { error: "This project is cancelled. Reopen it to change its tasks." };
   const task = await findContentTask(project, content, str(formData.get("taskId")));
-  if (!task) return { error: "That task no longer exists." };
+  if (!task) return { error: WRITE_NOT_FOUND };
   // Round 57.1: Photo has no Work Plan any more (its old entries stay, unread).
   if (task.type === "photo") return { error: "Task ประเภท Photo ไม่มี Work Plan" };
   const person = str(formData.get("person"));

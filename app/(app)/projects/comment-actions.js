@@ -4,7 +4,7 @@
 // export ONLY the actions below. Rules: lib/tasks/comments.js. No Activity entries.
 
 import mongoose from "mongoose";
-import { getProjectViewer, taskReadAccess } from "@/lib/projects/access";
+import { WRITE_FORBIDDEN, WRITE_NOT_FOUND, getProjectViewer, taskReadAccess } from "@/lib/projects/access";
 import { canDeleteComment, canEditComment } from "@/lib/tasks/comments";
 import Task from "@/models/Task";
 import TaskComment, { COMMENT_MAX } from "@/models/TaskComment";
@@ -12,7 +12,7 @@ import TaskComment, { COMMENT_MAX } from "@/models/TaskComment";
 const fail = (error) => ({ ok: false, error });
 const str = (v) => (typeof v === "string" ? v : "");
 const SIGNED_OUT = "Your session has expired. Please sign in again.";
-const NOT_FOUND = "That task no longer exists.";
+const NOT_FOUND = WRITE_NOT_FOUND; // round 76.2
 const GONE = "This comment no longer exists.";
 
 /** Clean comment text: line breaks kept, trimmed, 1..COMMENT_MAX chars; or { error }. */
@@ -33,7 +33,7 @@ async function writableTask(taskId) {
   if (!task) return { error: NOT_FOUND };
   const access = await taskReadAccess(viewer, task);
   if (access.mode === "none") return { error: NOT_FOUND };
-  if (access.mode !== "full") return { error: "You can view this task but not comment on it." };
+  if (access.mode !== "full") return { error: WRITE_FORBIDDEN };
   return { viewer, task };
 }
 

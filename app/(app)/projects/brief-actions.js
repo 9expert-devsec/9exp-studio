@@ -12,7 +12,7 @@
 // file added / deleted only (notes are not logged).
 
 import mongoose from "mongoose";
-import { getProjectViewer } from "@/lib/projects/access";
+import { WRITE_FORBIDDEN, WRITE_NOT_FOUND, getProjectViewer } from "@/lib/projects/access";
 import { logActivity } from "@/lib/tasks/activity";
 import {
   canModifyItem,
@@ -39,7 +39,7 @@ const fail = (error, fieldErrors) => ({ ok: false, error, ...(fieldErrors ? { fi
 const str = (v) => (typeof v === "string" ? v : "");
 const obj = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
 const SIGNED_OUT = "Your session has expired. Please sign in again.";
-const NOT_FOUND = "That task no longer exists.";
+const NOT_FOUND = WRITE_NOT_FOUND; // round 76.2
 const READ_ONLY = "ดูได้อย่างเดียว — แก้ไขได้ที่งาน Production";
 const GONE = "รายการนี้ถูกลบไปแล้ว";
 const NOT_YOURS = "แก้ไขหรือลบได้เฉพาะผู้เขียน หรือ Manager";
@@ -51,7 +51,7 @@ async function scopeFor(taskId, { write = true } = {}) {
   if (!viewer) return { error: SIGNED_OUT };
   const src = await briefSource(viewer, str(taskId));
   if (!src) return { error: NOT_FOUND };
-  if (write && !src.rights.canAdd) return { error: src.linked ? READ_ONLY : "You can view this task but not change it." };
+  if (write && !src.rights.canAdd) return { error: src.linked ? READ_ONLY : WRITE_FORBIDDEN };
   return { viewer, ...src };
 }
 

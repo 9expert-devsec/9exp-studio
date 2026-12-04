@@ -13,7 +13,7 @@
 
 import { refresh } from "next/cache";
 import mongoose from "mongoose";
-import { STANDALONE_PROJECT, canEditTask, findViewableProject, getProjectViewer } from "@/lib/projects/access";
+import { STANDALONE_PROJECT, WRITE_NOT_FOUND, canEditTask, getProjectViewer, projectForWrite, writeScopeMessage } from "@/lib/projects/access";
 import { logActivity } from "@/lib/tasks/activity";
 import { checkReschedule } from "@/lib/tasks/postFilters";
 import Task from "@/models/Task";
@@ -29,12 +29,14 @@ export async function reschedulePostAction(taskId, day) {
   const viewer = await getProjectViewer();
   if (!viewer) return fail("Your session has expired. Please sign in again.");
   const id = str(taskId);
-  if (!mongoose.isValidObjectId(id)) return fail("That task no longer exists.");
+  if (!mongoose.isValidObjectId(id)) return fail(WRITE_NOT_FOUND);
   const task = await Task.findOne({ _id: id, type: "post" }).lean();
-  if (!task) return fail("That task no longer exists.");
+  if (!task) return fail(WRITE_NOT_FOUND);
   // The task's scope: its (viewable) project, or the standalone one.
-  const project = task.project ? await findViewableProject(viewer, String(task.project)) : STANDALONE_PROJECT;
-  if (!project) return fail("That task no longer exists.");
+  // Round 76.2: "not found" vs "not yours" (access.js projectForWrite; same rule).
+  const found = task.project ? await projectForWrite(viewer, String(task.project)) : { project: STANDALONE_PROJECT };
+  if (found.error) return fail(writeScopeMessage(found.error));
+  const { project } = found;
 
   const checked = checkReschedule({ status: task.status, dueAt: task.dueAt, canEdit: canEditTask(viewer, project, task), day: str(day) });
   if (checked.error) return fail(checked.error);

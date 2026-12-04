@@ -8,7 +8,7 @@
 //
 // Resubmit vs full cycle: resubmitBase() (round 46.1), whatever the task's status.
 // Scope: like task-actions.js — viewer from the DB, project via
-// findViewableProject, content within it, task within both.
+// findViewableProject (round 76.2: projectForWrite — not found vs not yours), content within it, task within both.
 //   submit / resubmit  canChangeTaskStatus (the round-40/45 rule for the status button)
 //   verdict            the section's reviewer, or full access on their behalf
 // No notifications exist: Activity entries only.
@@ -19,9 +19,12 @@ import {
   canChangeTaskStatus,
   findContentTask,
   findProjectContent,
-  findViewableProject,
   getProjectViewer,
   taskEligibility,
+  CONTENT_GONE,
+  WRITE_NOT_FOUND,
+  projectForWrite,
+  writeScopeMessage,
 } from "@/lib/projects/access";
 import { recomputeRollups } from "@/lib/projects/progress";
 import { canOverrideTaskStatus } from "@/lib/permissions";
@@ -52,16 +55,18 @@ const str = (v) => (typeof v === "string" ? v : "");
 const idStr = (v) => (v ? String(v) : "");
 const oid = (id) => new mongoose.Types.ObjectId(id);
 const SIGNED_OUT = "Your session has expired. Please sign in again.";
-const NOT_FOUND = "That task no longer exists.";
+const NOT_FOUND = WRITE_NOT_FOUND; // round 76.2
 const PROJECT_CANCELLED = "This project is cancelled. Reopen it to change its tasks.";
 
 async function loadScope(formData) {
   const viewer = await getProjectViewer();
   if (!viewer) return { error: SIGNED_OUT };
-  const project = await findViewableProject(viewer, str(formData.get("projectId")));
-  if (!project) return { error: "That project no longer exists." };
+  // Round 76.2: "not found" vs "not yours" (access.js projectForWrite; same rule).
+  const found = await projectForWrite(viewer, str(formData.get("projectId")));
+  if (found.error) return { error: writeScopeMessage(found.error) };
+  const { project } = found;
   const content = await findProjectContent(project, str(formData.get("contentId")));
-  if (!content) return { error: "That content item no longer exists." };
+  if (!content) return { error: CONTENT_GONE };
   const task = await findContentTask(project, content, str(formData.get("taskId")));
   if (!task) return { error: NOT_FOUND };
   return { viewer, project, content, task };
