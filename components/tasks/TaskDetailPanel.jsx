@@ -5,9 +5,10 @@
 // URL; the host below reads it with useSearchParams and loads the data itself
 // (round 35: no page re-render per open/close — see the host's comment).
 //
-// Read-only mode (`panel.readOnly`, round 34): a Related Asset opened from another
-// project the viewer isn't a member of — no ⋯ menu / Edit / status dropdown,
-// Project + Content as plain text, a "View only" note. The server decides
+// Read-only mode (`panel.readOnly`, round 34; round 76.1: ANY task of a project
+// the viewer isn't a member of — e.g. opened from the Dashboard) — no ⋯ menu /
+// Edit / status dropdown / Work Plan or review writes, Project + Content as plain
+// text, a quiet "ดูอย่างเดียว" note; copy buttons still work. The server decides
 // (lib/projects/access.js taskReadAccess); the write actions re-check anyway.
 //
 // Left column: type + ID chips, title, description, the info rows that apply to
@@ -302,10 +303,10 @@ function PanelBody({ panel }) {
   return (
     <>
       {panel.readOnly && (
-        // Opened as a Related Asset from a project the viewer belongs to.
+        // Round 76.1: any task of a project the viewer isn't a member of.
         <p className="flex shrink-0 items-center gap-2 border-b border-line-subtle px-4 py-2 text-xs text-fg-muted sm:px-6">
           <Eye className="size-3.5 shrink-0" aria-hidden="true" />
-          View only — you&apos;re not a member of this project.
+          ดูอย่างเดียว · คุณไม่ได้อยู่ในโปรเจกต์นี้
         </p>
       )}
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-card-inset/40 p-3 sm:p-4 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-4 lg:overflow-hidden">
