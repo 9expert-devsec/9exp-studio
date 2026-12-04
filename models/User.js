@@ -24,6 +24,8 @@ const UserSchema = new mongoose.Schema(
     mustChangePassword: { type: Boolean, default: false },
     // Optional profile picture on Cloudinary (9exp-studio/avatars/). See lib/avatar.js.
     avatar: { url: String, publicId: String, updatedAt: Date },
+    // Round 80: ชั่วโมงทำงานต่อสัปดาห์ (integer 1–80). Missing = 40 (lib/weeklyHours.js).
+    weeklyHours: { type: Number, min: 1, max: 80 },
   },
   { timestamps: true, collection: "users" }
 );

@@ -31,6 +31,7 @@ import { readAvatarFile, removeAvatar, replaceAvatar } from "@/lib/avatar";
 import { BCRYPT_COST, generateTemporaryPassword, validateNewPassword } from "@/lib/password";
 import { MANAGE_ACCOUNT_DENIED, canAssignRole, canManageAccount } from "@/lib/permissionRules";
 import { SUPERADMIN, authorizeFullAccess } from "@/lib/team";
+import { parseWeeklyHours } from "@/lib/weeklyHours";
 import Role from "@/models/Role";
 import User from "@/models/User";
 
@@ -120,6 +121,9 @@ export async function createAccountAction(formData) {
   const role = await readRole(formData);
   if (role.error) return fail(role.error);
   if (!canAssignRole(caller.me, role.role)) return fail(MANAGE_ACCOUNT_DENIED);
+  // Round 80: ชั่วโมงทำงานต่อสัปดาห์ (blank = 40).
+  const hours = parseWeeklyHours(formData.get("weeklyHours"));
+  if (hours.error) return fail(hours.error);
 
   // Validate the photo up front, but upload it only after the account exists.
   let avatar = null;
@@ -143,6 +147,7 @@ export async function createAccountAction(formData) {
       email,
       name: name.name,
       role: role.role,
+      weeklyHours: hours.value,
       passwordHash: choice.passwordHash,
       mustChangePassword: true,
     });
@@ -181,6 +186,8 @@ export async function updateAccountAction(formData) {
 
   const isActive = str(formData.get("isActive")) === "true";
   const isSelf = target._id.equals(me._id);
+  const hours = parseWeeklyHours(formData.get("weeklyHours"));
+  if (hours.error) return fail(hours.error);
 
   if (isSelf && !isActive) return fail("You cannot deactivate your own account.");
   if (isSelf && role.role !== target.role) return fail("You cannot change your own role.");
@@ -190,7 +197,7 @@ export async function updateAccountAction(formData) {
 
   await User.updateOne(
     { _id: target._id },
-    { $set: { name: name.name, role: role.role, isActive } }
+    { $set: { name: name.name, role: role.role, isActive, weeklyHours: hours.value } }
   );
 
   refresh();

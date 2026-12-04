@@ -15,7 +15,7 @@ import { STOPPED_STAGE, TASK_STAGES } from "@/lib/tasks/types";
 import PeriodBar from "./PeriodBar";
 import ShellActions from "./ShellActions";
 
-export default function ReportShell({ name, question, period, filters, exportData, footerAt, source = "นับจาก Task ใน Studio (ไม่รวมงานที่ยกเลิก/หยุด)", children }) {
+export default function ReportShell({ name, question, period = null, statusLine = "", filters, exportData, footerAt, source = "นับจาก Task ใน Studio (ไม่รวมงานที่ยกเลิก/หยุด)", children }) {
   return (
     <div
       id="report-content"
@@ -45,7 +45,12 @@ export default function ReportShell({ name, question, period, filters, exportDat
       </header>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <PeriodBar key={`${period.period}|${period.start}|${period.end}`} period={period.period} start={period.start} end={period.end} label={`${period.label} · ${period.compareLabel}`} />
+        {period ? (
+          <PeriodBar key={`${period.period}|${period.start}|${period.end}`} period={period.period} start={period.start} end={period.end} label={`${period.label} · ${period.compareLabel}`} />
+        ) : (
+          // Round 80: "as of today" reports (Team Workload, Content Inventory) have no period.
+          <p className="text-sm text-fg">{statusLine}</p>
+        )}
         {filters && <div className="flex flex-wrap items-center gap-2">{filters}</div>}
       </div>
 

@@ -20,6 +20,7 @@ import {
 import Avatar from "@/components/ui/Avatar";
 import AvatarUploader from "@/components/ui/AvatarUploader";
 import { canAssignRole, canManageAccount } from "@/lib/permissionRules";
+import { WEEKLY_HOURS_DEFAULT, WEEKLY_HOURS_MAX, WEEKLY_HOURS_MIN } from "@/lib/weeklyHours";
 import {
   createAccountAction,
   resetPasswordAction,
@@ -327,6 +328,7 @@ function AddAccountForm({ roles, onDone }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [role, setRole] = useState("");
+  const [hours, setHours] = useState(String(WEEKLY_HOURS_DEFAULT));
   const [passwordMode, setPasswordMode] = useState("generate");
   const [password, setPassword] = useState("");
   const [passwordConfirm, setPasswordConfirm] = useState("");
@@ -361,6 +363,7 @@ function AddAccountForm({ roles, onDone }) {
     fd.set("name", name);
     fd.set("email", email);
     fd.set("role", role);
+    fd.set("weeklyHours", hours);
     fd.set("passwordMode", passwordMode);
     if (passwordMode === "set") {
       fd.set("password", password);
@@ -407,6 +410,22 @@ function AddAccountForm({ roles, onDone }) {
           ))}
         </select>
       </div>
+      <div>
+        <label htmlFor="acc-hours" className={label}>ชั่วโมงทำงานต่อสัปดาห์</label>
+        <input
+          id="acc-hours"
+          type="number"
+          inputMode="numeric"
+          min={WEEKLY_HOURS_MIN}
+          max={WEEKLY_HOURS_MAX}
+          step={1}
+          value={hours}
+          onChange={(e) => setHours(e.target.value)}
+          aria-describedby="acc-hours-note"
+          className={input}
+        />
+        <p id="acc-hours-note" className="mt-1 text-xs text-fg-muted">จำนวนเต็ม 1–80 (ค่าเริ่มต้น 40) · ใช้คิดภาระงานในรายงาน Team Workload</p>
+      </div>
       <PasswordChoice
         idPrefix="acc"
         mode={passwordMode}
@@ -436,6 +455,7 @@ function EditAccountForm({ account, avatarUrl, roles, isSelf, onDone }) {
   const [name, setName] = useState(account.name);
   const [role, setRole] = useState(account.roleKey);
   const [isActive, setIsActive] = useState(account.isActive);
+  const [hours, setHours] = useState(String(account.weeklyHours ?? WEEKLY_HOURS_DEFAULT));
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
 
@@ -447,6 +467,7 @@ function EditAccountForm({ account, avatarUrl, roles, isSelf, onDone }) {
     fd.set("name", name);
     fd.set("role", role);
     fd.set("isActive", isActive ? "true" : "false");
+    fd.set("weeklyHours", hours);
     startTransition(async () => {
       const result = await updateAccountAction(fd);
       if (result?.ok) onDone();
@@ -496,6 +517,22 @@ function EditAccountForm({ account, avatarUrl, roles, isSelf, onDone }) {
               <option key={r.key} value={r.key}>{r.name}</option>
             ))}
           </select>
+        </div>
+        <div>
+          <label htmlFor="edit-hours" className={label}>ชั่วโมงทำงานต่อสัปดาห์</label>
+          <input
+            id="edit-hours"
+            type="number"
+            inputMode="numeric"
+            min={WEEKLY_HOURS_MIN}
+            max={WEEKLY_HOURS_MAX}
+            step={1}
+            value={hours}
+            onChange={(e) => setHours(e.target.value)}
+            aria-describedby="edit-hours-note"
+            className={input}
+          />
+          <p id="edit-hours-note" className="mt-1 text-xs text-fg-muted">จำนวนเต็ม 1–80 (ค่าเริ่มต้น 40) · ใช้คิดภาระงานในรายงาน Team Workload</p>
         </div>
         <label className="flex min-h-11 items-center gap-3 text-sm text-fg">
           <input
