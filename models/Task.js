@@ -80,6 +80,9 @@ const TaskSchema = new mongoose.Schema(
 
 TaskSchema.index({ content: 1, number: 1 }, { unique: true });
 TaskSchema.index({ content: 1, updatedAt: -1 });
+// Round 75: live-refresh markers (lib/live/version.js) — the latest change overall / per project.
+TaskSchema.index({ updatedAt: -1 });
+TaskSchema.index({ project: 1, updatedAt: -1 });
 // Lookups only (sparse: most types have no Folder ID). NOT unique since round 36
 // (shared folders): uniqueness lives on TaskFolder.folderId and the counter. The
 // old unique index is replaced by scripts/migrate-task-folders.mjs.

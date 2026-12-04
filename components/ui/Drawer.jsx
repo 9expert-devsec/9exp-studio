@@ -34,7 +34,7 @@ const SIZE = {
   wide: "w-full xl:w-[75vw]",
 };
 
-export default function Drawer({ open, onClose, labelledBy, returnFocusId, size = "default", closeOnBackdrop = false, children }) {
+export default function Drawer({ open, onClose, labelledBy, returnFocusId, size = "default", closeOnBackdrop = false, liveHold = false, children }) {
   const ref = useRef(null);
   const silentRef = useCloseWhenHidden(ref);
 
@@ -67,6 +67,8 @@ export default function Drawer({ open, onClose, labelledBy, returnFocusId, size 
   return (
     <dialog
       ref={ref}
+      // Round 75: a form drawer (create / edit) holds background live refreshes.
+      data-live-hold={liveHold ? "" : undefined}
       aria-labelledby={labelledBy}
       onClose={(e) => {
         // Round 58.1: a Modal opened from inside this drawer fires `close` too (React

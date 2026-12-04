@@ -88,7 +88,7 @@ export default function CreateTaskDrawer({ returnFocusId, drawer, ...rest }) {
     window.history.replaceState(null, "", `${pathname}${withSearchParams(search, { newTask: null, editTask: null, focus: null })}${hash}`);
   };
   return (
-    <Drawer open={urlOpen && !!drawer} labelledBy={TITLE_ID} returnFocusId={returnFocusId} onClose={close}>
+    <Drawer open={urlOpen && !!drawer} labelledBy={TITLE_ID} returnFocusId={returnFocusId} onClose={close} liveHold>
       {drawer && <TaskForm key={drawer.editing?.id ?? "new"} drawer={drawer} focus={focus} {...rest} />}
     </Drawer>
   );

@@ -1,3 +1,4 @@
+import { LiveRefresh } from "@/components/live/useLiveRefresh";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import CreateTaskDrawer from "@/components/projects/CreateTaskDrawer";
@@ -47,6 +48,8 @@ export default function PostsPage({ searchParams }) {
       </div>
       <Suspense fallback={null}>
         <TaskDetailPanel />
+        {/* Round 75: other people's changes show up within ~12 s (components/live). */}
+        <LiveRefresh scope="global" />
       </Suspense>
       <Suspense fallback={<PostCalendarSkeleton />}>
         <PostsBody searchParams={searchParams} />

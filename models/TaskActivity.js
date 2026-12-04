@@ -76,6 +76,9 @@ const TaskActivitySchema = new mongoose.Schema(
 );
 
 TaskActivitySchema.index({ task: 1, createdAt: -1 });
+// Round 75: live-refresh markers (lib/live/version.js) — the latest entry overall / per project.
+TaskActivitySchema.index({ createdAt: -1 });
+TaskActivitySchema.index({ project: 1, createdAt: -1 });
 
 const TaskActivity = mongoose.models.TaskActivity || mongoose.model("TaskActivity", TaskActivitySchema);
 

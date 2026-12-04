@@ -22,6 +22,7 @@
 // card with ONE primary action (lib/tasks/clipFlow.js clipPrimaryAction).
 // Each column scrolls on its own (≥ lg); below that the body scrolls as one.
 
+import useLiveRefresh from "@/components/live/useLiveRefresh";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -124,6 +125,9 @@ export default function TaskDetailPanel() {
   const open = raw != null;
   const taskId = validTaskId(raw);
   const version = useSyncExternalStore(subscribePanelCache, panelCacheVersion, () => 0);
+  // Round 75: someone else changing this task (status, edit, review…) refreshes the open
+  // panel and the page under it within ~12 s (components/live/useLiveRefresh.js).
+  useLiveRefresh(taskId ? `task:${taskId}` : null);
   const [guard] = useState(createLatestGuard);
   const [result, setResult] = useState({ id: "", panel: null, error: false });
 

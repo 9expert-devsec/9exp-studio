@@ -1,3 +1,4 @@
+import { LiveRefresh } from "@/components/live/useLiveRefresh";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { AllTasksSkeleton, AllTasksView } from "@/components/tasks/AllTasksView";
@@ -48,6 +49,8 @@ export default function AllTasksPage({ searchParams }) {
       </Suspense>
       <Suspense fallback={null}>
         <TaskDetailPanel />
+        {/* Round 75: other people's changes show up within ~12 s (components/live). */}
+        <LiveRefresh scope="global" />
       </Suspense>
     </div>
   );

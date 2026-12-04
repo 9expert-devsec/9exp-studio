@@ -1,3 +1,4 @@
+import { LiveRefresh } from "@/components/live/useLiveRefresh";
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -34,6 +35,8 @@ export default function ReviewQueuePage({ searchParams }) {
       </Suspense>
       <Suspense fallback={null}>
         <TaskDetailPanel />
+        {/* Round 75: other people's changes show up within ~12 s (components/live). */}
+        <LiveRefresh scope="global" />
       </Suspense>
     </div>
   );

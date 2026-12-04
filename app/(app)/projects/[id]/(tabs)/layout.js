@@ -1,3 +1,4 @@
+import { LiveRefresh } from "@/components/live/useLiveRefresh";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import ProjectBreadcrumb, { ProjectCrumbProvider } from "@/components/projects/ProjectBreadcrumb";
@@ -65,6 +66,9 @@ async function ProjectTop({ params }) {
         <ProjectHeaderCard project={project} />
       </HideOnContent>
       <ProjectTabs href={project.href} />
+      {/* Round 75: Content / Timeline / Overview / Content detail follow other people's
+          changes in this project within ~12 s (components/live). */}
+      <LiveRefresh scope={`project:${project.id}`} />
     </>
   );
 }

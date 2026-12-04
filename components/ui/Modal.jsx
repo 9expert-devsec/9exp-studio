@@ -55,6 +55,8 @@ export default function Modal({ open, onClose, title, description, closeOnBackdr
   const dialog = (
     <dialog
       ref={ref}
+      // Round 75: an open modal (a form / confirm) holds background live refreshes (components/live/useLiveRefresh.js).
+      data-live-hold=""
       onClose={(e) => {
         if (!isOwnDialogEvent(e)) return; // a nested dialog's close (58.1)
         if (silentRef.current) {
