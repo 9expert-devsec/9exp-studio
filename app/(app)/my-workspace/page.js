@@ -59,7 +59,7 @@ export default function MyWorkspacePage({ searchParams }) {
   );
 }
 
-/** "งานของ{name} · ศุกร์ 27 พ.ย. 2569" (the name the account menu shows). */
+/** "งานของ{name} · ศุกร์ 27 พ.ย. 2026" (the name the account menu shows). */
 async function Subtitle() {
   const viewer = await getProjectViewer();
   await connection();

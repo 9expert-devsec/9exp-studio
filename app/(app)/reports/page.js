@@ -15,7 +15,7 @@ import { buttonClass } from "@/components/ui/Button";
 import { cardClass } from "@/components/ui/Card";
 import PageHeader from "@/components/ui/PageHeader";
 import { TYPE_COLORS, UNASSIGNED_COLOR, deltaView, roundedPcts } from "@/lib/reports/insights";
-import { TOP_MODES, TYPE_LABEL, dayLabelBE, formatDelta, parseReportParams, rangeLabel, reportQuery } from "@/lib/reports/range";
+import { TOP_MODES, TYPE_LABEL, dayLabelFull, formatDelta, parseReportParams, rangeLabel, reportQuery } from "@/lib/reports/range";
 import { getReportAccess } from "@/lib/reports/access";
 import { DEFAULT_PLATFORM, PLATFORMS, getPlatform } from "@/lib/reports/platforms";
 import { playlistSort } from "@/lib/reports/playlistView";
@@ -102,7 +102,7 @@ async function Report({ searchParams }) {
         ctx={ctx}
         line={
           <>
-            <span>ข้อมูลล่าสุดถึง {dayLabelBE(ctx.latestKey)} (วันตามเวลาแปซิฟิกของ YouTube)</span>
+            <span>ข้อมูลล่าสุดถึง {dayLabelFull(ctx.latestKey)} (วันตามเวลาแปซิฟิกของ YouTube)</span>
             <SyncNote ctx={ctx} />
           </>
         }

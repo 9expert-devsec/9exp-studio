@@ -7,7 +7,7 @@
 
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceDot, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import { TYPE_COLORS } from "@/lib/reports/insights";
-import { dayLabelBE, dayLabelShort } from "@/lib/reports/range";
+import { dayLabelFull, dayLabelShort } from "@/lib/reports/range";
 
 const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
 const clip = (s, n) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
@@ -25,7 +25,7 @@ function Peak({ cx, cy, peak, right, dark }) {
       <g transform={`translate(${x} ${y})`}>
         <rect width={w} height={h} rx={14} fill="#ffffff" stroke={dark ? "none" : "#e2e8f0"} />
         <text x={16} y={26} fontSize={16} fill="#64748b">
-          สูงสุด · {dayLabelBE(peak.date)}
+          สูงสุด · {dayLabelFull(peak.date)}
         </text>
         <text x={16} y={54} fontSize={24} fontWeight={700} fill="#0b1d33">
           {Math.round(peak.views).toLocaleString("en-US")} วิว

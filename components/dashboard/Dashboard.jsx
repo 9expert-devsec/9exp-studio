@@ -251,8 +251,8 @@ function DayColumn({ day, items, onMore }) {
       aria-label={day.full}
       className={`flex min-h-56 flex-col gap-2 rounded-[18px] border bg-card p-2.5 ${day.today ? "border-2 border-brand-500" : "border-line"}`}
     >
-      <header className="flex items-center justify-between gap-1 px-1 pt-0.5">
-        <span className={`flex items-center gap-1.5 text-sm font-bold ${day.today ? "text-brand-500" : "text-fg"}`}>
+      <header className="flex flex-wrap items-center justify-between gap-x-1 gap-y-0.5 px-1 pt-0.5">
+        <span className={`flex items-center gap-1.5 whitespace-nowrap text-sm font-bold ${day.today ? "text-brand-500" : "text-fg"}`}>
           {day.short}
           {day.today && <TodayBadge />}
         </span>

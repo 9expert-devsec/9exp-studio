@@ -5,13 +5,13 @@
 // A type filter shows only that type. The previous period is a grey dashed line
 // aligned by day index (hidden when the compare switch is off). The peak day gets
 // a ringed dot and a small dark callout naming the video that drove it. Days are
-// YouTube (Pacific) days; the tooltip shows dates in พ.ศ.
+// YouTube (Pacific) days; the tooltip shows dates in ค.ศ. (round 78)
 // The stack / total toggle is view-only (not a filter), so it is local state.
 
 import { useState } from "react";
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceDot, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { TYPE_COLORS } from "@/lib/reports/insights";
-import { dayLabelBE, dayLabelShort } from "@/lib/reports/range";
+import { dayLabelFull, dayLabelShort } from "@/lib/reports/range";
 
 const SERIES = [
   { key: "video", label: "คลิปยาว" },
@@ -29,7 +29,7 @@ function Tip({ active, payload, stacked, compare }) {
   if (!pt) return null;
   return (
     <div className="min-w-48 rounded-[12px] border border-line bg-card px-3 py-2 text-xs text-fg shadow-lg">
-      <p className="font-semibold">{dayLabelBE(pt.date)}</p>
+      <p className="font-semibold">{dayLabelFull(pt.date)}</p>
       <p className="mt-0.5">ยอดวิว {num(pt.cur)}</p>
       {stacked &&
         SERIES.filter((x) => pt[x.key]).map((x) => (
@@ -40,7 +40,7 @@ function Tip({ active, payload, stacked, compare }) {
         ))}
       {compare && (
         <p className="mt-1.5 border-t border-line pt-1.5 text-fg-muted">
-          เทียบ {dayLabelBE(pt.prevDate)}: {num(pt.prev)}
+          เทียบ {dayLabelFull(pt.prevDate)}: {num(pt.prev)}
         </p>
       )}
     </div>
@@ -61,7 +61,7 @@ function PeakMark({ cx, cy, peak, right }) {
       <g transform={`translate(${x} ${y})`}>
         <rect width={w} height={h} rx={10} fill="#0b2537" />
         <text x={12} y={18} fontSize={11} fill="#cbd5e1">
-          สูงสุด · {dayLabelBE(peak.date)}
+          สูงสุด · {dayLabelFull(peak.date)}
         </text>
         <text x={12} y={38} fontSize={15} fontWeight={700} fill="#ffffff">
           {num(peak.views)} วิว
