@@ -8,6 +8,8 @@ import PlaylistBrowser from "@/components/reports/PlaylistBrowser";
 import RefreshButton from "@/components/reports/RefreshButton";
 import ReportActions from "@/components/reports/ReportActions";
 import ReportControls from "@/components/reports/ReportControls";
+import ReportsHub from "@/components/reports/ReportsHub";
+import { RememberReport } from "@/components/reports/recentReports";
 import { Donut, Sparkline } from "@/components/reports/Spark";
 import ShareDialog from "@/components/reports/ShareDialog";
 import ViewsChart from "@/components/reports/ViewsChart";
@@ -17,6 +19,7 @@ import PageHeader from "@/components/ui/PageHeader";
 import { TYPE_COLORS, UNASSIGNED_COLOR, deltaView, roundedPcts } from "@/lib/reports/insights";
 import { TOP_MODES, TYPE_LABEL, dayLabelFull, formatDelta, parseReportParams, rangeLabel, reportQuery } from "@/lib/reports/range";
 import { getReportAccess } from "@/lib/reports/access";
+import { loadReportsHub } from "@/lib/reports/hub";
 import { DEFAULT_PLATFORM, PLATFORMS, getPlatform } from "@/lib/reports/platforms";
 import { playlistSort } from "@/lib/reports/playlistView";
 import { loadStudioPlaylists, shareablePlaylists } from "@/lib/reports/playlists";
@@ -52,6 +55,11 @@ const SETTINGS = "/team/integrations";
 
 const one = (v) => (Array.isArray(v) ? v[0] : v);
 
+async function Hub() {
+  const data = await loadReportsHub();
+  return <ReportsHub userId={data.userId} platforms={data.platforms} />;
+}
+
 async function Report({ searchParams }) {
   // Round 68: full access → every platform / view; the opt-in Playlist permission →
   // YouTube › Playlist only (everything else 404s, here and in every loader).
@@ -59,6 +67,10 @@ async function Report({ searchParams }) {
   if (!access) notFound();
   const full = access.level === "full";
   const sp = await searchParams;
+  // Round 78: a bare /reports is the Reports hub (full access). The YouTube report
+  // keeps its URL with any of its params (canonical link: ?platform=youtube).
+  if (full && Object.keys(sp ?? {}).length === 0) return <Hub />;
+  const remember = full ? <RememberReport userId={String(access.me._id)} id="youtube" /> : null;
   const platform = getPlatform(one(sp?.platform) ?? DEFAULT_PLATFORM);
   if (!platform) notFound();
   const askedView = one(sp?.view);
@@ -82,12 +94,17 @@ async function Report({ searchParams }) {
   const viewTabs = (
     <ViewTabs
       active={view}
-      tabs={[...(full ? [{ key: "overview", label: "ภาพรวม", href: "/reports" }] : []), { key: "playlist", label: "Playlist", href: "/reports?view=playlist" }]}
+      tabs={[...(full ? [{ key: "overview", label: "ภาพรวม", href: "/reports?platform=youtube" }] : []), { key: "playlist", label: "Playlist", href: "/reports?view=playlist" }]}
     />
   );
 
   if (view === "playlist") {
-    return <PlaylistTab sp={sp} full={full} platformTabs={platformTabs} viewTabs={viewTabs} />;
+    return (
+      <>
+        {remember}
+        <PlaylistTab sp={sp} full={full} platformTabs={platformTabs} viewTabs={viewTabs} />
+      </>
+    );
   }
 
   const ctx = await loadReportContext();
@@ -98,6 +115,7 @@ async function Report({ searchParams }) {
   // Round 72: #report-content is what "รูปภาพ PNG" captures (no sidebar).
   return (
     <div id="report-content" className="flex flex-col gap-6">
+      {remember}
       <ReportHeader
         ctx={ctx}
         line={

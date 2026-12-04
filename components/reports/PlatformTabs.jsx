@@ -15,7 +15,7 @@ export function PlatformTabs({ platforms, active }) {
         return (
           <Link
             key={p.key}
-            href={p.key === "youtube" ? "/reports" : `/reports?platform=${p.key}`}
+            href={`/reports?platform=${p.key}`}
             aria-current={on ? "page" : undefined}
             className={`inline-flex min-h-10 items-center gap-2 rounded-[12px] border px-3.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-brand-500 ${
               on ? "border-line bg-card text-fg shadow-sm" : "border-transparent text-fg-muted hover:bg-card hover:text-fg"

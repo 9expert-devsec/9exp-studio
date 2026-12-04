@@ -87,6 +87,8 @@ TaskSchema.index({ project: 1, updatedAt: -1 });
 // (shared folders): uniqueness lives on TaskFolder.folderId and the counter. The
 // old unique index is replaced by scripts/migrate-task-folders.mjs.
 TaskSchema.index({ folderId: 1 }, { sparse: true });
+// Round 78 Reports: tasks of a type whose Due falls in a period (Publishing Report).
+TaskSchema.index({ type: 1, dueAt: 1 });
 
 const Task = mongoose.models.Task || mongoose.model("Task", TaskSchema);
 

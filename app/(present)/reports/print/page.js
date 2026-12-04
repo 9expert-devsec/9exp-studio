@@ -31,7 +31,7 @@ const one = (v) => (Array.isArray(v) ? v[0] : v);
 async function Print({ searchParams }) {
   const sp = await searchParams;
   const d = await loadDeck(sp);
-  if (d.notReady) redirect("/reports");
+  if (d.notReady) redirect("/reports?platform=youtube");
   const format = one(sp?.format) === "slides" ? "slides" : "a4";
   const light = one(sp?.light) !== "0";
   const sections = parseSections(sp?.sections);

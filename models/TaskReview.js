@@ -45,6 +45,8 @@ const TaskReviewSchema = new mongoose.Schema(
 );
 
 TaskReviewSchema.index({ task: 1, cycleNo: 1 }, { unique: true });
+// Round 78 Reports: open cycles / cycles open at a past instant (Project Overview).
+TaskReviewSchema.index({ status: 1, submittedAt: 1 });
 
 const TaskReview = mongoose.models.TaskReview || mongoose.model("TaskReview", TaskReviewSchema);
 

@@ -15,6 +15,7 @@ import { Check, ChevronDown, Download, FileImage, FileSpreadsheet, FileText, Lin
 import { useCopy } from "@/components/ui/CopyButton";
 import Modal from "@/components/ui/Modal";
 import { toast } from "@/components/ui/Toast";
+import { saveElementPng } from "@/lib/reports/capture";
 import { SECTIONS, csvHref, exportFileBase, pageCount, presentHref, printHref } from "@/lib/reports/exportRules";
 
 export default function ReportActions({ p, rangeText, compareText, typeLabel }) {
@@ -49,13 +50,7 @@ export default function ReportActions({ p, rangeText, compareText, typeLabel }) 
     if (!el) return;
     setBusy("png");
     try {
-      const { toPng } = await import("html-to-image");
-      const bg = getComputedStyle(document.body).backgroundColor;
-      const url = await toPng(el, { pixelRatio: 2, backgroundColor: bg, cacheBust: true, filter: (node) => !node.dataset?.exportSkip });
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `${exportFileBase(p)}.png`;
-      a.click();
+      await saveElementPng(el, exportFileBase(p));
       toast("บันทึกรูป PNG แล้ว");
     } catch {
       toast("บันทึกรูปไม่สำเร็จ ลองใหม่อีกครั้ง", { tone: "error" });
