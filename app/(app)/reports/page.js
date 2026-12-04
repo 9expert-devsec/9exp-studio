@@ -9,6 +9,7 @@ import RefreshButton from "@/components/reports/RefreshButton";
 import ReportActions from "@/components/reports/ReportActions";
 import ReportControls from "@/components/reports/ReportControls";
 import ReportsHub from "@/components/reports/ReportsHub";
+import { ReportBreadcrumb } from "@/components/reports/shell/ReportShell";
 import { RememberReport } from "@/components/reports/recentReports";
 import { Donut, Sparkline } from "@/components/reports/Spark";
 import ShareDialog from "@/components/reports/ShareDialog";
@@ -83,6 +84,7 @@ async function Report({ searchParams }) {
     return (
       <>
         <header>
+          <ReportBreadcrumb name={platform.label} className="mb-1" />
           <h1 className="text-[27px] leading-tight font-bold text-fg sm:text-[28px]">รายงาน</h1>
         </header>
         {platformTabs}
@@ -185,6 +187,8 @@ function ReportHeader({ ctx, line, actions }) {
   return (
     <header className="flex flex-wrap items-start justify-between gap-4">
       <div className="flex min-w-0 flex-col gap-2">
+        {/* Round 81: the way back to the Reports hub (the shell's breadcrumb). */}
+        <ReportBreadcrumb name="YouTube" className="-mb-1" />
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-[27px] leading-tight font-bold text-fg sm:text-[28px]">รายงาน</h1>
           {ctx.channel && (
@@ -252,7 +256,10 @@ function NotReady({ ctx }) {
   }[ctx.state];
   return (
     <>
-      <PageHeader title="รายงาน" />
+      <div className="flex flex-col gap-1">
+        <ReportBreadcrumb name="YouTube" />
+        <PageHeader title="รายงาน" />
+      </div>
       <section className={card("flex flex-col items-center gap-3 py-12 text-center")}>
         <CircleAlert className={`size-9 ${ctx.state === "error" ? "text-warning" : "text-fg-muted"}`} aria-hidden="true" />
         <p className="max-w-lg text-sm text-fg">{text}</p>

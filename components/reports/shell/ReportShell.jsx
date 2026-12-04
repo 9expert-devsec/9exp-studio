@@ -23,19 +23,7 @@ export default function ReportShell({ name, question, period = null, statusLine 
     >
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <nav aria-label="Breadcrumb" className="text-[13px] text-fg-muted">
-            <ol className="flex items-center gap-1.5">
-              <li>
-                <Link href="/reports" className="hover:text-fg hover:underline focus-visible:outline-2 focus-visible:outline-brand-500">
-                  Reports
-                </Link>
-              </li>
-              <li aria-hidden="true">/</li>
-              <li aria-current="page" className="font-medium text-fg">
-                {name}
-              </li>
-            </ol>
-          </nav>
+          <ReportBreadcrumb name={name} />
           <h1 className="mt-1 text-[27px] font-bold leading-tight text-fg sm:text-[28px]">{name}</h1>
           <p className="mt-1 text-sm text-fg-muted">{question}</p>
         </div>
@@ -58,6 +46,28 @@ export default function ReportShell({ name, question, period = null, statusLine 
 
       <p className="px-1 text-xs text-fg-muted">ข้อมูลถึง {footerAt} · {source}</p>
     </div>
+  );
+}
+
+/**
+ * "Reports / <name>" — THE report breadcrumb (round 78 shell; round 81: also the
+ * YouTube report). "Reports" goes to the hub. Never on the public share page.
+ */
+export function ReportBreadcrumb({ name, className = "" }) {
+  return (
+    <nav aria-label="Breadcrumb" className={`text-[13px] text-fg-muted ${className}`}>
+      <ol className="flex items-center gap-1.5">
+        <li>
+          <Link href="/reports" className="hover:text-fg hover:underline focus-visible:outline-2 focus-visible:outline-brand-500">
+            Reports
+          </Link>
+        </li>
+        <li aria-hidden="true">/</li>
+        <li aria-current="page" className="font-medium text-fg">
+          {name}
+        </li>
+      </ol>
+    </nav>
   );
 }
 
