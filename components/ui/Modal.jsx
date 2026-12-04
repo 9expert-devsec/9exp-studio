@@ -27,7 +27,7 @@ import { X } from "lucide-react";
 const FIRST_FIELD =
   "input:not([type=hidden]):not([type=file]):not([disabled]):not([readonly]), select:not([disabled]), textarea:not([disabled]):not([readonly])";
 
-const WIDTH = { sm: "max-w-lg", md: "max-w-[35rem]" }; // md ≈ 560px (round 46 review dialogs)
+const WIDTH = { sm: "max-w-lg", md: "max-w-[35rem]", lg: "max-w-[44rem]" }; // md ≈ 560px (round 46 review dialogs) · lg ≈ 704px (round 76 Dashboard day)
 
 const noSubscribe = () => () => {};
 /** true on the client after hydration (the server / hydration render keeps the dialog in place, closed). */

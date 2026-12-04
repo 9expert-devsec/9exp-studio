@@ -1,59 +1,38 @@
 import { Suspense } from "react";
-import { LayoutGrid } from "lucide-react";
-import { auth } from "@/auth";
-import Card from "@/components/ui/Card";
-import PageHeader from "@/components/ui/PageHeader";
-import { greetingFor } from "@/lib/format";
+import { redirect } from "next/navigation";
+import { LiveRefresh } from "@/components/live/useLiveRefresh";
+import Dashboard, { DashboardSkeleton } from "@/components/dashboard/Dashboard";
+import TaskDetailPanel from "@/components/tasks/TaskDetailPanel";
+import { getProjectViewer } from "@/lib/projects/access";
+import { loadDashboard } from "@/lib/dashboard/load";
+import { parseWeek } from "@/lib/dashboard/week";
 
 export const metadata = {
   title: "Dashboard · 9Expert Studio",
 };
 
-// Dashboard placeholder until real widgets exist. No fake numbers.
-export default function DashboardPage() {
+// Dashboard (round 76, Figma 509:96 "A · Week grid" + 512:490 day modal): the
+// selected week (?week=prev = สัปดาห์ก่อน) across ALL projects and standalone tasks,
+// for everyone who can sign in. One server read (lib/dashboard/load.js) feeds every
+// section; the skeleton has the same blocks at the same heights. Rows open the
+// Task Detail panel here (?task=<id>). Round 75 live refresh keeps it current.
+export default function DashboardPage({ searchParams }) {
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-6">
-      <PageHeader
-        title={
-          <Suspense
-            fallback={
-              <span
-                className="inline-block h-8 w-72 max-w-full animate-pulse rounded-[10px] bg-track align-middle"
-                aria-hidden="true"
-              />
-            }
-          >
-            <Greeting />
-          </Suspense>
-        }
-      >
-        <p className="text-sm text-fg-muted">
-          Here&apos;s what&apos;s happening with your media projects.
-        </p>
-      </PageHeader>
-
-      <Card padded={false} className="flex flex-col items-center justify-center gap-3 border-dashed px-6 py-16 text-center">
-        <span className="flex size-12 items-center justify-center rounded-[18px] bg-accent-soft text-brand-500">
-          <LayoutGrid className="size-6" aria-hidden="true" />
-        </span>
-        <h2 className="text-lg text-fg">The dashboard is coming</h2>
-        <p className="max-w-sm text-sm text-fg-muted">
-          Project, task and review summaries will appear here once those modules are built.
-        </p>
-      </Card>
+    <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-5">
+      <Suspense fallback={<DashboardSkeleton />}>
+        <DashboardData searchParams={searchParams} />
+      </Suspense>
+      <Suspense fallback={null}>
+        <TaskDetailPanel />
+        <LiveRefresh scope="global" />
+      </Suspense>
     </div>
   );
 }
 
-// Rendered inside the PageHeader <h1>.
-async function Greeting() {
-  const session = await auth();
-  const name = session?.user?.name ?? "";
-  // Read the clock after the session (request-time), in Asia/Bangkok.
-  const greeting = greetingFor(new Date());
-  return (
-    <>
-      {greeting}, {name} <span aria-hidden="true">👋</span>
-    </>
-  );
+async function DashboardData({ searchParams }) {
+  const viewer = await getProjectViewer();
+  if (!viewer) redirect("/login");
+  const data = await loadDashboard(parseWeek((await searchParams)?.week));
+  return <Dashboard data={data} />;
 }
