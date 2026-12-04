@@ -18,7 +18,8 @@ import { DEFAULT_EXPIRY, EXPIRY_PRESETS } from "@/lib/share/constants";
 import { createShareLinkAction, revokeShareLinkAction } from "@/app/(app)/reports/share-actions";
 
 const DAY = 86_400_000;
-const dot = (d) => formatThaiDateTime(d).replace(/ (\d{2}:\d{2})$/, " · $1");
+// Round 81: the shared formatter already reads "11 Dec 2026 · 15:29".
+const dot = (d) => formatThaiDateTime(d);
 const seg = (on) =>
   `min-h-9 rounded-[10px] px-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-brand-500 ${
     on ? "bg-[#ff5100] text-white shadow-sm" : "text-fg-muted hover:text-fg"

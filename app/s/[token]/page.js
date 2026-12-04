@@ -36,7 +36,8 @@ export default function SharePage({ params, searchParams }) {
 }
 
 const one = (v) => (Array.isArray(v) ? v[0] : v);
-const dot = (d) => formatThaiDateTime(d).replace(/ (\d{2}:\d{2})$/, " · $1");
+// Round 81: the shared formatter already reads "11 Dec 2026 · 15:29".
+const dot = (d) => formatThaiDateTime(d);
 
 function TopBar({ expiresAt }) {
   return (
