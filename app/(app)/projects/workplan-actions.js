@@ -11,7 +11,7 @@
 // Activity only (no notifications). Saving a log never changes plans or status.
 
 import mongoose from "mongoose";
-import { WRITE_NOT_FOUND, findContentTask, findPostedScope, getProjectViewer, writeScopeMessage } from "@/lib/projects/access";
+import { DENIED, WRITE_NOT_FOUND, findContentTask, findPostedScope, getProjectViewer, writeScopeMessage } from "@/lib/projects/access";
 import { logActivity } from "@/lib/tasks/activity";
 import {
   MAX_CARDS,
@@ -55,7 +55,7 @@ async function loadScope(formData) {
   // Round 76.2: "not found" vs "not yours" (access.js writeScopeMessage).
   if (scope.error) return { error: writeScopeMessage(scope.error) };
   const { project, content } = scope;
-  if (project.status === "cancelled") return { error: "This project is cancelled. Reopen it to change its tasks." };
+  if (project.status === "cancelled") return { error: DENIED.taskProjectCancelled };
   const task = await findContentTask(project, content, str(formData.get("taskId")));
   if (!task) return { error: WRITE_NOT_FOUND };
   // Round 57.1: Photo has no Work Plan any more (its old entries stay, unread).

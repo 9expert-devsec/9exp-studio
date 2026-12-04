@@ -12,7 +12,7 @@
 // file added / deleted only (notes are not logged).
 
 import mongoose from "mongoose";
-import { WRITE_FORBIDDEN, WRITE_NOT_FOUND, getProjectViewer } from "@/lib/projects/access";
+import { DENIED, WRITE_FORBIDDEN, WRITE_NOT_FOUND, getProjectViewer } from "@/lib/projects/access";
 import { logActivity } from "@/lib/tasks/activity";
 import {
   canModifyItem,
@@ -89,7 +89,7 @@ export async function loadBriefAction(taskId) {
 export async function saveBriefCardAction(taskId, input) {
   const scope = await scopeFor(taskId);
   if (scope.error) return fail(scope.error);
-  if (!scope.rights.canEditBrief) return fail("Only the task's creator, the project owner or an admin can edit it.");
+  if (!scope.rights.canEditBrief) return fail(DENIED.editTask);
   const b = readBriefInput(obj(input));
   if (Object.keys(b.errors).length) return fail(CHECK, b.errors);
   // รายการ (round 62.2): picked ids must be saved names (active, or already on

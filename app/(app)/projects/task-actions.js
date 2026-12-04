@@ -40,6 +40,7 @@ import {
   WRITE_NOT_FOUND,
   projectForWrite,
   writeScopeMessage,
+  DENIED,
 } from "@/lib/projects/access";
 import { recomputeRollups } from "@/lib/projects/progress";
 import { loadTaskPanel } from "@/lib/projects/queries";
@@ -91,7 +92,7 @@ const SIGNED_OUT = "Your session has expired. Please sign in again.";
 const PROJECT_NOT_FOUND = WRITE_NOT_FOUND;
 const CONTENT_NOT_FOUND = CONTENT_GONE;
 const TASK_NOT_FOUND = WRITE_NOT_FOUND;
-const PROJECT_CANCELLED = "This project is cancelled. Reopen it to change its tasks.";
+const PROJECT_CANCELLED = DENIED.taskProjectCancelled;
 const CHECK_FIELDS = "Please fix the highlighted fields.";
 
 /**
@@ -206,7 +207,7 @@ export async function createTaskAction(formData) {
   const { project, content } = scope;
   if (project.status === "cancelled") return fail(PROJECT_CANCELLED);
   if (!(await canCreateTask(viewer, project, type))) {
-    return fail(CHECK_FIELDS, { type: "You can't create this type of task." });
+    return fail(CHECK_FIELDS, { type: DENIED.createType });
   }
 
   const status = initialStatus(type);
@@ -306,7 +307,7 @@ export async function updateTaskAction(formData) {
     return fail(
       project.status === "cancelled"
         ? PROJECT_CANCELLED
-        : "Only the task's creator, the project owner or an admin can edit it."
+        : DENIED.editTask
     );
   }
 
@@ -478,7 +479,7 @@ export async function changeTaskStatusAction(formData) {
     return fail(
       project.status === "cancelled"
         ? PROJECT_CANCELLED
-        : "Only the task's creator or assignee, the project owner or an admin can change its status."
+        : DENIED.changeStatus
     );
   }
 
@@ -534,7 +535,7 @@ export async function changeTaskStatusAction(formData) {
 // ── Status flows (round 48): Production / Graphic / Photo primary buttons ──
 
 const FLOW_FILE_LOCATION_MAX = 1000;
-const STATUS_DENIED = "Only the task's creator or assignee, the project owner or an admin can change its status.";
+const STATUS_DENIED = DENIED.changeStatus;
 const moveOpts = (viewer, project, task) => ({
   canOverride: canOverrideTaskStatus(viewer, project),
   hasRelatedAssets: taskHasRelatedAssets(task),
@@ -784,7 +785,7 @@ export async function deleteTaskAction(formData) {
     return fail(
       project.status === "cancelled"
         ? PROJECT_CANCELLED
-        : "Only the task's creator, the project owner or an admin can delete it."
+        : DENIED.deleteTask
     );
   }
 
@@ -809,7 +810,7 @@ export async function taskDeleteSummaryAction(formData) {
   const { viewer, project, content } = scope;
   const task = await findContentTask(project, content, str(formData.get("taskId")));
   if (!task) return fail(TASK_NOT_FOUND);
-  if (!canDeleteTask(viewer, project, task)) return fail("Only the task's creator, the project owner or an admin can delete it.");
+  if (!canDeleteTask(viewer, project, task)) return fail(DENIED.deleteTask);
   return { ok: true, title: task.title, summary: await taskDeleteSummary(task) };
 }
 
@@ -827,7 +828,7 @@ export async function reorderTasksAction(projectId, contentId, orderedIds) {
   const content = await findProjectContent(project, str(contentId));
   if (!content) return fail(CONTENT_NOT_FOUND);
   if (!canReorderTasks(viewer, project, content)) {
-    return fail(project.status === "cancelled" ? PROJECT_CANCELLED : "Only the project owner, the item's creator or an admin can reorder its tasks.");
+    return fail(project.status === "cancelled" ? PROJECT_CANCELLED : DENIED.reorder);
   }
 
   const current = await siblingTasks(project, content);

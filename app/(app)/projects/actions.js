@@ -17,7 +17,9 @@ import {
   canCreate,
   canEdit,
   canReopen,
-  findViewableProject,
+  DENIED,
+  projectForWrite,
+  projectScopeMessage,
   getProjectViewer,
 } from "@/lib/projects/access";
 import { PROJECT_PIN_MAX, escapeRegex } from "@/lib/projects/rules";
@@ -33,8 +35,8 @@ import User from "@/models/User";
 const fail = (error, fieldErrors) => ({ ok: false, error, ...(fieldErrors ? { fieldErrors } : {}) });
 const str = (v) => (typeof v === "string" ? v : "");
 const SIGNED_OUT = "Your session has expired. Please sign in again.";
-const NOT_FOUND = "That project no longer exists.";
-const NOT_ALLOWED = "Only the project owner or an admin can do this.";
+// Round 77: Thai; "not found" vs "not yours" via access.js projectForWrite.
+const NOT_ALLOWED = DENIED.projectOwner;
 const CHECK_FIELDS = "Please fix the highlighted fields.";
 
 export async function createProjectAction(formData) {
@@ -59,8 +61,9 @@ export async function updateProjectAction(formData) {
   const viewer = await getProjectViewer();
   if (!viewer) return fail(SIGNED_OUT);
 
-  const project = await findViewableProject(viewer, str(formData.get("id")));
-  if (!project) return fail(NOT_FOUND);
+  const found = await projectForWrite(viewer, str(formData.get("id")));
+  if (found.error) return fail(projectScopeMessage(found.error));
+  const { project } = found;
   if (!canEdit(viewer, project)) return fail(NOT_ALLOWED);
 
   const parsed = await parseProjectForm(formData, {
@@ -80,8 +83,9 @@ export async function cancelProjectAction(formData) {
   const viewer = await getProjectViewer();
   if (!viewer) return fail(SIGNED_OUT);
 
-  const project = await findViewableProject(viewer, str(formData.get("id")));
-  if (!project) return fail(NOT_FOUND);
+  const found = await projectForWrite(viewer, str(formData.get("id")));
+  if (found.error) return fail(projectScopeMessage(found.error));
+  const { project } = found;
   if (!canCancel(viewer, project)) {
     return fail(project.status === "cancelled" ? "This project is already cancelled." : NOT_ALLOWED);
   }
@@ -99,8 +103,9 @@ export async function reopenProjectAction(formData) {
   const viewer = await getProjectViewer();
   if (!viewer) return fail(SIGNED_OUT);
 
-  const project = await findViewableProject(viewer, str(formData.get("id")));
-  if (!project) return fail(NOT_FOUND);
+  const found = await projectForWrite(viewer, str(formData.get("id")));
+  if (found.error) return fail(projectScopeMessage(found.error));
+  const { project } = found;
   if (!canReopen(viewer, project)) {
     return fail(project.status !== "cancelled" ? "This project is not cancelled." : NOT_ALLOWED);
   }
@@ -125,8 +130,9 @@ export async function togglePinAction(formData) {
   const viewer = await getProjectViewer();
   if (!viewer) return fail(SIGNED_OUT);
 
-  const project = await findViewableProject(viewer, str(formData.get("id")));
-  if (!project) return fail(NOT_FOUND);
+  const found = await projectForWrite(viewer, str(formData.get("id")));
+  if (found.error) return fail(projectScopeMessage(found.error));
+  const { project } = found;
 
   const removed = await ProjectPin.deleteOne({ account: viewer.id, project: project._id });
   if (removed.deletedCount > 0) {
@@ -188,8 +194,9 @@ export async function searchAccountsAction(query, exclude = []) {
 export async function projectDeleteSummaryAction(id) {
   const viewer = await getProjectViewer();
   if (!viewer) return fail(SIGNED_OUT);
-  const project = await findViewableProject(viewer, str(id));
-  if (!project) return fail(NOT_FOUND);
+  const found = await projectForWrite(viewer, str(id));
+  if (found.error) return fail(projectScopeMessage(found.error));
+  const { project } = found;
   if (!canDeleteProject(viewer, project)) return fail(NOT_ALLOWED);
   return { ok: true, name: project.name, counts: await projectDeleteSummary(project._id) };
 }
@@ -202,8 +209,9 @@ export async function projectDeleteSummaryAction(id) {
 export async function deleteProjectAction(id, typedName) {
   const viewer = await getProjectViewer();
   if (!viewer) return fail(SIGNED_OUT);
-  const project = await findViewableProject(viewer, str(id));
-  if (!project) return fail(NOT_FOUND);
+  const found = await projectForWrite(viewer, str(id));
+  if (found.error) return fail(projectScopeMessage(found.error));
+  const { project } = found;
   if (!canDeleteProject(viewer, project)) return fail(NOT_ALLOWED);
   if (!typedNameMatches(str(typedName), project.name)) return fail("พิมพ์ชื่อโปรเจกต์ให้ตรงกันทุกตัวอักษรเพื่อยืนยัน");
   try {

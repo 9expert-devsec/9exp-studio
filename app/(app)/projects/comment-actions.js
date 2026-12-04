@@ -4,7 +4,7 @@
 // export ONLY the actions below. Rules: lib/tasks/comments.js. No Activity entries.
 
 import mongoose from "mongoose";
-import { WRITE_FORBIDDEN, WRITE_NOT_FOUND, getProjectViewer, taskReadAccess } from "@/lib/projects/access";
+import { DENIED, WRITE_FORBIDDEN, WRITE_NOT_FOUND, getProjectViewer, taskReadAccess } from "@/lib/projects/access";
 import { canDeleteComment, canEditComment } from "@/lib/tasks/comments";
 import Task from "@/models/Task";
 import TaskComment, { COMMENT_MAX } from "@/models/TaskComment";
@@ -61,7 +61,7 @@ export async function addCommentAction(taskId, text) {
 export async function editCommentAction(commentId, text) {
   const scope = await writableComment(commentId);
   if (scope.error) return fail(scope.error);
-  if (!canEditComment(scope.viewer, scope.comment)) return fail("You can only edit your own comments.");
+  if (!canEditComment(scope.viewer, scope.comment)) return fail(DENIED.ownComment);
   const t = cleanText(text);
   if (t.error) return fail(t.error);
   if (t.text === scope.comment.text) return { ok: true };
@@ -73,7 +73,7 @@ export async function editCommentAction(commentId, text) {
 export async function deleteCommentAction(commentId) {
   const scope = await writableComment(commentId);
   if (scope.error) return fail(scope.error);
-  if (!canDeleteComment(scope.viewer, scope.comment)) return fail("You can't delete this comment.");
+  if (!canDeleteComment(scope.viewer, scope.comment)) return fail(DENIED.deleteComment);
   await TaskComment.updateOne({ _id: scope.comment._id, deletedAt: null }, { $set: { deletedAt: new Date(), deletedBy: scope.viewer.id } });
   return { ok: true };
 }

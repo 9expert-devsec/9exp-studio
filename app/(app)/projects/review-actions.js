@@ -25,6 +25,7 @@ import {
   WRITE_NOT_FOUND,
   projectForWrite,
   writeScopeMessage,
+  DENIED,
 } from "@/lib/projects/access";
 import { recomputeRollups } from "@/lib/projects/progress";
 import { canOverrideTaskStatus } from "@/lib/permissions";
@@ -56,7 +57,7 @@ const idStr = (v) => (v ? String(v) : "");
 const oid = (id) => new mongoose.Types.ObjectId(id);
 const SIGNED_OUT = "Your session has expired. Please sign in again.";
 const NOT_FOUND = WRITE_NOT_FOUND; // round 76.2
-const PROJECT_CANCELLED = "This project is cancelled. Reopen it to change its tasks.";
+const PROJECT_CANCELLED = DENIED.taskProjectCancelled;
 
 async function loadScope(formData) {
   const viewer = await getProjectViewer();
@@ -104,7 +105,7 @@ export async function loadReviewFormAction(projectId, contentId, taskId) {
   if (scope.error) return fail(scope.error);
   const { viewer, project, task } = scope;
   if (!isReviewType(task.type)) return fail("This task type has no review.");
-  if (!canChangeTaskStatus(viewer, project, task)) return fail("You can't submit this task for review.");
+  if (!canChangeTaskStatus(viewer, project, task)) return fail(DENIED.submitReview);
 
   // Resubmit or full cycle: decided here from the stored cycles (lib/tasks/reviews.js resubmitBase).
   const prev = resubmitBase(await loadCycles(task._id));
@@ -156,7 +157,7 @@ export async function submitReviewAction(formData) {
   const { viewer, project, content, task } = scope;
   if (!isReviewType(task.type)) return fail("This task type has no review.");
   if (!canChangeTaskStatus(viewer, project, task)) {
-    return fail(project.status === "cancelled" ? PROJECT_CANCELLED : "Only the task's creator or assignee, the project owner or an admin can submit it.");
+    return fail(project.status === "cancelled" ? PROJECT_CANCELLED : DENIED.submitReview);
   }
   const move = submitMove(viewer, project, task);
   if (!move.ok) return fail(move.reason);

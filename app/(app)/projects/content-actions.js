@@ -4,7 +4,7 @@
 // Export ONLY the content actions; helpers stay module-private.
 //
 // Like the project actions, each one re-reads the viewer from the DB, re-loads the
-// project with findViewableProject (missing / not viewable → "not found"), and
+// project with projectForWrite (round 77: missing → "not found", not yours → "no right"), and
 // re-checks lib/projects/access.js. A contentId is only ever looked up together
 // with its project (findProjectContent).
 
@@ -18,7 +18,10 @@ import {
   canEditContent,
   canReorderContent,
   findProjectContent,
-  findViewableProject,
+  CONTENT_GONE,
+  DENIED,
+  projectForWrite,
+  projectScopeMessage,
   getProjectViewer,
 } from "@/lib/projects/access";
 import { appendedSortOrder, insertAfter, orderWrites, sortByOrder, validateReorder } from "@/lib/projects/order";
@@ -40,10 +43,10 @@ import Task from "@/models/Task";
 const fail = (error, fieldErrors) => ({ ok: false, error, ...(fieldErrors ? { fieldErrors } : {}) });
 const str = (v) => (typeof v === "string" ? v : "");
 const SIGNED_OUT = "Your session has expired. Please sign in again.";
-const PROJECT_NOT_FOUND = "That project no longer exists.";
-const CONTENT_NOT_FOUND = "That content item no longer exists.";
-const PROJECT_CANCELLED = "This project is cancelled. Reopen it to change its content.";
-const NOT_ALLOWED = "Only the project owner, the item's creator or an admin can do this.";
+// Round 77: Thai; "not found" vs "not yours" via access.js projectForWrite.
+const CONTENT_NOT_FOUND = CONTENT_GONE;
+const PROJECT_CANCELLED = DENIED.contentProjectCancelled;
+const NOT_ALLOWED = DENIED.contentOwner;
 const CHECK_FIELDS = "Please fix the highlighted fields.";
 
 // Numbering: Project.contentSeq, atomic and never reused (lib/projects/sequence.js).
@@ -60,10 +63,11 @@ const siblingContents = (project, session = null) =>
 export async function reorderContentAction(projectId, orderedIds) {
   const viewer = await getProjectViewer();
   if (!viewer) return fail(SIGNED_OUT);
-  const project = await findViewableProject(viewer, str(projectId));
-  if (!project) return fail(PROJECT_NOT_FOUND);
+  const found = await projectForWrite(viewer, str(projectId));
+  if (found.error) return fail(projectScopeMessage(found.error));
+  const { project } = found;
   if (!canReorderContent(viewer, project)) {
-    return fail(project.status === "cancelled" ? PROJECT_CANCELLED : "Only the project owner or an admin can reorder content.");
+    return fail(project.status === "cancelled" ? PROJECT_CANCELLED : DENIED.reorder);
   }
 
   const current = await siblingContents(project);
@@ -87,8 +91,9 @@ export async function reorderContentAction(projectId, orderedIds) {
 export async function duplicateContentAction(formData) {
   const viewer = await getProjectViewer();
   if (!viewer) return fail(SIGNED_OUT);
-  const project = await findViewableProject(viewer, str(formData.get("projectId")));
-  if (!project) return fail(PROJECT_NOT_FOUND);
+  const found = await projectForWrite(viewer, str(formData.get("projectId")));
+  if (found.error) return fail(projectScopeMessage(found.error));
+  const { project } = found;
   if (!canAddContent(viewer, project)) return fail(PROJECT_CANCELLED);
   const content = await findProjectContent(project, str(formData.get("contentId")));
   if (!content) return fail(CONTENT_NOT_FOUND);
@@ -157,8 +162,9 @@ export async function createContentAction(formData) {
   const viewer = await getProjectViewer();
   if (!viewer) return fail(SIGNED_OUT);
 
-  const project = await findViewableProject(viewer, str(formData.get("projectId")));
-  if (!project) return fail(PROJECT_NOT_FOUND);
+  const found = await projectForWrite(viewer, str(formData.get("projectId")));
+  if (found.error) return fail(projectScopeMessage(found.error));
+  const { project } = found;
   if (!canAddContent(viewer, project)) return fail(PROJECT_CANCELLED);
 
   const parsed = parseContentForm(formData);
@@ -183,8 +189,9 @@ export async function updateContentAction(formData) {
   const viewer = await getProjectViewer();
   if (!viewer) return fail(SIGNED_OUT);
 
-  const project = await findViewableProject(viewer, str(formData.get("projectId")));
-  if (!project) return fail(PROJECT_NOT_FOUND);
+  const found = await projectForWrite(viewer, str(formData.get("projectId")));
+  if (found.error) return fail(projectScopeMessage(found.error));
+  const { project } = found;
 
   const content = await findProjectContent(project, str(formData.get("contentId")));
   if (!content) return fail(CONTENT_NOT_FOUND);
@@ -214,8 +221,9 @@ export async function deleteContentAction(formData) {
   const viewer = await getProjectViewer();
   if (!viewer) return fail(SIGNED_OUT);
 
-  const project = await findViewableProject(viewer, str(formData.get("projectId")));
-  if (!project) return fail(PROJECT_NOT_FOUND);
+  const found = await projectForWrite(viewer, str(formData.get("projectId")));
+  if (found.error) return fail(projectScopeMessage(found.error));
+  const { project } = found;
 
   const content = await findProjectContent(project, str(formData.get("contentId")));
   if (!content) return fail(CONTENT_NOT_FOUND);
