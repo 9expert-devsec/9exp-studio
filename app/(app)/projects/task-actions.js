@@ -73,6 +73,7 @@ import { syncShootPlans } from "@/lib/tasks/shootPlanStore";
 import { moveSessionLocations } from "@/lib/tasks/production";
 import { recheckAssetDependents, recheckAssetTask, readinessOf } from "@/lib/tasks/assetFlowStore";
 import { deleteTaskCascade, taskDeleteSummary } from "@/lib/tasks/deleteStore";
+import { locationsSet, locationsText, parseLocations } from "@/lib/tasks/fileLocations";
 import { draftExitTarget } from "@/lib/tasks/assets";
 import { folderSuffixForType, parseFolderId } from "@/lib/tasks/folderId";
 import TaskFolder from "@/models/TaskFolder";
@@ -570,7 +571,14 @@ export async function runFlowAction(formData) {
   set.status = to;
   if (a.stamp) set[`flow.${a.stamp}`] = new Date();
   let fileLocation = "";
-  if (a.dialog === "fileLocation") {
+  if (a.dialog === "fileLocation" && task.type === "production") {
+    // Round 75: a Production may hold several File Locations (the first required,
+    // extras optional, no limit) — details.fileLocations + the first mirrored.
+    const parsed = parseLocations(str(formData.get("fileLocations")) || JSON.stringify([{ value: str(formData.get("fileLocation")) }]));
+    if (parsed.error) return fail(CHECK_FIELDS, { fileLocation: parsed.error });
+    Object.assign(set, locationsSet(parsed.locations));
+    fileLocation = locationsText(parsed.locations);
+  } else if (a.dialog === "fileLocation") {
     fileLocation = str(formData.get("fileLocation")).trim();
     if (!fileLocation) return fail(CHECK_FIELDS, { fileLocation: "ระบุ File Location" });
     if (fileLocation.length > FLOW_FILE_LOCATION_MAX) return fail(CHECK_FIELDS, { fileLocation: `ไม่เกิน ${FLOW_FILE_LOCATION_MAX} ตัวอักษร` });

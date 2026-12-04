@@ -675,13 +675,28 @@ function InfoColumn({ panel }) {
             </span>
           </Row>
         )}
-        {panel.fileLocation && (
+        {panel.fileLocations?.length > 1 ? (
+          // Round 75: a Production's File Locations, numbered, each with its copy button.
           <Row icon={HardDrive} label="File Location">
-            <span className="flex items-start gap-1">
-              <span className="min-w-0 break-all font-mono text-xs">{panel.fileLocation}</span>
-              <CopyButton value={panel.fileLocation} label="file location" />
-            </span>
+            <ol className="flex flex-col gap-1.5">
+              {panel.fileLocations.map((l) => (
+                <li key={l.id} className="flex items-start gap-1.5">
+                  <span className="w-4 shrink-0 text-right text-xs font-semibold text-fg-muted tabular-nums">{l.number}</span>
+                  <span className="min-w-0 flex-1 break-all font-mono text-xs">{l.value}</span>
+                  <CopyButton value={l.value} label={`file location ${l.number}`} />
+                </li>
+              ))}
+            </ol>
           </Row>
+        ) : (
+          panel.fileLocation && (
+            <Row icon={HardDrive} label="File Location">
+              <span className="flex items-start gap-1">
+                <span className="min-w-0 break-all font-mono text-xs">{panel.fileLocation}</span>
+                <CopyButton value={panel.fileLocation} label="file location" />
+              </span>
+            </Row>
+          )
         )}
         <Row icon={Clock} label="Created">
           {panel.created.atLabel}
@@ -947,7 +962,14 @@ function ClipInfoColumn({ panel }) {
             <span className="flex items-start gap-1">
               <span className="min-w-0">
                 <span className="block break-all font-mono text-xs">{panel.fileLocation}</span>
-                {clip.fileLocationFromProduction && <span className="text-[11px] text-fg-muted">จาก Production</span>}
+                {clip.fileLocationFromProduction && (
+                  <span className="text-[11px] text-fg-muted">
+                    จาก Production{clip.fileLocationNumber ? ` · ที่ ${clip.fileLocationNumber}` : ""}
+                  </span>
+                )}
+                {clip.fileLocationFellBack && (
+                  <span className="block text-[11px] text-warning">ที่เลือกไว้ถูกลบออกจาก Production แล้ว — ใช้ที่ 1 แทน</span>
+                )}
               </span>
               <CopyButton value={panel.fileLocation} label="file location" />
             </span>

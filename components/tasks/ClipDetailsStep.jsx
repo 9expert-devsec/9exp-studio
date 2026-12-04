@@ -2,9 +2,9 @@
 
 // Create / Edit Task — Step 2 "Task Detail" for Clip (Figma node 126:2318).
 // Controlled by the drawer (values + setField), so Back → Step 1 → Add details
-// keeps everything. Sections: Video Overview (round 60: + ความยาวคลิป,
-// วัตถุประสงค์คลิป) · Brief & References · Related ·
-// Related Production (round 45) · Work & Assign · Reviewer Assign · Timeline.
+// keeps everything. Sections (round 75 order): Video Overview (round 60: +
+// ความยาวคลิป, วัตถุประสงค์คลิป) · Related Production (round 45; + File Location,
+// round 75) · Brief & References · Related · Work & Assign · Reviewer Assign · Timeline.
 // Candidate lists (assignee,
 // reviewers) and option lists come from the server; the save re-validates all of
 // it (lib/tasks/details.js).
@@ -36,6 +36,7 @@ export const emptyClipDetails = (relatedProduction = "") => ({
   referenceUrl: "",
   related: null, // ONE item: { kind, refId, code, name, iconUrl, isInhouse } (lib/tasks/related.js)
   relatedProduction, // a Production task id of this project, or "" (round 45)
+  productionLocationId: "", // round 75: which of the Production's File Locations ("" = its first)
   workLevel: "",
   assignee: "",
   contentReviewer: "",
@@ -55,7 +56,7 @@ export const emptyClipDetails = (relatedProduction = "") => ({
 export default function ClipDetailsStep({ values, setField, errors, projectId, options, people, productions = [], focusField = "" }) {
   // Round 59: the one Clip File Location rule (lib/tasks/clipFlow.js clipFileLocation).
   const linkedLocation = clipFileLocation(
-    { relatedProductionId: values.relatedProduction, fileLocation: values.fileLocation },
+    { relatedProductionId: values.relatedProduction, fileLocation: values.fileLocation, productionLocationId: values.productionLocationId || null },
     productions.find((p) => p.id === values.relatedProduction) ?? null
   );
   // Opened from Task Detail "เชื่อม": bring the Related Production field into view.
@@ -145,34 +146,25 @@ export default function ClipDetailsStep({ values, setField, errors, projectId, o
           </div>
         </Field>
         <PurposeField value={values.purpose ?? ""} onChange={(v) => setField("purpose", v)} error={err("purpose")} />
-        {linkedLocation.fromProduction ? (
-          // Round 59: linked to a Production → ITS File Location (read-only); the
-          // clip's own stored value is kept (still posted unchanged), just not used.
-          <div className="min-w-0">
-            <p className={label}>
-              File Location <span className="font-normal text-fg-muted">· จาก Production</span>
-            </p>
-            <p
-              className={`rounded-[10px] border border-line bg-card-inset px-3 py-2.5 text-sm ${linkedLocation.value ? "break-all font-mono text-fg" : "text-fg-muted"}`}
-            >
-              {linkedLocation.value || "Production ยังไม่มี File Location"}
-            </p>
-          </div>
-        ) : (
-          <Field id="clip-file-location" title="File Location" error={err("fileLocation")}>
-            <textarea
-              id="clip-file-location"
-              rows={2}
-              maxLength={FILE_LOCATION_MAX}
-              placeholder="Path or link to the source files"
-              value={values.fileLocation}
-              onChange={(e) => setField("fileLocation", e.target.value)}
-              className={`${input} resize-y`}
-              aria-invalid={!!err("fileLocation") || undefined}
-              aria-describedby="clip-file-location-error"
-            />
-          </Field>
-        )}
+      </Section>
+
+      {/* Round 75: Related Production is the 2nd card, and File Location lives here. */}
+      <Section id="sec-related-production" title="Related Production" subtitle="The shoot this clip is edited from.">
+        <Field
+          id="clip-related-production"
+          title="Production task"
+          error={err("relatedProduction")}
+          hint="When it's marked เสร็จสมบูรณ์, this clip moves from รอ Source to รอตัดต่อ automatically."
+        >
+          <RelatedProductionPicker
+            id="clip-related-production"
+            productions={productions}
+            value={values.relatedProduction ?? ""}
+            onChange={(v) => setField("relatedProduction", v)}
+            error={err("relatedProduction")}
+          />
+        </Field>
+        <ClipLocationField linked={linkedLocation} values={values} setField={setField} error={err("fileLocation")} />
       </Section>
 
       <Section id="sec-brief" title="Brief & References" subtitle="Tell what it should be about and how it should look.">
@@ -205,23 +197,6 @@ export default function ClipDetailsStep({ values, setField, errors, projectId, o
           error={err("related")}
           legacyNote={!!values.relatedHadMultiple}
         />
-      </Section>
-
-      <Section id="sec-related-production" title="Related Production" subtitle="The shoot this clip is edited from.">
-        <Field
-          id="clip-related-production"
-          title="Production task"
-          error={err("relatedProduction")}
-          hint="When it's marked เสร็จสมบูรณ์, this clip moves from รอ Source to รอตัดต่อ automatically."
-        >
-          <RelatedProductionPicker
-            id="clip-related-production"
-            productions={productions}
-            value={values.relatedProduction ?? ""}
-            onChange={(v) => setField("relatedProduction", v)}
-            error={err("relatedProduction")}
-          />
-        </Field>
       </Section>
 
       <Section id="sec-work" title="Work & Assign" subtitle="Set the difficulty and who does the work.">
@@ -346,5 +321,61 @@ function PurposeField({ value, onChange, error }) {
       </div>
       <FieldError id="clip-purpose-error" error={error} />
     </fieldset>
+  );
+}
+
+/**
+ * Round 75 — the Clip's File Location, inside the Related Production card:
+ *   linked, 1 location   → read-only "File Location · จาก Production"
+ *   linked, 2+ locations → choose which one (1, 2, 3…; stored as productionLocationId)
+ *   linked, none yet     → "Production ยังไม่มี File Location"
+ *   not linked           → the Clip's own File Location input, as before
+ * If the chosen one was removed from the Production: location 1 + a small hint.
+ */
+function ClipLocationField({ linked, values, setField, error }) {
+  if (!linked.fromProduction) {
+    return (
+      <Field id="clip-file-location" title="File Location" error={error}>
+        <textarea
+          id="clip-file-location"
+          rows={2}
+          maxLength={FILE_LOCATION_MAX}
+          placeholder="Path or link to the source files"
+          value={values.fileLocation}
+          onChange={(e) => setField("fileLocation", e.target.value)}
+          className={`${input} resize-y`}
+          aria-invalid={!!error || undefined}
+          aria-describedby="clip-file-location-error"
+        />
+      </Field>
+    );
+  }
+  if (linked.count > 1) {
+    return (
+      <Field id="clip-production-location" title="File Location · จาก Production" hint={linked.fellBack ? "ที่เลือกไว้ถูกลบออกจาก Production แล้ว — ใช้ที่ 1 แทน" : "Production นี้มีหลาย File Location — เลือกที่ใช้กับคลิปนี้"}>
+        <select
+          id="clip-production-location"
+          value={linked.id ?? ""}
+          onChange={(e) => setField("productionLocationId", e.target.value)}
+          className={`${input} font-mono text-sm`}
+        >
+          {linked.options.map((o) => (
+            <option key={o.id} value={o.id}>
+              {o.number} · {o.value}
+            </option>
+          ))}
+        </select>
+      </Field>
+    );
+  }
+  return (
+    <div className="min-w-0">
+      <p className={label}>
+        File Location <span className="font-normal text-fg-muted">· จาก Production</span>
+      </p>
+      <p className={`rounded-[10px] border border-line bg-card-inset px-3 py-2.5 text-sm ${linked.value ? "break-all font-mono text-fg" : "text-fg-muted"}`}>
+        {linked.value || "Production ยังไม่มี File Location"}
+      </p>
+    </div>
   );
 }

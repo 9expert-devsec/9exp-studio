@@ -3,7 +3,8 @@
 // Create / Edit Task — Step 2 "Task Detail" for Production (Figma 208:185, rounds
 // 38 / 59). Controlled by the drawer (values + setField). Cards: Idea Content
 // (Brief · Idea = scriptUrl; round 60: Note = recordUrl removed) ·
-// Related · Roles & Assignments · ช่วงเวลางาน · Location. The save re-validates
+// Related · Roles & Assignments · ช่วงเวลางาน · Location · File Location (Edit only,
+// round 75). The save re-validates
 // everything (lib/tasks/details.js parseProductionDetails).
 //   - Videographer: one or more accounts whose role may do Production; the FIRST
 //     one becomes the task's assignee.
@@ -22,6 +23,7 @@ import RichTextEditor from "@/components/ui/RichTextEditor";
 import { FieldError, label } from "@/components/projects/ProjectForm";
 import { PRODUCTION_PEOPLE_MAX } from "@/lib/tasks/production";
 import LocationPicker from "@/components/tasks/LocationPicker";
+import FileLocationList from "@/components/tasks/FileLocationList";
 
 /** Empty Step 2 values (also the shape posted as `details` JSON). */
 export const emptyProductionDetails = () => ({
@@ -158,6 +160,24 @@ export default function ProductionDetailsStep({ values, setField, errors, projec
           />
         </Field>
       </Section>
+      {/* Round 75: Edit Task only (values.fileLocations comes from the stored task):
+          every File Location, numbered, each copyable; more can be added. Set first at
+          "ลงการ์ดแล้ว"; the save logs the change in Activity. */}
+      {Array.isArray(values.fileLocations) && (
+        <Section id="sec-production-files" title="File Location" subtitle="ไฟล์ที่ถ่ายแล้ว · เพิ่มได้หลายที่ ที่ 1 ใช้เป็นค่าหลัก">
+          <div>
+            <FileLocationList
+              id="production-file-locations"
+              value={values.fileLocations}
+              onChange={(next) => setField("fileLocations", next)}
+              requireFirst={values.fileLocations.length > 0}
+              invalid={!!err("fileLocations")}
+              describedBy="production-file-locations-error"
+            />
+            <FieldError id="production-file-locations-error" error={err("fileLocations")} />
+          </div>
+        </Section>
+      )}
     </div>
   );
 }

@@ -11,6 +11,7 @@
 // (setShootAction, advance at ยังไม่เริ่ม); submit / resubmit → the round-46
 // review dialog; review → the Reviews tab; copy → clipboard.
 
+import FileLocationList from "@/components/tasks/FileLocationList";
 import { useState, useTransition } from "react";
 import {
   CalendarDays,
@@ -206,7 +207,13 @@ function ActionButton({ panel, button, outline, onReview }) {
         <ReviewDialog task={{ id: panel.id, projectId: panel.projectId, contentId: panel.contentId }} open onClose={close} mode={dialog} />
       )}
       {dialog === "set_shoot" && <ShootDialog panel={panel} open onClose={close} advance />}
-      {dialog === "fileLocation" && <FileLocationDialog panel={panel} open onClose={close} onSave={(fl) => run({ fileLocation: fl })} />}
+      {dialog === "fileLocation" &&
+        (panel.type === "production" ? (
+          // Round 75: a Production may hold several File Locations.
+          <ProductionLocationsDialog panel={panel} open onClose={close} onSave={(list) => run({ fileLocations: JSON.stringify(list) })} />
+        ) : (
+          <FileLocationDialog panel={panel} open onClose={close} onSave={(fl) => run({ fileLocation: fl })} />
+        ))}
     </>
   );
 }
@@ -299,7 +306,63 @@ function ShootForm({ panel, advance, onDone }) {
   );
 }
 
-/** File Location* before "ลงการ์ดแล้ว" / "ยืนยันไฟล์เข้าโฟลเดอร์" (pre-filled from the task). */
+/**
+ * Round 75 — Production "ลงการ์ดแล้ว": File Location 1 (required, pre-filled from the
+ * task) + "+ เพิ่ม File Location" for more (optional, no limit).
+ */
+function ProductionLocationsDialog({ panel, open, onClose, onSave }) {
+  return (
+    <Modal open={open} onClose={onClose} title="File Location" description={panel.title} size="md">
+      <ProductionLocationsForm initial={panel.fileLocations ?? []} onSave={onSave} onDone={onClose} />
+    </Modal>
+  );
+}
+
+function ProductionLocationsForm({ initial, onSave, onDone }) {
+  const [list, setList] = useState(() => (initial.length ? initial.map(({ id, value }) => ({ id, value })) : []));
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
+  const save = async (e) => {
+    e.preventDefault();
+    const rows = list.length ? list : [];
+    if (!rows[0]?.value?.trim()) return setError("ระบุ File Location");
+    setPending(true);
+    const res = await onSave(rows.map((r) => ({ id: r.id, value: r.value.trim() })).filter((r, i) => i === 0 || r.value));
+    setPending(false);
+    if (res?.ok) onDone();
+    else setError(res?.fieldErrors?.fileLocation ?? res?.error ?? "Something went wrong.");
+  };
+  return (
+    <form onSubmit={save} noValidate className="flex flex-col gap-5">
+      <div>
+        <p className={label}>
+          File Location <span className="text-danger" aria-hidden="true">*</span>
+          <span className="font-normal text-fg-muted"> · ที่แรกบังคับ เพิ่มได้ไม่จำกัด</span>
+        </p>
+        <FileLocationList
+          id="flow-file-location"
+          value={list}
+          onChange={(v) => {
+            setList(v);
+            if (error) setError("");
+          }}
+          invalid={!!error}
+          describedBy="flow-file-location-error"
+        />
+        <FieldError id="flow-file-location-error" error={error} />
+      </div>
+      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <button type="button" onClick={onDone} className={buttonClass("outline")}>Cancel</button>
+        <button type="submit" disabled={pending} className={buttonClass("primary")}>
+          {pending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+          บันทึก
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/** File Location* before "ยืนยันไฟล์เข้าโฟลเดอร์" (Photo; pre-filled from the task). */
 function FileLocationDialog({ panel, open, onClose, onSave }) {
   return (
     <Modal open={open} onClose={onClose} title="File Location" description={panel.title} size="md">
