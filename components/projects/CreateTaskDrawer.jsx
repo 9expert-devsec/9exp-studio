@@ -85,11 +85,11 @@ export default function CreateTaskDrawer({ returnFocusId, drawer, ...rest }) {
   const focus = sp.get("focus") ?? "";
   const close = () => {
     const { pathname, search, hash } = window.location;
-    window.history.replaceState(null, "", `${pathname}${withSearchParams(search, { newTask: null, editTask: null, focus: null })}${hash}`);
+    window.history.replaceState(null, "", `${pathname}${withSearchParams(search, { newTask: null, editTask: null, focus: null, fromAsset: null })}${hash}`);
   };
   return (
     <Drawer open={urlOpen && !!drawer} labelledBy={TITLE_ID} returnFocusId={returnFocusId} onClose={close} liveHold>
-      {drawer && <TaskForm key={drawer.editing?.id ?? "new"} drawer={drawer} focus={focus} {...rest} />}
+      {drawer && <TaskForm key={drawer.editing?.id ?? `new:${drawer.prefill?.key ?? ""}`} drawer={drawer} focus={focus} {...rest} />}
     </Drawer>
   );
 }
@@ -109,13 +109,20 @@ function TaskForm({ projectId, contentId, projectName, contentName, allowedTypes
   const [step, setStep] = useState(focusField ? 2 : 1);
   // Round 37: once Step 2 has been opened, its values are part of the save even
   // when the user goes Back and submits from Step 1 (they were silently dropped).
-  const [detailsOpened, setDetailsOpened] = useState(!!focusField);
+  // Round 80: a create started from a library item (Content Inventory "สร้างโพสต์")
+  // carries that item as a Related Asset + its Related; they count as Step 2
+  // values from the start, so a save from Step 1 keeps them. Nothing is written
+  // before Save.
+  const prefill = !isEdit && drawer.prefill && DETAIL_FORMS[drawer.prefill.type] && (!fixedType || fixedType === drawer.prefill.type) ? drawer.prefill : null;
+  const [detailsOpened, setDetailsOpened] = useState(!!focusField || !!prefill);
   const [title, setTitle] = useState(editing?.title ?? "");
   const [type, setType] = useState(editing?.type ?? fixedType);
   const [details, setDetails] = useState(() =>
     editing && DETAIL_FORMS[editing.type]
       ? { ...DETAIL_FORMS[editing.type].empty(), ...editing.details, __type: editing.type }
-      : null
+      : prefill
+        ? { ...DETAIL_FORMS[prefill.type].empty(drawer), ...prefill.details, __type: prefill.type }
+        : null
   );
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState("");
@@ -256,6 +263,13 @@ function TaskForm({ projectId, contentId, projectName, contentName, allowedTypes
             errors={errors}
             fallback={{ projectName, contentName }}
           />
+        )}
+        {step === 1 && prefill && details?.__type === type && (details.relatedAssets ?? []).length > 0 && (
+          <p className="rounded-[12px] border border-line bg-card-inset px-3.5 py-2.5 text-sm text-fg">
+            ผูก <strong>{details.relatedAssets.map((a) => a.title).join(", ")}</strong> เป็น Related Asset แล้ว
+            {details.related ? <> · Related: {details.related.name || details.related.code}</> : null}
+            <span className="block text-xs text-fg-muted">ดูหรือแก้ได้ใน Step 2 · ยังไม่บันทึกจนกว่าจะกดสร้าง</span>
+          </p>
         )}
         {step === 1 ? (
           <StepBasics
