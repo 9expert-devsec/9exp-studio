@@ -22,9 +22,11 @@ function isEditing() {
 
 /**
  * @param {string | null} scope  "task:<id>" · "project:<id>" · "global" (null = off)
- * @param {{ interval?: number, onChange?: () => void }} [opts]  onChange replaces the default refresh
+ * @param {{ interval?: number, onChange?: () => void, hold?: boolean }} [opts]  onChange replaces the
+ *   default refresh; hold: false = never wait for an open form (round 83: the bell only
+ *   re-reads its own small list, it can't reset anything on the page)
  */
-export default function useLiveRefresh(scope, { interval = POLL_MS, onChange } = {}) {
+export default function useLiveRefresh(scope, { interval = POLL_MS, onChange, hold = true } = {}) {
   const router = useRouter();
   const onChangeRef = useRef(onChange);
   useEffect(() => {
@@ -62,7 +64,7 @@ export default function useLiveRefresh(scope, { interval = POLL_MS, onChange } =
         outcome = res.redirected && new URL(res.url).pathname === "/login" ? "stop" : pollOutcome(res.status);
         if (outcome === "ok") {
           const { version } = await res.json();
-          const d = liveDecision({ known, version, editing: isEditing() });
+          const d = liveDecision({ known, version, editing: hold && isEditing() });
           if (d === "baseline") known = version;
           else if (d === "refresh") {
             known = version;
@@ -96,7 +98,7 @@ export default function useLiveRefresh(scope, { interval = POLL_MS, onChange } =
       document.removeEventListener("visibilitychange", onReturn);
       window.removeEventListener("focus", onReturn);
     };
-  }, [scope, interval, router]);
+  }, [scope, interval, hold, router]);
 }
 
 /** Drop-in: <LiveRefresh scope="project:…" /> in any page (renders nothing). */

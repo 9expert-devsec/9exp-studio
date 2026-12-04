@@ -1,9 +1,10 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { Bell, Menu, Settings, X } from "lucide-react";
+import { Menu, Settings, X } from "lucide-react";
 import StudioLogo from "@/components/brand/StudioLogo";
 import GlobalSearch from "@/components/search/GlobalSearch";
+import NotificationBell from "@/components/notifications/NotificationBell";
 import IconButton from "@/components/ui/IconButton";
 import { ActiveNavItems, NavItems, RouteChangeEffect } from "./PathnameBits";
 import ThemeToggle from "./ThemeToggle";
@@ -135,7 +136,8 @@ export default function AppShell({ children, teamSlot, userMenuSlot }) {
             <div className="ml-auto flex items-center gap-1.5">
               {/* Round 82: Global Search (command palette) replaced the disabled Search button. */}
               <GlobalSearch />
-              <IconButton icon={Bell} label="Notifications" title="Notifications are coming soon" disabled />
+              {/* Round 83: notifications (bell + panel, real-time via the live marker). */}
+              <NotificationBell />
               <IconButton icon={Settings} label="Account settings" href="/account" />
               <ThemeToggle />
               {userMenuSlot}

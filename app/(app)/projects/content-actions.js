@@ -8,6 +8,7 @@
 // re-checks lib/projects/access.js. A contentId is only ever looked up together
 // with its project (findProjectContent).
 
+import { deleteTaskNotifications } from "@/lib/notifications/store";
 import mongoose from "mongoose";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
@@ -240,6 +241,7 @@ export async function deleteContentAction(formData) {
   const taskIds = (await Task.find({ content: content._id, project: project._id }).select("_id").lean()).map((t) => t._id);
   await Task.deleteMany({ content: content._id, project: project._id });
   await deleteActivity(taskIds);
+  await deleteTaskNotifications(taskIds); // round 83
   await deleteReviews(taskIds);
   await deleteComments(taskIds);
   await deleteWorkEntries(taskIds);

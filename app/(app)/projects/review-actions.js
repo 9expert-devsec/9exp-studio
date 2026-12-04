@@ -47,6 +47,7 @@ import {
 } from "@/lib/tasks/reviews";
 import { canTransition, taskHasRelatedAssets } from "@/lib/tasks/transitions";
 import Role from "@/models/Role";
+import { notifyReviewSubmitted, notifyVerdict } from "@/lib/notifications/store";
 import Task from "@/models/Task";
 import TaskReview from "@/models/TaskReview";
 import User from "@/models/User";
@@ -221,6 +222,7 @@ export async function submitReviewAction(formData) {
       },
     },
   ]);
+  await notifyReviewSubmitted(task._id, cycle.cycleNo, viewer.id); // round 83: ส่งงานให้ตรวจ
 
   await recomputeRollups({ projectId: project._id, contentId: content._id });
   await recheckAssetDependents([task._id]); // round 49: every status write
@@ -274,6 +276,7 @@ export async function recordVerdictAction(formData) {
     type: "review_verdict",
     data: { cycleNo: cycle.cycleNo, section: sectionLabel(task.type, section), verdict: v.verdict, feedback: v.feedback, reviewerName, onBehalf: who.onBehalf },
   });
+  await notifyVerdict(cycle._id, section, v.verdict, viewer.id); // round 83: ผลรีวิว
 
   // Every section decided → close the cycle and move the task (System).
   const fresh = await TaskReview.findById(cycle._id).lean();

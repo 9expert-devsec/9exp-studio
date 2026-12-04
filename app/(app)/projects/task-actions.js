@@ -23,6 +23,7 @@
 
 import { after } from "next/server";
 import { recordRecent } from "@/lib/search/recents";
+import { notifyAssigned } from "@/lib/notifications/store";
 import { refresh } from "next/cache";
 import {
   canChangeTaskStatus,
@@ -282,6 +283,7 @@ export async function createTaskAction(formData) {
     return fail("Could not number this task — please try again.");
   }
   await logActivity({ task: task._id, project: project._id, actor: viewer.id, type: "created", data: {} });
+  await notifyAssigned(null, task, viewer.id); // round 83: มอบหมายงาน
   if (autoStatus) await logActivity(shootStatusEntry(task, project, status, autoStatus, more.details.shootSessions.length));
   // Round 57.1: one linked Work Plan block per session × Studio person.
   if (type === "production") await syncShootPlans(task, viewer.id);
@@ -417,6 +419,7 @@ export async function updateTaskAction(formData) {
   const peopleKeys = editPeopleKeys(before, after);
   const names = peopleKeys.length ? await peopleNames(peopleKeys) : undefined;
   await logActivity(editEntries(before, after, { actor: viewer.id, names }));
+  await notifyAssigned(task, { ...task, ...set }, viewer.id); // round 83: newly added people
   if (target) {
     await logActivity({
       task: task._id,
@@ -869,6 +872,7 @@ export async function duplicateTaskAction(formData) {
   }
   if (!copy) return fail("Could not number this task — please try again.");
   await logActivity({ task: copy._id, project: project._id, actor: viewer.id, type: "created", data: { duplicatedFrom: task.title } });
+  await notifyAssigned(null, copy, viewer.id); // round 83: มอบหมายงาน
   // Round 45: the copy keeps the Related Production link and starts at รอ Source.
   await applySourceReadyForClip(copy);
   // Round 64.1: no dates are copied (lib/tasks/duplicate.js) — no shoot sessions,
