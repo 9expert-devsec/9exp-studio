@@ -8,7 +8,9 @@ import { ProjectTabs } from "@/components/projects/ProjectSectionNav";
 import { PROJECT_SCROLL_ID } from "@/components/projects/projectTopStyles";
 import PinnedShellGuard from "@/components/shell/PinnedShellGuard";
 import { ProjectTopSkeleton } from "@/components/projects/Skeletons";
-import { loadProjectDetail } from "@/lib/projects/queries";
+import { after } from "next/server";
+import { loadProjectContext, loadProjectDetail } from "@/lib/projects/queries";
+import { recordRecent } from "@/lib/search/recents";
 
 // Shared by /projects/[id] (Content, default), /overview, /timeline, /content/new,
 // /content/[contentId] and /content/[contentId]/edit: breadcrumb + header card +
@@ -57,6 +59,10 @@ async function ProjectTop({ params }) {
   const { id } = await params;
   const project = await loadProjectDetail(id);
   if (!project) notFound();
+  // Round 82: Global Search "เปิดล่าสุด" — entering a project (the layout renders
+  // once per project, not per tab). Recorded after the response.
+  const ctx = await loadProjectContext(id);
+  after(() => recordRecent(ctx.viewer, "project", id));
 
   return (
     <>

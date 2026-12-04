@@ -8,7 +8,9 @@ import { ContentListSkeleton } from "@/components/projects/Skeletons";
 import { buttonClass } from "@/components/ui/Button";
 import TaskDetailPanel from "@/components/tasks/TaskDetailPanel";
 import { parseTaskFilters } from "@/lib/projects/filters";
+import { after } from "next/server";
 import { loadContentDetail, loadProjectContext } from "@/lib/projects/queries";
+import { recordRecent } from "@/lib/search/recents";
 
 export const metadata = {
   title: "Content · 9Expert Studio",
@@ -36,6 +38,8 @@ async function ContentDetail({ params, searchParams }) {
   const filters = { ...parseTaskFilters(await searchParams), task: "" };
   const content = await loadContentDetail(ctx, contentId, filters);
   if (!content) notFound();
+  // Round 82: Global Search "เปิดล่าสุด" (after the response).
+  after(() => recordRecent(ctx.viewer, "content", contentId));
 
   return (
     <div className="flex flex-col gap-6">

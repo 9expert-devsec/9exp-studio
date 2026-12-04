@@ -126,7 +126,7 @@ export function AllTasksView({ f, data, header = null }) {
       <div className={TOP}>
         {header}
         <Tabs f={f} counts={data.counts} />
-        <AllTasksToolbar projects={data.projects} people={data.people} />
+        <AllTasksToolbar projects={data.projects} people={data.people} relLabel={data.relLabel ?? ""} />
       </div>
       <div className={BODY}>
         {calendar ? <AllTasksCalendar f={f} data={data} /> : <AllTasksTable f={f} data={data} />}

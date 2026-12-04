@@ -20,19 +20,24 @@ const getSnapshot = () => document.documentElement.classList.contains("dark");
 // A device that stored "light" re-renders right after hydration from getSnapshot.
 const getServerSnapshot = () => true;
 
+/**
+ * Flip light / dark (remembered per device). Round 82: shared with Global Search's
+ * "สลับธีม สว่าง / มืด" command — one mechanism.
+ */
+export function toggleTheme() {
+  const next = !document.documentElement.classList.contains("dark");
+  document.documentElement.classList.toggle("dark", next);
+  try {
+    localStorage.setItem("theme", next ? "dark" : "light");
+  } catch {
+    // Storage blocked (private mode etc.): theme still applies for this page view.
+  }
+  window.dispatchEvent(new Event(EVENT));
+}
+
 export default function ThemeToggle() {
   const isDark = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
-
-  const toggle = () => {
-    const next = !isDark;
-    document.documentElement.classList.toggle("dark", next);
-    try {
-      localStorage.setItem("theme", next ? "dark" : "light");
-    } catch {
-      // Storage blocked (private mode etc.): theme still applies for this page view.
-    }
-    window.dispatchEvent(new Event(EVENT));
-  };
+  const toggle = toggleTheme;
 
   return (
     <IconButton

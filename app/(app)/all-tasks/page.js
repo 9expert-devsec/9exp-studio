@@ -9,6 +9,7 @@ import PageHeader from "@/components/ui/PageHeader";
 import { getProjectViewer } from "@/lib/projects/access";
 import { loadAllTasks, loadAllTasksCalendar } from "@/lib/tasks/allTasks";
 import { parseAllTasks } from "@/lib/tasks/allTasksFilters";
+import { relatedLabel } from "@/lib/search/server";
 
 export const metadata = {
   title: "All Tasks · 9Expert Studio",
@@ -60,6 +61,6 @@ async function AllTasksData({ searchParams }) {
   const viewer = await getProjectViewer();
   if (!viewer) redirect("/login");
   const f = parseAllTasks(await searchParams);
-  const data = f.view === "calendar" ? await loadAllTasksCalendar(viewer, f) : await loadAllTasks(viewer, f);
-  return <AllTasksView f={f} data={data} />;
+  const [data, relLabel] = await Promise.all([f.view === "calendar" ? loadAllTasksCalendar(viewer, f) : loadAllTasks(viewer, f), relatedLabel(f.rel)]);
+  return <AllTasksView f={f} data={{ ...data, relLabel }} />;
 }

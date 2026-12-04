@@ -21,6 +21,8 @@
 // their own sequence and never touch a project's progress (recomputeRollups
 // returns at once without a project).
 
+import { after } from "next/server";
+import { recordRecent } from "@/lib/search/recents";
 import { refresh } from "next/cache";
 import {
   canChangeTaskStatus,
@@ -952,7 +954,10 @@ export async function loadTaskActivityAction(taskId, filter, cursor) {
 export async function loadTaskPanelAction(taskId) {
   const viewer = await getProjectViewer();
   if (!viewer) return fail(SIGNED_OUT);
-  return { ok: true, panel: await loadTaskPanel(viewer, str(taskId)) };
+  const panel = await loadTaskPanel(viewer, str(taskId));
+  // Round 82: Global Search "เปิดล่าสุด" (after the response; never blocks the panel).
+  if (panel) after(() => recordRecent(viewer, "task", str(taskId)));
+  return { ok: true, panel };
 }
 
 /**

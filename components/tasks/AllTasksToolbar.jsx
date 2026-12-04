@@ -21,7 +21,7 @@ const idle = "border-line bg-card text-fg hover:bg-card-inset";
 const on = "border-brand-500 bg-accent-soft text-accent-fg";
 
 /** @param {{ projects: {id:string,label:string,icon?:string}[], people: {id:string,label:string,avatarUrl:string|null}[] }} props */
-export default function AllTasksToolbar({ projects, people }) {
+export default function AllTasksToolbar({ projects, people, relLabel = "" }) {
   const router = useRouter();
   const f = useAllTasksState();
   const [, startTransition] = useTransition();
@@ -91,6 +91,21 @@ export default function AllTasksToolbar({ projects, people }) {
           </span>
         )}
       </button>
+
+      {/* Round 82: Related course / program / skill from Global Search (?rel=) — removable. */}
+      {f.rel && (
+        <span className={`${TOOLBAR_H} inline-flex max-w-[22rem] items-center gap-1.5 rounded-[10px] border border-[#ff7a33] bg-[#fff1e8] pl-3 pr-1 text-sm font-medium text-[#c2410c] dark:bg-brand-500/15 dark:text-brand-300`}>
+          <span className="truncate">Related: {relLabel || f.rel}</span>
+          <button
+            type="button"
+            aria-label={`ล้างตัวกรอง Related ${relLabel || f.rel}`}
+            onClick={() => go({ rel: "" })}
+            className="flex size-7 shrink-0 items-center justify-center rounded-[8px] hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-brand-500 dark:hover:bg-white/10"
+          >
+            <X className="size-4" aria-hidden="true" />
+          </button>
+        </span>
+      )}
 
       {/* Round 57: no grouping in the calendar (the param stays for the way back). */}
       {f.view !== "calendar" && <GroupMenu options={groupsFor(f)} value={f.group} onPick={(group) => go({ group })} />}
