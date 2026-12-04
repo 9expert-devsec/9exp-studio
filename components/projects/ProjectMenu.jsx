@@ -67,6 +67,12 @@ function ActionMenu({ label, open, setOpen, onToggle, className = "", children, 
   const buttonRef = useRef(null);
   const menuRef = useRef(null);
   const menuId = useId();
+  // Round 77: where the open menu is portalled. Inside a modal <dialog> (Task
+  // Detail is a Drawer opened with showModal()) the dialog is in the browser's top
+  // layer and everything outside it is inert — a menu portalled to <body> rendered
+  // UNDER the panel (invisible, unclickable). So: the trigger's open <dialog>,
+  // else <body> (project cards, rows…).
+  const [host, setHost] = useState(null);
 
   // Position the portaled menu before paint (DOM styles, no state).
   useLayoutEffect(() => {
@@ -85,6 +91,13 @@ function ActionMenu({ label, open, setOpen, onToggle, className = "", children, 
     const top = clamp(fitsBelow ? r.bottom + GAP : r.top - GAP - h, VIEWPORT_MARGIN, vh - h - VIEWPORT_MARGIN);
     menu.style.left = `${left}px`;
     menu.style.top = `${top}px`;
+    // If the host makes its own containing block (a transformed ancestor), fixed
+    // coordinates are relative to it: correct by the measured difference.
+    const placed = menu.getBoundingClientRect();
+    if (Math.round(placed.left) !== Math.round(left) || Math.round(placed.top) !== Math.round(top)) {
+      menu.style.left = `${left + (left - placed.left)}px`;
+      menu.style.top = `${top + (top - placed.top)}px`;
+    }
     menu.style.visibility = "visible";
   }, [open]);
 
@@ -148,6 +161,7 @@ function ActionMenu({ label, open, setOpen, onToggle, className = "", children, 
           e.preventDefault();
           e.stopPropagation();
           onToggle?.();
+          setHost(e.currentTarget.closest("dialog[open]") ?? document.body);
           setOpen((v) => !v);
         }}
       />
@@ -165,7 +179,7 @@ function ActionMenu({ label, open, setOpen, onToggle, className = "", children, 
           >
             {children}
           </div>,
-          document.body
+          host ?? document.body
         )}
       {aside}
     </div>
