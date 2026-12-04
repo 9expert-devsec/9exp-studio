@@ -8,11 +8,14 @@
 // Building blocks below: KpiCard / KpiRow, Panel (chart / table card), BarList.
 
 import Link from "next/link";
+import { Info } from "lucide-react";
+import Avatar from "@/components/ui/Avatar";
 import { cardClass } from "@/components/ui/Card";
+import { STOPPED_STAGE, TASK_STAGES } from "@/lib/tasks/types";
 import PeriodBar from "./PeriodBar";
 import ShellActions from "./ShellActions";
 
-export default function ReportShell({ name, question, period, filters, exportData, footerAt, children }) {
+export default function ReportShell({ name, question, period, filters, exportData, footerAt, source = "นับจาก Task ใน Studio (ไม่รวมงานที่ยกเลิก/หยุด)", children }) {
   return (
     <div
       id="report-content"
@@ -48,7 +51,7 @@ export default function ReportShell({ name, question, period, filters, exportDat
 
       {children}
 
-      <p className="px-1 text-xs text-fg-muted">ข้อมูลถึง {footerAt} · นับจาก Task ใน Studio (ไม่รวมงานที่ยกเลิก/หยุด)</p>
+      <p className="px-1 text-xs text-fg-muted">ข้อมูลถึง {footerAt} · {source}</p>
     </div>
   );
 }
@@ -56,10 +59,17 @@ export default function ReportShell({ name, question, period, filters, exportDat
 const TONE_TEXT = { good: "text-success", bad: "text-danger", flat: "text-fg-muted" };
 
 /** One KPI: label, big value (+ unit), the comparison line. */
-export function KpiCard({ label, value, unit, compare }) {
+export function KpiCard({ label, value, unit, compare, hint }) {
   return (
     <section className={cardClass({ className: "flex flex-col gap-2 p-5" })}>
-      <h2 className="text-sm text-fg-muted">{label}</h2>
+      <h2 className="flex items-center gap-1.5 text-sm text-fg-muted">
+        {label}
+        {hint && (
+          <span title={hint} className="inline-flex cursor-help" tabIndex={0} aria-label={hint}>
+            <Info className="size-3.5" aria-hidden="true" />
+          </span>
+        )}
+      </h2>
       <p className="flex items-baseline gap-1.5">
         <span className="text-[28px] font-bold leading-none text-fg tabular-nums">{value}</span>
         {unit && <span className="text-sm text-fg-muted">{unit}</span>}
@@ -108,5 +118,88 @@ export function BarList({ rows, max, empty = "ไม่มีข้อมูล�
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Avatar + name + role (owner / assignee / reviewer cells). */
+export function PersonCell({ person }) {
+  if (!person) return <span className="text-fg-muted">—</span>;
+  return (
+    <span className="flex min-w-0 items-center gap-2">
+      <Avatar name={person.name} url={person.avatarUrl} size={28} />
+      <span className="min-w-0">
+        <span className="block truncate text-fg">{person.name}</span>
+        {person.role && <span className="block truncate text-xs text-fg-muted">{person.role}</span>}
+      </span>
+    </span>
+  );
+}
+
+/** Status as dot + label in its status-group (stage) colour. */
+export function StageChip({ stage, label }) {
+  const s = TASK_STAGES.find((x) => x.key === stage) ?? STOPPED_STAGE;
+  return (
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-track px-2.5 py-1 text-xs font-medium text-fg">
+      <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${s.dot}`} />
+      {label}
+    </span>
+  );
+}
+
+/** Small vertical columns with the value on top: [{ key, label, value, color, opacity? }]. */
+export function ColumnBars({ rows, unit = "", height = 140 }) {
+  const top = Math.max(...rows.map((r) => r.value), 1);
+  return (
+    <ul className="flex items-end gap-2" style={{ height: height + 40 }}>
+      {rows.map((r) => (
+        <li key={r.key} className="flex min-w-0 flex-1 flex-col items-center justify-end gap-1">
+          <span className="text-[11px] font-semibold text-fg tabular-nums">{r.value.toLocaleString("en-US")}</span>
+          <span
+            className="w-full max-w-10 rounded-t-[4px]"
+            style={{ height: Math.max(r.value ? 3 : 0, (r.value / top) * height), backgroundColor: r.color, opacity: r.opacity ?? 1 }}
+            aria-hidden="true"
+          />
+          <span className="text-[11px] text-fg-muted">{r.label}</span>
+          <span className="sr-only">
+            {r.value} {unit}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * Horizontal stacked rows: rows [{ key, label: node, total, parts: [{ key, value }] }],
+ * series [{ key, label, color, opacity? }] (legend + segment colours).
+ */
+export function StackedRows({ rows, series, empty = "ไม่มีข้อมูล", labelWidth = "w-24" }) {
+  if (!rows.length) return <p className="py-6 text-center text-sm text-fg-muted">{empty}</p>;
+  const top = Math.max(...rows.map((r) => r.total), 1);
+  return (
+    <div className="flex flex-col gap-3">
+      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-fg-muted">
+        {series.map((x) => (
+          <li key={x.key} className="flex items-center gap-1.5">
+            <span className="size-2.5 rounded-[3px]" style={{ backgroundColor: x.color, opacity: x.opacity ?? 1 }} aria-hidden="true" />
+            {x.label}
+          </li>
+        ))}
+      </ul>
+      <ul className="flex flex-col gap-3">
+        {rows.map((r) => (
+          <li key={r.key} className="flex items-center gap-3 text-sm">
+            <span className={`${labelWidth} shrink-0`}>{r.label}</span>
+            <span className="flex h-2.5 min-w-0 flex-1 overflow-hidden rounded-full bg-track" title={series.map((x) => `${x.label} ${r.parts.find((p) => p.key === x.key)?.value ?? 0}`).join(" · ")}>
+              {series.map((x) => {
+                const v = r.parts.find((p) => p.key === x.key)?.value ?? 0;
+                return v ? <span key={x.key} className="block h-full" style={{ width: `${(v / top) * 100}%`, backgroundColor: x.color, opacity: x.opacity ?? 1 }} /> : null;
+              })}
+            </span>
+            <span className="w-10 shrink-0 text-right font-semibold text-fg tabular-nums">{r.total.toLocaleString("en-US")}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

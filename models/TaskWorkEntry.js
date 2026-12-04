@@ -40,6 +40,8 @@ const TaskWorkEntrySchema = new mongoose.Schema(
 TaskWorkEntrySchema.index({ task: 1, person: 1, kind: 1, date: 1 });
 // Cross-task checks: one person's plans / logs on a day, on every task.
 TaskWorkEntrySchema.index({ person: 1, kind: 1, date: 1 });
+// Round 79 Reports: every entry of a period (Work Plan Report).
+TaskWorkEntrySchema.index({ date: 1 });
 
 const TaskWorkEntry = mongoose.models.TaskWorkEntry || mongoose.model("TaskWorkEntry", TaskWorkEntrySchema);
 
