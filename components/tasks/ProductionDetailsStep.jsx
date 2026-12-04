@@ -8,7 +8,7 @@
 // everything (lib/tasks/details.js parseProductionDetails).
 //   - Videographer: one or more accounts whose role may do Production; the FIRST
 //     one becomes the task's assignee.
-//   - ผู้ดำเนินรายการหลัก / ผู้ดำเนินรายการรอง (Optional) (round 59; stored as
+//   - ผู้ดำเนินรายการหลัก (ONE person since round 78) / ผู้ร่วมดำเนินรายการ (Optional; round 78 name) (round 59; stored as
 //     presenters / presentersSecondary): accounts (any active one) or external
 //     people typed by name — saved for reuse when the task is saved.
 //   - Start / Due Date = the task's start / due (09:00 / 18:00 Bangkok).
@@ -32,7 +32,7 @@ export const emptyProductionDetails = () => ({
   related: null,
   videographers: [], // [{ kind: "user", id }]
   presenters: [], // ผู้ดำเนินรายการหลัก: [{ kind: "user" | "external", id } | { kind: "external", name }]
-  presentersSecondary: [], // ผู้ดำเนินรายการรอง (same shape)
+  presentersSecondary: [], // ผู้ร่วมดำเนินรายการ (same shape)
   startDate: "",
   startTime: "",
   dueDate: "",
@@ -105,11 +105,11 @@ export default function ProductionDetailsStep({ values, setField, errors, projec
             allowExternal
             value={values.presenters ?? []}
             onChange={(next) => setField("presenters", next)}
-            max={PRODUCTION_PEOPLE_MAX}
+            single
             error={err("presenters")}
           />
         </Field>
-        <Field id="production-presenters-secondary" title="ผู้ดำเนินรายการรอง (Optional)" error={err("presentersSecondary")}>
+        <Field id="production-presenters-secondary" title="ผู้ร่วมดำเนินรายการ (Optional)" error={err("presentersSecondary")}>
           <MultiPersonPicker
             id="production-presenters-secondary"
             people={people.presenter ?? []}

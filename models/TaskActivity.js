@@ -15,6 +15,8 @@ const { ObjectId } = mongoose.Schema.Types;
 //   assets_changed   { added, removed }             — Post/Article related assets
 //   people_changed   { role, added: [name], removed: [name] } — Production
 //                    Videographers / Presenters (round 38; names stored)
+//                    { system: "presenters_split", kept, moved: [name] } — round 78
+//                    migration (actor null): extra mains → ผู้ร่วมดำเนินรายการ
 // Review cycles (round 46, lib/tasks/reviews.js):
 //   review_submitted { cycleNo, link, from, to, resubmit, sections: [label],
 //                      reviewers: [{ section, name }] } — Submit / Resubmit

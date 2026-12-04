@@ -127,7 +127,7 @@ async function ExternalPresentersData() {
   const [people, usage] = await Promise.all([
     ExternalPerson.find().sort({ name: 1 }).lean(),
     Task.aggregate([
-      // Round 59: หลัก (presenters) + รอง (presentersSecondary).
+      // Round 59: หลัก (presenters) + ผู้ร่วม (presentersSecondary).
       { $match: { $or: [{ "details.presenters.kind": "external" }, { "details.presentersSecondary.kind": "external" }] } },
       { $project: { p: { $concatArrays: [{ $ifNull: ["$details.presenters", []] }, { $ifNull: ["$details.presentersSecondary", []] }] } } },
       { $unwind: "$p" },

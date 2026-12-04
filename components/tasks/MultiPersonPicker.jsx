@@ -23,8 +23,13 @@
 //   icon         the search box icon
 //   savedOnEmpty list the saved names before anything is typed
 //   enterAdds    Enter with no highlighted row adds the exact saved name, else the typed one
+//
+// Round 78 — `single` (ผู้ดำเนินรายการหลัก): at most one person, shown the
+// single-choice way (like PersonPicker / Combobox): the pick sits INSIDE the field
+// as one row (avatar or initials, name, External badge, × "Remove <name>"); × clears
+// it and brings the search back, focused. Same value shape (an array of ≤ 1).
 
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Plus, TriangleAlert, UserRound, X } from "lucide-react";
 import Avatar from "@/components/ui/Avatar";
 import { externalNameKey, cleanExternalName } from "@/lib/tasks/production";
@@ -85,7 +90,9 @@ export default function MultiPersonPicker({
   icon: Icon = UserRound,
   savedOnEmpty = false,
   enterAdds = false,
+  single = false,
 }) {
+  const limit = single ? 1 : max;
   const texts = { ...PRESENTER_TEXTS, ...(customTexts ?? {}) };
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
@@ -93,10 +100,12 @@ export default function MultiPersonPicker({
   const wrapRef = useRef(null);
   const inputRef = useRef(null);
   const listId = useId();
+  // Round 78 (single): × cleared the pick → focus the search box once it is back.
+  const refocusRef = useRef(false);
 
   const list = Array.isArray(value) ? value : [];
   const picked = new Set(list.map(keyOf));
-  const full = list.length >= max;
+  const full = list.length >= limit;
   const q = query.trim().toLowerCase();
 
   // Chips: resolve each entry to what it shows.
@@ -142,8 +151,16 @@ export default function MultiPersonPicker({
   };
   const remove = (key) => {
     onChange(list.filter((e) => keyOf(e) !== key));
-    inputRef.current?.focus();
+    if (single) refocusRef.current = true;
+    else inputRef.current?.focus();
   };
+  const showValueRow = single && list.length > 0;
+  useEffect(() => {
+    if (!showValueRow && refocusRef.current) {
+      refocusRef.current = false;
+      inputRef.current?.focus();
+    }
+  }, [showValueRow]);
 
   const onKeyDown = (e) => {
     if (e.key === "ArrowDown") {
@@ -173,6 +190,44 @@ export default function MultiPersonPicker({
   const optionId = (i) => `${listId}-opt-${i}`;
   const ineligible = chips.some((c) => c.ineligible);
   const describedBy = [ineligible ? `${id}-warning` : null, `${id}-error`, `${id}-count`].filter(Boolean).join(" ");
+
+  if (showValueRow) {
+    const c = chips[0];
+    return (
+      <div className="flex flex-col gap-2">
+        <div
+          role="group"
+          aria-labelledby={`${id}-label`}
+          aria-describedby={describedBy}
+          className={`flex min-h-11 w-full items-center gap-2.5 rounded-[10px] border bg-card py-1.5 pl-2.5 pr-1.5 text-sm ${
+            error ? "border-danger" : c.ineligible ? "border-warning/60" : "border-line"
+          }`}
+        >
+          {c.external ? <Initials name={c.name} size="size-7" /> : <Avatar name={c.name} url={c.avatarUrl} size={28} />}
+          <span className="min-w-0 flex-1 truncate font-medium text-fg">{c.name}</span>
+          {c.external && <ExternalBadge text={texts.badge} />}
+          {c.isNew && <span className="shrink-0 text-[10px] text-fg-muted">{texts.isNew}</span>}
+          <button
+            type="button"
+            onClick={() => remove(c.key)}
+            aria-label={`Remove ${c.name}`}
+            className="flex size-8 shrink-0 items-center justify-center rounded-[8px] text-fg-muted transition-colors hover:bg-card-inset hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-500"
+          >
+            <X className="size-4" aria-hidden="true" />
+          </button>
+        </div>
+        <p id={`${id}-count`} className="sr-only">
+          1 of 1 chosen
+        </p>
+        {ineligible && (
+          <p id={`${id}-warning`} className="flex items-center gap-1.5 text-xs text-warning">
+            <TriangleAlert className="size-3.5 shrink-0" aria-hidden="true" />
+            Someone here is no longer eligible for this role — remove them or keep as is
+          </p>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-2">
@@ -224,7 +279,7 @@ export default function MultiPersonPicker({
           aria-invalid={!!error || undefined}
           disabled={full}
           value={query}
-          placeholder={full ? texts.full(max) : typeof texts.placeholder === "function" ? texts.placeholder(allowExternal) : texts.placeholder}
+          placeholder={full ? texts.full(limit) : typeof texts.placeholder === "function" ? texts.placeholder(allowExternal) : texts.placeholder}
           onChange={(e) => {
             setQuery(e.target.value);
             setOpen(true);
@@ -296,7 +351,7 @@ export default function MultiPersonPicker({
       </div>
 
       <p id={`${id}-count`} className="sr-only">
-        {list.length} of {max} chosen
+        {list.length} of {limit} chosen
       </p>
       {ineligible && (
         <p id={`${id}-warning`} className="flex items-center gap-1.5 text-xs text-warning">

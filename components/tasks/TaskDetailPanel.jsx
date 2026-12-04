@@ -598,11 +598,11 @@ function InfoColumn({ panel }) {
             <Row icon={Video} label={panel.videographers.length === 1 ? "Videographer" : "Videographers"}>
               <PeopleList people={panel.videographers} empty="Unassigned" />
             </Row>
-            {/* Round 59: ผู้ดำเนินรายการหลัก / รอง (stored presenters / presentersSecondary). */}
+            {/* Round 59: ผู้ดำเนินรายการหลัก / ผู้ร่วม (stored presenters / presentersSecondary; round 78 rename). */}
             <Row icon={Mic} label="ผู้ดำเนินรายการหลัก">
               <PeopleList people={panel.presenters} empty="None" />
             </Row>
-            <Row icon={Mic} label="ผู้ดำเนินรายการรอง">
+            <Row icon={Mic} label="ผู้ร่วมดำเนินรายการ">
               <PeopleList people={panel.presentersSecondary ?? []} empty="None" />
             </Row>
           </>
