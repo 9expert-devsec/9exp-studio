@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useState } from "react";
+import { startTransition, useActionState, useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import StudioLogo from "@/components/brand/StudioLogo";
 import { buttonClass } from "@/components/ui/Button";
@@ -14,6 +14,13 @@ export default function FirstLoginForm() {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [state, formAction, isPending] = useActionState(setFirstPasswordAction, null);
+
+  // Round 75: the action re-issues the session and returns { ok, to }; a FULL
+  // navigation then sends a normal request with the new cookie (the proxy sees
+  // mustChangePassword: false). No dashboard render inside the action invocation.
+  useEffect(() => {
+    if (state?.ok) window.location.assign(state.to ?? "/");
+  }, [state]);
 
   // Submit via onSubmit so React doesn't reset the fields when the server returns an error.
   const onSubmit = (e) => {
@@ -81,9 +88,9 @@ export default function FirstLoginForm() {
           <PasswordMatch id="confirmPassword-hint" password={newPassword} confirm={confirmPassword} tone="auth" />
         </div>
 
-        <button type="submit" disabled={isPending} className={buttonClass("primary", "mt-1 w-full")}>
-          {isPending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
-          {isPending ? "Saving…" : "Save and continue"}
+        <button type="submit" disabled={isPending || !!state?.ok} className={buttonClass("primary", "mt-1 w-full")}>
+          {(isPending || state?.ok) && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+          {isPending ? "Saving…" : state?.ok ? "Signing you in…" : "Save and continue"}
         </button>
 
         <p aria-live="polite" className="min-h-5 text-center text-sm text-red-400">
