@@ -22,6 +22,14 @@ export default function FirstLoginForm() {
     if (state?.ok) window.location.assign(state.to ?? "/");
   }, [state]);
 
+  // Round 82: server actions POST to the page's CURRENT URL. If this form ever
+  // renders under another URL (a proxy redirect followed by a client navigation),
+  // put /first-login back in the address bar first — otherwise the action would
+  // hit the proxy's redirect and fail with "This page couldn't load".
+  useEffect(() => {
+    if (window.location.pathname !== "/first-login") window.history.replaceState(null, "", "/first-login");
+  }, []);
+
   // Submit via onSubmit so React doesn't reset the fields when the server returns an error.
   const onSubmit = (e) => {
     e.preventDefault();
