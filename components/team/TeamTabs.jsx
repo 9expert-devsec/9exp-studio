@@ -7,6 +7,7 @@ const TABS = [
   { label: "Accounts", href: "/team/accounts" },
   { label: "Roles", href: "/team/roles" },
   { label: "Task Options", href: "/team/task-options" },
+  { label: "Folder ID", href: "/team/folder-ids" }, // round 84
   { label: "การเชื่อมต่อ", href: "/team/integrations" }, // round 65
 ];
 

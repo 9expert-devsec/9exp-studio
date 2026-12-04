@@ -44,6 +44,8 @@ const { ObjectId } = mongoose.Schema.Types;
 //   post_rescheduled { from, to } — the Due ("วันเวลาโพสต์") ISO instants; same time
 //   status_changed   may carry `review: { cycleNo, result }` = the automatic
 //                    move after the last verdict (actor null = System)
+// Round 84 (Team Management → Folder ID, rename for every task sharing it):
+//   folder_changed   { from, to } — "เปลี่ยน Folder ID จาก 2612-003G เป็น 2612-001G"
 // Deleted with the task (and with its content).
 export const ACTIVITY_TYPES = [
   "created",
@@ -62,6 +64,7 @@ export const ACTIVITY_TYPES = [
   "brief_ref",
   "scope_changed",
   "post_rescheduled",
+  "folder_changed",
 ];
 
 const TaskActivitySchema = new mongoose.Schema(
