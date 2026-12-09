@@ -9,14 +9,17 @@
 
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Check, ChevronDown, Filter, Search, X } from "lucide-react";
-import { activeFilterCount, groupsFor, tasksHref } from "@/lib/tasks/allTasksFilters";
+import { ArrowUpDown, Check, ChevronDown, Filter, Search, X } from "lucide-react";
+import Modal from "@/components/ui/Modal";
+import { activeFilterCount, defaultSort, groupsFor, sortOptionsFor, tasksHref } from "@/lib/tasks/allTasksFilters";
 import { useAllTasksState } from "./useAllTasksState";
 import AllTasksFilterModal from "./AllTasksFilterModal";
 import { TOOLBAR_H } from "./allTasksStyles";
 
 const SEARCH_DEBOUNCE_MS = 300;
 const control = `${TOOLBAR_H} inline-flex shrink-0 items-center gap-2 rounded-[10px] border px-3.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-brand-500`;
+/** Round 87: below lg the filter / sort buttons are 40px squares (icon only). */
+const square = "relative max-lg:w-10 max-lg:justify-center max-lg:px-0";
 const idle = "border-line bg-card text-fg hover:bg-card-inset";
 const on = "border-brand-500 bg-accent-soft text-accent-fg";
 
@@ -45,11 +48,13 @@ export default function AllTasksToolbar({ projects, people, relLabel = "" }) {
   const search = draft ?? f.q;
 
   const [filterOpen, setFilterOpen] = useState(false);
+  const [sortOpen, setSortOpen] = useState(false);
   const nFilters = activeFilterCount(f);
+  const sortOn = f.sort !== defaultSort(f) || !!f.group;
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <label className={`relative flex ${TOOLBAR_H} min-w-[220px] flex-1 items-center`}>
+      <label className={`relative flex ${TOOLBAR_H} min-w-0 flex-1 items-center max-lg:basis-0 lg:min-w-[220px]`}>
         <span className="sr-only">ค้นหา</span>
         <Search className="pointer-events-none absolute left-3.5 size-4 text-fg-muted" aria-hidden="true" />
         <input
@@ -58,7 +63,7 @@ export default function AllTasksToolbar({ projects, people, relLabel = "" }) {
           onChange={(e) => onSearch(e.target.value)}
           placeholder={f.scope !== "mine" ? "ค้นหาชื่อ Task, รหัส หรือโปรเจกต์" : f.ws === "done" ? "ค้นหาในงานที่เสร็จแล้ว" : "ค้นหาชื่อ Task, รหัส หรือโปรเจกต์ ในงานของฉัน"}
           maxLength={100}
-          className="h-full w-full rounded-[10px] border border-line bg-card pl-10 pr-10 text-sm text-fg outline-none placeholder:text-fg-muted focus:border-brand-500 focus:ring-1 focus:ring-brand-500 [&::-webkit-search-cancel-button]:hidden"
+          className="h-full w-full rounded-[10px] border border-line bg-card pl-10 pr-10 text-input text-fg outline-none placeholder:text-fg-muted focus:border-brand-500 focus:ring-1 focus:ring-brand-500 [&::-webkit-search-cancel-button]:hidden"
         />
         {search && (
           <button
@@ -80,12 +85,12 @@ export default function AllTasksToolbar({ projects, people, relLabel = "" }) {
         type="button"
         onClick={() => setFilterOpen(true)}
         aria-haspopup="dialog"
-        className={`${control} ${nFilters ? on : idle}`}
+        className={`${control} ${square} ${nFilters ? on : idle}`}
       >
         <Filter className="size-4" aria-hidden="true" />
-        ตัวกรอง
+        <span className="max-lg:sr-only">ตัวกรอง</span>
         {nFilters > 0 && (
-          <span className="inline-flex min-w-5 justify-center rounded-full bg-brand-500 px-1.5 text-[11px] font-semibold text-navy">
+          <span className="inline-flex min-w-5 justify-center rounded-full bg-brand-500 px-1.5 text-[11px] font-semibold text-navy max-lg:absolute max-lg:-right-1.5 max-lg:-top-1.5">
             {nFilters}
             <span className="sr-only"> ตัวกรองที่ใช้อยู่</span>
           </span>
@@ -108,7 +113,41 @@ export default function AllTasksToolbar({ projects, people, relLabel = "" }) {
       )}
 
       {/* Round 57: no grouping in the calendar (the param stays for the way back). */}
-      {f.view !== "calendar" && <GroupMenu options={groupsFor(f)} value={f.group} onPick={(group) => go({ group })} />}
+      {f.view !== "calendar" && (
+        <span className="max-lg:hidden">
+          <GroupMenu options={groupsFor(f)} value={f.group} onPick={(group) => go({ group })} />
+        </span>
+      )}
+      {/* Round 87: below lg sort + grouping live in one bottom sheet. */}
+      {f.view !== "calendar" && (
+        <button type="button" onClick={() => setSortOpen(true)} aria-haspopup="dialog" aria-label="เรียงลำดับและจัดกลุ่ม" className={`${control} ${square} lg:hidden ${sortOn ? on : idle}`}>
+          <ArrowUpDown className="size-4" aria-hidden="true" />
+        </button>
+      )}
+      <Modal open={sortOpen} onClose={() => setSortOpen(false)} title="เรียงลำดับ" closeOnBackdrop>
+        {sortOpen && (
+          <div className="flex flex-col gap-5">
+            <SheetOptions
+              label="เรียงตาม"
+              options={sortOptionsFor(f)}
+              value={f.sort}
+              onPick={(sort) => {
+                setSortOpen(false);
+                go({ sort });
+              }}
+            />
+            <SheetOptions
+              label="จัดกลุ่ม"
+              options={groupsFor(f)}
+              value={f.group}
+              onPick={(group) => {
+                setSortOpen(false);
+                go({ group });
+              }}
+            />
+          </div>
+        )}
+      </Modal>
 
       <AllTasksFilterModal
         open={filterOpen}
@@ -206,5 +245,34 @@ function GroupMenu({ options, value, onPick }) {
         </div>
       )}
     </div>
+  );
+}
+
+/** Round 87: one radio list inside the mobile sort sheet. */
+function SheetOptions({ label, options, value, onPick }) {
+  return (
+    <fieldset>
+      <legend className="mb-2 text-meta font-semibold text-fg-muted">{label}</legend>
+      <div className="flex flex-col gap-1">
+        {options.map((o) => {
+          const checked = (o.key || "") === (value || "");
+          return (
+            <button
+              key={o.key || "none"}
+              type="button"
+              role="radio"
+              aria-checked={checked}
+              onClick={() => onPick(o.key)}
+              className={`flex min-h-11 items-center gap-2.5 rounded-[12px] px-3 text-left text-sm transition-colors hover:bg-card-inset focus-visible:outline-2 focus-visible:outline-brand-500 ${
+                checked ? "bg-accent-soft font-semibold text-accent-fg" : "text-fg"
+              }`}
+            >
+              <Check className={`size-4 shrink-0 ${checked ? "" : "invisible"}`} aria-hidden="true" />
+              {o.label}
+            </button>
+          );
+        })}
+      </div>
+    </fieldset>
   );
 }

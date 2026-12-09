@@ -31,7 +31,8 @@ const PILL = "inline-flex min-h-9 items-center rounded-full border px-3.5 text-s
 function Tabs({ f, counts, chips = ALL_TASKS_TABS, pill = f?.scope === "mine" }) {
   return (
     <nav aria-label={pill ? "ตัวกรองด่วน" : "Task tabs"} className={pill ? "" : TAB_NAV}>
-      <ul className={pill ? "flex flex-wrap gap-2" : `${TAB_LIST} overflow-x-auto no-scrollbar`}>
+      {/* Round 87: below lg the quick chips scroll sideways in one row. */}
+      <ul className={pill ? "no-scrollbar flex gap-2 max-lg:-mx-4 max-lg:overflow-x-auto max-lg:px-4 md:max-lg:-mx-[26px] md:max-lg:px-[26px] lg:flex-wrap" : `${TAB_LIST} overflow-x-auto no-scrollbar`}>
         {(f ? chipsFor(f) : chips).map((t, i) => {
           const active = f ? f.tab === t.key : pill && i === 0;
           const n = counts?.[t.key];

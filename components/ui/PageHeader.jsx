@@ -39,10 +39,11 @@ import { ChevronLeft } from "lucide-react";
  *   breadcrumb?: { label: string, href?: string, tab?: boolean }[],
  *   actions?: React.ReactNode,
  *   menu?: React.ReactNode,   // round 86: the "⋯" menu for the mobile sub-page header
+ *   inlineActions?: boolean,  // round 87: keep `actions` beside the title on mobile (small icon toggles)
  *   children?: React.ReactNode,
  * }} props
  */
-export default function PageHeader({ title, breadcrumb, actions, menu, children }) {
+export default function PageHeader({ title, breadcrumb, actions, menu, inlineActions = false, children }) {
   const trail = Array.isArray(breadcrumb) && breadcrumb.length > 0 ? breadcrumb : null;
   // Back goes to the nearest linked crumb above the current page (a trailing tab
   // crumb belongs to the page before it).
@@ -113,7 +114,7 @@ export default function PageHeader({ title, breadcrumb, actions, menu, children 
         <div className="flex flex-wrap items-center gap-x-3 gap-y-3">
           {backLink && <span className="max-lg:hidden">{backLink}</span>}
           {title && (
-            <h1 className={`min-w-0 flex-1 text-h1 text-fg max-md:basis-full ${trail ? "max-lg:sr-only" : ""}`}>{title}</h1>
+            <h1 className={`min-w-0 flex-1 text-h1 text-fg ${inlineActions ? "" : "max-md:basis-full"} ${trail ? "max-lg:sr-only" : ""}`}>{title}</h1>
           )}
           {actions && <div className="ml-auto flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
         </div>

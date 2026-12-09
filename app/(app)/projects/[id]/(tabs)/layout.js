@@ -41,14 +41,18 @@ import { recordRecent } from "@/lib/search/recents";
 export default function ProjectTabsLayout({ children, params }) {
   return (
     <ProjectCrumbProvider>
-      <div data-pinned-shell data-pinned-root className="mx-auto flex w-full max-w-7xl flex-col gap-6 lg:min-h-0 lg:flex-1">
-        <PinnedShellGuard />
-        <div className="flex shrink-0 flex-col gap-6">
+      {/* Round 87: pinned below lg too (data-pinned-mobile): the top stays, the content scrolls. */}
+      <div data-pinned-shell data-pinned-mobile data-pinned-root className="mx-auto flex w-full max-w-7xl flex-col gap-4 min-h-0 flex-1 lg:gap-6">
+        <PinnedShellGuard mobile />
+        <div className="flex shrink-0 flex-col gap-4 lg:gap-6">
           <Suspense fallback={<ProjectTopSkeleton />}>
             <ProjectTop params={params} />
           </Suspense>
         </div>
-        <div id={PROJECT_SCROLL_ID} className="app-scrollbar lg:-ml-1 lg:-mr-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pb-[26px] lg:pl-1 lg:pr-3">
+        <div
+          id={PROJECT_SCROLL_ID}
+          className="app-scrollbar min-h-0 flex-1 overflow-y-auto max-lg:-mx-4 max-lg:px-4 max-lg:pb-28 md:max-lg:-mx-[26px] md:max-lg:px-[26px] lg:-ml-1 lg:-mr-3 lg:pb-[26px] lg:pl-1 lg:pr-3"
+        >
           {children}
         </div>
       </div>

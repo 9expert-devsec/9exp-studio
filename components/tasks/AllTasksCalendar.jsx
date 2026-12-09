@@ -9,6 +9,7 @@
 // page (?task=<id>); closing it leaves the calendar URL as it was.
 
 import { useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
+import { formatThaiDay } from "@/lib/projects/format";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight, TriangleAlert } from "lucide-react";
@@ -59,6 +60,8 @@ export default function AllTasksCalendar({ f, data }) {
         </p>
       )}
       {month ? <MonthView f={f} data={data} /> : <WeekView data={data} />}
+      {/* Round 87: below lg a fitted month (or week) grid + the chosen day's tasks. */}
+      <MobileCalendar f={f} data={data} />
     </>
   );
 }
@@ -214,7 +217,7 @@ function MonthView({ f, data }) {
     return () => ro.disconnect();
   }, [weeks]);
   return (
-    <div className={`${cardClass({ size: "sm", padded: false })} ${CARD_FILL}`}>
+    <div className={`${cardClass({ size: "sm", padded: false })} ${CARD_FILL} max-lg:hidden`}>
       <div className={`${SCROLLER} flex flex-col`}>
         <div className={`${STICKY_HEAD} grid min-w-[760px] shrink-0 grid-cols-7`}>
           {THAI_DAY_ABBR.map((d) => (
@@ -362,7 +365,7 @@ function WeekView({ data }) {
   const todayCol = days.indexOf(data.todayKey);
   const tint = "bg-accent-soft/40";
   return (
-    <div className={`${cardClass({ size: "sm", padded: false })} ${CARD_FILL}`}>
+    <div className={`${cardClass({ size: "sm", padded: false })} ${CARD_FILL} max-lg:hidden`}>
       <div className={SCROLLER}>
         <div className={`grid min-w-[1000px] ${WEEK_COLS}`} style={{ gridAutoRows: "minmax(60px, auto)" }}>
           {/* Header row (sticky); the corner is sticky both ways. */}
@@ -429,6 +432,105 @@ function WeekView({ data }) {
           })}
         </div>
       </div>
+    </div>
+  );
+}
+
+// ── Round 87: mobile / tablet calendar (< lg) ───────────────────────────────
+
+/** The days a task shows on: its Due (else its Start) and its point events. */
+const daysOfTask = (t) => {
+  const out = new Set();
+  if (t.dueKey) out.add(t.dueKey);
+  else if (t.startKey) out.add(t.startKey);
+  for (const p of t.points ?? []) out.add(p.day);
+  return out;
+};
+
+function MobileCalendar({ f, data }) {
+  const grid = monthRange(data.anchor);
+  const weeks = f.cal === "month" ? grid.weeks : grid.weeks.filter((w) => w.includes(data.anchor));
+  const byDay = new Map();
+  for (const t of data.tasks) for (const d of daysOfTask(t)) byDay.set(d, [...(byDay.get(d) ?? []), t]);
+  const days = weeks.flat();
+  const fallback = days.includes(data.todayKey) ? data.todayKey : days.find((d) => d.slice(0, 7) === grid.month) ?? days[0];
+  const [picked, setPicked] = useState(null);
+  const selected = picked && days.includes(picked) ? picked : fallback;
+  const list = byDay.get(selected) ?? [];
+
+  return (
+    <div className="flex flex-col gap-3 lg:hidden">
+      <div className={`${cardClass({ size: "sm", padded: false })} p-2`}>
+        <div className="grid grid-cols-7 text-center text-caption text-fg-muted">
+          {THAI_DAY_ABBR.map((d) => (
+            <span key={d} className="py-1.5">
+              {d}
+            </span>
+          ))}
+        </div>
+        <div role="group" aria-label="เลือกวัน" className="grid grid-cols-7 gap-0.5">
+          {days.map((d) => {
+            const tasks = byDay.get(d) ?? [];
+            const on = d === selected;
+            const outside = f.cal === "month" && d.slice(0, 7) !== grid.month;
+            const today = d === data.todayKey;
+            return (
+              <button
+                key={d}
+                type="button"
+                aria-pressed={on}
+                aria-label={`${formatThaiDay(d, { weekday: true })} · ${tasks.length} งาน`}
+                onClick={() => setPicked(d)}
+                className={`flex min-h-12 flex-col items-center justify-start gap-1 rounded-[10px] py-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-brand-500 ${
+                  on ? "bg-brand-500 text-white" : today ? "text-brand-500 ring-1 ring-inset ring-brand-500" : outside ? "text-fg-muted/50" : "text-fg"
+                }`}
+              >
+                <span className="text-sm font-semibold tabular-nums">{Number(d.slice(8, 10))}</span>
+                {tasks.length > 0 && (
+                  <span aria-hidden="true" className="flex items-center gap-0.5">
+                    {[...new Set(tasks.map((t) => t.type))].slice(0, 3).map((type) => (
+                      <span key={type} className={`size-1.5 rounded-full ${on ? "bg-white" : typeBar(type)}`} />
+                    ))}
+                    {tasks.length > 3 && <span className={`text-[10px] leading-none ${on ? "text-white" : "text-fg-muted"}`}>{tasks.length}</span>}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <section aria-label={`งานวันที่ ${formatThaiDay(selected, { weekday: true })}`} className="flex flex-col gap-2">
+        <h3 className="flex items-baseline justify-between gap-2 px-1 text-h3 text-fg">
+          {formatThaiDay(selected, { weekday: true })}
+          <span className="text-meta font-normal text-fg-muted">{list.length} งาน</span>
+        </h3>
+        {list.length === 0 ? (
+          <p className="rounded-[14px] bg-card-inset py-6 text-center text-sm text-fg-muted">ไม่มีงานในวันนี้</p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {list.map((t) => (
+              <li key={t.id} className={`${cardClass({ size: "sm", padded: false })} relative flex flex-col gap-1.5 p-3.5 ${isDone(t) ? "opacity-70" : ""}`}>
+                <span className="flex items-center justify-between gap-2">
+                  <TypeBadge type={t.type} label={t.typeLabel} />
+                  <span className="truncate text-meta text-fg-muted">{t.statusLabel}</span>
+                </span>
+                <TaskOpenLink
+                  taskId={t.id}
+                  href={t.openHref}
+                  className="line-clamp-2 rounded text-sm font-semibold text-fg outline-none after:absolute after:inset-0 after:content-[''] focus-visible:outline-2 focus-visible:outline-brand-500"
+                >
+                  {t.title}
+                </TaskOpenLink>
+                <span className="truncate text-meta text-fg-muted">
+                  {t.projectName}
+                  {t.assignee ? ` · ${t.assignee.name}` : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }

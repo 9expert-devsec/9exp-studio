@@ -5,6 +5,7 @@ import { ContentCard, NoContent, NoContentMatches } from "@/components/projects/
 import SortableBoard from "@/components/projects/SortableBoard";
 import { ContentListSkeleton } from "@/components/projects/Skeletons";
 import TaskDetailPanel from "@/components/tasks/TaskDetailPanel";
+import Fab from "@/components/ui/Fab";
 import { contentFiltersQuery, parseContentFilters } from "@/lib/projects/filters";
 import { loadContentList, loadProjectContext } from "@/lib/projects/queries";
 
@@ -47,7 +48,7 @@ async function ContentTab({ params, searchParams }) {
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">
           <div className="flex items-center gap-2.5">
-            <h2 id="content-heading" className="text-xl font-bold text-fg">Content</h2>
+            <h2 id="content-heading" className="text-h2 text-fg lg:text-xl">Content</h2>
             <span className="rounded-full bg-track px-2.5 py-0.5 text-xs font-medium text-fg-muted">
               {items.length} {items.length === 1 ? "content" : "contents"}
             </span>
@@ -68,13 +69,16 @@ async function ContentTab({ params, searchParams }) {
           layout="list"
           label="Content"
           projectId={ctx.project._id.toString()}
-          items={items.map((c) => ({ id: c.id, node: <ContentCard content={c} /> }))}
+          // Round 87: below lg the first card starts open, the rest folded; touch drags only from a card header.
+          items={items.map((c, i) => ({ id: c.id, node: <ContentCard content={c} defaultOpen={i === 0} /> }))}
+          touchHandle
           canReorder={canReorder}
           blockedReason={reorderBlocked ? "Clear filters to reorder" : null}
         />
       )}
 
       <TaskDetailPanel />
+      {addHref && <Fab href={addHref} label="Add Content" />}
     </section>
   );
 }

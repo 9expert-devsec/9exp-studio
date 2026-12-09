@@ -130,16 +130,19 @@ export function WorkPlanTodayCard({ dayLabel, workPlan }) {
   return (
     <section aria-labelledby="wp-today-title" className={`${cardClass({ size: "sm" })} ${CARD_H} grid gap-4 md:grid-cols-[11rem_minmax(0,1fr)]`}>
       <div className="flex flex-col justify-center gap-1">
-        <h2 id="wp-today-title" className="text-sm font-bold text-fg">
+        <h2 id="wp-today-title" className="text-h3 text-fg lg:text-sm">
           Work Plan วันนี้ <span className="font-normal text-fg-muted">· {dayLabel}</span>
         </h2>
-        <p className="mt-1 text-sm text-fg">
+        {/* Round 87: below lg แผน and ทำจริง share one row. */}
+        <div className="mt-1 flex flex-wrap items-baseline gap-x-4 lg:flex-col lg:gap-0">
+        <p className="text-sm text-fg">
           <span className="text-fg-muted">แผน</span> <span className="font-semibold text-plan-fg">{t.planLabel}</span>
         </p>
         <p className="text-sm text-fg">
           <span className="text-fg-muted">ทำจริง</span> <span className="font-semibold text-accent-fg">{t.actualLabel}</span>
           {t.otLabel && <span className="ml-1.5 text-xs font-semibold text-warning">OT {t.otLabel}</span>}
         </p>
+        </div>
       </div>
       {t.empty ? (
         <p className="flex items-center justify-center rounded-[12px] bg-card-inset px-4 py-6 text-center text-sm text-fg-muted">วันนี้ยังไม่มีแผนหรือเวลาที่บันทึก</p>
@@ -166,9 +169,9 @@ export function WorkPlanTodayCard({ dayLabel, workPlan }) {
 /** รอฉันตรวจ (right card). `href` null = Review Queue not built yet (disabled link). */
 export function WaitingReviewCard({ count, subline, href = null }) {
   return (
-    <section aria-labelledby="review-wait-title" className={`${cardClass({ size: "sm" })} ${CARD_H} flex flex-col justify-between gap-2`}>
-      <div>
-        <h2 id="review-wait-title" className="flex items-center gap-2 text-sm font-bold text-fg">
+    <section aria-labelledby="review-wait-title" className={`${cardClass({ size: "sm" })} ${CARD_H} flex justify-between gap-2 max-lg:items-end lg:flex-col`}>
+      <div className="min-w-0">
+        <h2 id="review-wait-title" className="flex items-center gap-2 text-h3 text-fg lg:text-sm">
           <ClipboardCheck className="size-4 text-fg-muted" aria-hidden="true" />
           รอฉันตรวจ
         </h2>
@@ -176,7 +179,7 @@ export function WaitingReviewCard({ count, subline, href = null }) {
         <p className="truncate text-xs text-fg-muted" title={subline}>{subline}</p>
       </div>
       {href ? (
-        <Link href={href} className="inline-flex items-center gap-1 self-start rounded text-sm font-semibold text-accent-fg hover:underline focus-visible:outline-2 focus-visible:outline-brand-500">
+        <Link href={href} className="inline-flex shrink-0 items-center gap-1 rounded lg:self-start text-sm font-semibold text-accent-fg hover:underline focus-visible:outline-2 focus-visible:outline-brand-500">
           เปิด Review Queue <ChevronRight className="size-4" aria-hidden="true" />
         </Link>
       ) : (

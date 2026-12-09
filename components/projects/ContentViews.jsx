@@ -26,9 +26,11 @@ import ContentToolbar from "./ContentToolbar";
 import CreateTaskDrawer from "./CreateTaskDrawer";
 import { ContentMenu, TaskMenu } from "./ProjectMenu";
 import { ProgressBar, ProjectIconTile, StatusChip } from "./ProjectBits";
-import SortableBoard from "./SortableBoard";
+import SortableBoard, { DragHandle } from "./SortableBoard";
+import { Collapsible, CollapseBody, CollapseToggle } from "./Collapsible";
 import AssetStatusChip from "@/components/tasks/AssetStatusChip";
 import TaskOpenLink from "@/components/tasks/TaskOpenLink";
+import Fab from "@/components/ui/Fab";
 
 /**
  * "{completed}/{total} Tasks" · status label · big % · accent bar (card + detail).
@@ -70,24 +72,30 @@ export function ContentProgress({ name, status, stats, prominentCount = false })
  * content detail page; the ⋯ menu is a sibling (not inside a link), so it never
  * navigates. Description and brief are not shown (the brief is in the ⋯ menu).
  */
-export function ContentCard({ content }) {
+//
+// Round 87 (< lg): the card folds (chevron; `defaultOpen` = the first card), the
+// header is the touch long-press drag handle, "All Tasks ›" moves next to
+// "Preview tasks", and the preview tasks are a horizontal swipe row.
+export function ContentCard({ content, defaultOpen = true }) {
   const { stats } = content;
   return (
+    <Collapsible defaultOpen={defaultOpen}>
     <article aria-labelledby={`content-${content.id}`} className="overflow-hidden rounded-[16px] border border-line bg-card">
-      <header className="flex min-h-14 items-center gap-3 border-b border-line-subtle bg-card-inset px-4 py-2 sm:px-5">
+      <header data-drag-handle="" className="flex min-h-14 items-center gap-3 border-b border-line-subtle bg-card-inset px-4 py-2 [-webkit-touch-callout:none] sm:px-5">
+        <CollapseToggle label={content.name} />
         <Link
           href={content.href}
           className="group flex min-w-0 flex-1 items-center gap-3 rounded-[10px] focus-visible:outline-2 focus-visible:outline-brand-500"
         >
           <span className="shrink-0 text-sm font-semibold tabular-nums text-fg-muted">{content.numberLabel}</span>
-          <h3 id={`content-${content.id}`} className="min-w-0 truncate text-lg font-bold text-fg group-hover:text-accent-fg">
+          <h3 id={`content-${content.id}`} className="min-w-0 truncate text-h3 text-fg group-hover:text-accent-fg lg:text-lg">
             {content.name}
           </h3>
         </Link>
         <Link
           href={content.href}
           aria-label={`All tasks for ${content.name}`}
-          className="inline-flex min-h-9 shrink-0 items-center gap-0.5 rounded-full px-2 text-sm font-medium text-fg-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-500"
+          className="inline-flex min-h-9 shrink-0 items-center gap-0.5 rounded-full px-2 text-sm font-medium text-fg-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-500 max-lg:hidden"
         >
           All Tasks
           <ChevronRight className="size-4" aria-hidden="true" />
@@ -95,15 +103,24 @@ export function ContentCard({ content }) {
         <ContentMenu content={content} />
       </header>
 
+      <CollapseBody>
       <div className="p-4 sm:p-5">
         <ContentProgress name={content.name} status={content.status} stats={stats} prominentCount />
 
         {/* The first 3 tasks in manual (drag) order; dragging among them saves the full order. */}
-        <p className="mt-5 text-xs font-semibold text-fg">Preview tasks</p>
+        <div className="mt-5 flex items-center justify-between gap-2">
+          <p className="text-xs font-semibold text-fg">Preview tasks</p>
+          <Link href={content.href} className="inline-flex items-center gap-0.5 rounded text-sm font-semibold text-accent-fg hover:underline focus-visible:outline-2 focus-visible:outline-brand-500 lg:hidden">
+            All Tasks
+            <ChevronRight className="size-4" aria-hidden="true" />
+          </Link>
+        </div>
         <div className="mt-2.5">
           {stats.recentTasks.length > 0 ? (
             <SortableBoard
               kind="tasks"
+              layout="swipe"
+              touchHandle
               label={`Tasks of ${content.name}`}
               projectId={content.projectId}
               contentId={content.id}
@@ -119,7 +136,9 @@ export function ContentCard({ content }) {
           )}
         </div>
       </div>
+      </CollapseBody>
     </article>
+    </Collapsible>
   );
 }
 
@@ -180,24 +199,41 @@ export function TaskCard({ task, withFooter = false }) {
         task.openHref ? "transition-colors hover:border-brand-500/60" : ""
       }`}
     >
-      <TaskCardBody task={task} showDue={!withFooter} />
+      <TaskCardBody task={task} showDue={!withFooter} handle={withFooter} />
       {withFooter && (
         <div className="flex min-h-11 items-center justify-between gap-2 border-t border-line-subtle bg-card-inset px-3.5 py-1.5">
           <span className={`inline-flex items-center gap-1.5 text-xs ${task.dueAt ? "text-fg" : "text-fg-muted"}`}>
             <CalendarDays className="size-3.5 text-fg-muted" aria-hidden="true" />
             {dueLabel(task)}
           </span>
-          <TaskMenu task={task} />
+          <span className="relative z-10 flex items-center gap-2">
+            {/* Round 87: below lg the assignee avatar sits here (the people row is hidden). */}
+            <TaskAvatar task={task} className="lg:hidden" />
+            <TaskMenu task={task} />
+          </span>
         </div>
       )}
     </article>
   );
 }
 
-function TaskCardBody({ task, showDue }) {
+/** Round 87 (mobile): the assignee's avatar ("Unassigned" = an empty circle). */
+function TaskAvatar({ task, className = "" }) {
+  const p = task.assignee;
+  return (
+    <span className={`shrink-0 ${className}`} title={p?.name ?? "Unassigned"}>
+      {p ? <Avatar name={p.name} url={p.avatarUrl} size={24} round /> : <span aria-hidden="true" className="block size-6 rounded-full bg-track" />}
+      <span className="sr-only">Assigned to {p?.name ?? "nobody"}</span>
+    </span>
+  );
+}
+
+function TaskCardBody({ task, showDue, handle = false }) {
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-3 p-3.5">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+        {/* Round 87: the ⠿ touch drag handle (content detail cards, < lg, only while draggable). */}
+        {handle && <DragHandle className="relative z-10 lg:hidden" />}
         <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wider text-fg-muted">
           Task {task.numberLabel}
         </span>
@@ -226,11 +262,21 @@ function TaskCardBody({ task, showDue }) {
       </h4>
       {(showDue || task.assetStatusLabel) && (
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-fg-muted">
-          {showDue && <span>{task.dueAt ? `Due ${dueLabel(task)}` : "No due date"}</span>}
+          {showDue && <span className="max-lg:hidden">{task.dueAt ? `Due ${dueLabel(task)}` : "No due date"}</span>}
           <AssetStatusChip status={task.assetStatus} label={task.assetStatusLabel} />
         </p>
       )}
-      <div className="mt-auto grid grid-cols-2 gap-3 border-t border-line-subtle pt-3">
+      {/* Round 87: the compact card's footer below lg — Due · assignee avatar. */}
+      {showDue && (
+        <div className="mt-auto flex items-center justify-between gap-2 border-t border-line-subtle pt-2.5 lg:hidden">
+          <span className={`inline-flex min-w-0 items-center gap-1.5 text-meta ${task.dueAt ? "text-fg" : "text-fg-muted"}`}>
+            <CalendarDays className="size-3.5 shrink-0 text-fg-muted" aria-hidden="true" />
+            <span className="truncate">{dueLabel(task)}</span>
+          </span>
+          <TaskAvatar task={task} />
+        </div>
+      )}
+      <div className="mt-auto grid grid-cols-2 gap-3 border-t border-line-subtle pt-3 max-lg:hidden">
         <TaskPerson label="Created by" person={task.createdBy} />
         <TaskPerson label="Assigned to" person={task.assignee} extra={task.extraPeople ?? 0} />
       </div>
@@ -339,9 +385,35 @@ export function TasksTable({ tasks, sort, sortHref }) {
   );
 }
 
+/** Round 87 (< lg): the Table view as one compact row per task — type · title · status · due. */
+function CompactTaskList({ tasks }) {
+  return (
+    <ul className={`${cardClass({ size: "sm", padded: false })} divide-y divide-line-subtle lg:hidden`}>
+      {tasks.map((t) => (
+        <li key={t.id} className="relative flex flex-col gap-1.5 px-3.5 py-3">
+          <span className="flex items-center justify-between gap-2">
+            <TaskTypeTag type={t.type} label={t.typeLabel} />
+            <TaskStatusChip task={t} />
+          </span>
+          <span className="truncate text-sm font-semibold text-fg">
+            {t.openHref ? (
+              <TaskOpenLink taskId={t.id} href={t.openHref} className="rounded outline-none after:absolute after:inset-0 after:content-[''] focus-visible:outline-2 focus-visible:outline-brand-500">
+                {t.title}
+              </TaskOpenLink>
+            ) : (
+              t.title
+            )}
+          </span>
+          <span className="text-meta text-fg-muted">{t.dueAt ? `Due ${dueLabel(t)}` : "No due date"}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function MetaItem({ icon: Icon, avatar, label, value }) {
   return (
-    <div className="flex min-w-0 items-center gap-3 sm:px-5 sm:first:pl-0 sm:last:pr-0">
+    <div className="flex min-w-0 items-center gap-3 max-lg:py-3 lg:px-5 lg:first:pl-0 lg:last:pr-0">
       {avatar ?? (
         <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-card-inset text-fg-muted">
           <Icon className="size-4" aria-hidden="true" />
@@ -362,15 +434,15 @@ function MetaItem({ icon: Icon, avatar, label, value }) {
  */
 export function ContentSummaryCard({ content }) {
   return (
-    <section aria-labelledby="content-title" className="flex flex-col gap-5 rounded-[16px] border border-line bg-card p-5 sm:p-6">
-      <div className="flex flex-wrap items-start gap-4">
+    <section aria-labelledby="content-title" className="flex flex-col gap-4 rounded-[16px] border border-line bg-card p-4 sm:p-6 lg:gap-5">
+      <div className="flex items-start gap-3 lg:flex-wrap lg:gap-4">
         <ProjectIconTile icon={content.projectIcon} as={FileText} size="base" />
-        <h2 id="content-title" className="min-w-0 flex-1 basis-48 break-words pt-1.5 text-2xl leading-tight text-fg">
+        <h2 id="content-title" className="min-w-0 flex-1 break-words pt-1.5 text-h3 text-fg lg:basis-48 lg:text-2xl lg:leading-tight">
           {content.name}
         </h2>
         <div className="flex shrink-0 items-center gap-2">
           {content.canEdit && (
-            <Link href={content.editHref} className={buttonClass("outline", "min-h-9")}>
+            <Link href={content.editHref} className={buttonClass("outline", "min-h-9 max-lg:hidden")}>
               <Pencil className="size-4" aria-hidden="true" />
               Edit content
             </Link>
@@ -411,7 +483,8 @@ export function ContentSummaryCard({ content }) {
 
       <ContentProgress name={content.name} status={content.status} stats={content.stats} />
 
-      <dl className="grid gap-4 border-t border-line-subtle pt-5 sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-line-subtle">
+      {/* Round 87: below lg a key–value list with dividers, then a full-width Edit content. */}
+      <dl className="grid divide-y divide-line-subtle border-t border-line-subtle lg:grid-cols-3 lg:divide-x lg:divide-y-0 lg:pt-5">
         <MetaItem icon={CalendarDays} label="Due date" value={content.dueDateLabel} />
         <MetaItem
           avatar={<Avatar name={content.createdBy.name} url={content.createdBy.avatarUrl} size={36} />}
@@ -420,6 +493,12 @@ export function ContentSummaryCard({ content }) {
         />
         <MetaItem icon={Clock} label="Last Updated" value={content.updatedAtLabel} />
       </dl>
+      {content.canEdit && (
+        <Link href={content.editHref} className={buttonClass("secondary", "w-full lg:hidden")}>
+          <Pencil className="size-4" aria-hidden="true" />
+          Edit content
+        </Link>
+      )}
     </section>
   );
 }
@@ -452,8 +531,8 @@ export function TasksSection({ content, filters }) {
     <section aria-labelledby="tasks-heading" className="flex flex-col gap-4">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <h2 id="tasks-heading" className="text-xl text-fg">Tasks</h2>
-          <p className="mt-1 text-sm text-fg-muted">
+          <h2 id="tasks-heading" className="text-h2 text-fg lg:text-xl">Tasks</h2>
+          <p className="mt-1 text-meta text-fg-muted lg:text-sm">
             {n} {n === 1 ? "task" : "tasks"} · {stats.inProgress} in progress · {stats.open} open
           </p>
         </div>
@@ -480,7 +559,13 @@ export function TasksSection({ content, filters }) {
         </div>
       ) : filters.view === "table" ? (
         // Same order as the cards (manual by default); not draggable.
-        <TasksTable tasks={tasks} sort={filters.sort} sortHref={sortHref} />
+        // Round 87: below lg a compact one-row-per-task list instead of the wide table.
+        <>
+          <div className="max-lg:hidden">
+            <TasksTable tasks={tasks} sort={filters.sort} sortHref={sortHref} />
+          </div>
+          <CompactTaskList tasks={tasks} />
+        </>
       ) : (
         <SortableBoard
           kind="tasks"
@@ -488,6 +573,8 @@ export function TasksSection({ content, filters }) {
           projectId={content.projectId}
           contentId={content.id}
           items={tasks.map((t) => ({ id: t.id, node: <TaskCard task={t} withFooter /> }))}
+          // Round 87: touch drags only from the ⠿ handle (long-press).
+          touchHandle
           canReorder={!!content.canReorderTasks}
           blockedReason={
             content.reorderBlocked === "filters"
@@ -516,6 +603,7 @@ export function TasksSection({ content, filters }) {
           returnFocusId={ADD_TASK_ID}
         />
       )}
+      {addHref && <Fab href={addHref} label="Add Task" scroll={false} />}
     </section>
   );
 }

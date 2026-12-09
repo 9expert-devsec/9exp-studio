@@ -268,7 +268,10 @@ export default function AllTasksTable({ f, data }) {
   const range = `${data.from}–${data.to} จาก ${data.total} งาน`;
 
   return (
-    <div className={`${cardClass({ size: "sm", padded: false })} ${CARD_FILL}`}>
+    <>
+    {/* Round 87: below lg one card per task (Figma 579:209) instead of the table. */}
+    <MobileTaskCards f={f} data={data} sections={sections} range={range} />
+    <div className={`${cardClass({ size: "sm", padded: false })} ${CARD_FILL} max-lg:hidden`}>
       <div ref={scrollRef} className={SCROLLER}>
         <table className="w-full min-w-[820px] table-fixed border-separate border-spacing-0">
           <colgroup>
@@ -303,6 +306,83 @@ export default function AllTasksTable({ f, data }) {
           hrefFor={(p) => tasksHref(f, { page: p })}
           label="หน้า"
         />
+      </div>
+    </div>
+    </>
+  );
+}
+
+// ── Round 87: mobile / tablet task cards ────────────────────────────────────
+
+/**
+ * One card per task: type capsule · "Due 16 Dec" (or "เสร็จ 5 Dec") · bold title ·
+ * my role (My Workspace) or the assignee (All Tasks) · status dot + name + n/N and
+ * the step bar. The whole card opens Task Detail (stretched TaskOpenLink).
+ */
+export function MobileTaskCard({ row, f }) {
+  const mine = f.scope === "mine";
+  const done = mine && f.ws === "done";
+  const stage = stageOf(row.stage);
+  return (
+    <li className={`${cardClass({ size: "sm", padded: false })} relative flex flex-col gap-2 p-3.5`}>
+      <span className="flex items-center justify-between gap-2">
+        <TypeBadge type={row.type} label={row.typeLabel} />
+        <span className={`shrink-0 text-meta tabular-nums ${!done && row.due?.overdue ? "font-semibold text-danger" : "text-fg-muted"}`}>
+          {done ? `เสร็จ ${row.doneLabel}` : !row.due?.label || row.due.label === "–" ? "ไม่มี Due" : row.due.overdue ? row.due.label : `Due ${row.due.label}`}
+        </span>
+      </span>
+      <TaskOpenLink
+        taskId={row.id}
+        href={row.openHref}
+        className="line-clamp-2 rounded text-sm font-semibold text-fg outline-none after:absolute after:inset-0 after:rounded-[18px] after:content-[''] focus-visible:outline-2 focus-visible:outline-brand-500"
+      >
+        {row.title}
+      </TaskOpenLink>
+      <span className="truncate text-meta text-fg-muted">
+        {mine ? `บทบาทของฉัน: ${row.role?.label ?? "–"}` : row.assignee ? `ผู้รับผิดชอบ: ${row.assignee.name}${row.extra > 0 ? ` +${row.extra}` : ""}` : "ไม่มีผู้รับผิดชอบ"}
+        {row.planToday > 0 ? ` · แผนวันนี้ ${row.planToday} ช่วง` : ""}
+      </span>
+      <span className="flex items-center gap-2">
+        <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${stage.dot}`} />
+        <span className="min-w-0 truncate text-meta font-medium text-fg">{row.statusLabel}</span>
+        {row.step && (
+          <>
+            <span className="shrink-0 text-meta tabular-nums text-fg-muted">
+              {row.step.n}/{row.step.total}
+            </span>
+            <span aria-hidden="true" className="ml-auto flex w-24 shrink-0 gap-1">
+              {Array.from({ length: row.step.total }, (_, i) => (
+                <span key={i} className={`h-[3px] flex-1 rounded-full ${i < row.step.n ? stage.dot : "bg-track"}`} />
+              ))}
+            </span>
+          </>
+        )}
+      </span>
+    </li>
+  );
+}
+
+function MobileTaskCards({ f, data, sections, range }) {
+  return (
+    <div className="flex flex-col gap-3 lg:hidden">
+      {sections.map((g) => (
+        <section key={g.key || "all"} aria-label={f.group ? undefined : "รายการงาน"} className="flex flex-col gap-2">
+          {f.group && (
+            <h3 className="flex min-w-0 items-center gap-2 px-1 pt-1 text-sm font-semibold text-fg">
+              <GroupLabel label={g.label} />
+              <span className="shrink-0 text-meta font-normal text-fg-muted">{(g.totals?.count ?? g.rows.length)} งาน</span>
+            </h3>
+          )}
+          <ul className="flex flex-col gap-2">
+            {g.rows.map((r) => (
+              <MobileTaskCard key={r.id} row={r} f={f} />
+            ))}
+          </ul>
+        </section>
+      ))}
+      <div className="flex flex-wrap items-center justify-between gap-3 px-1">
+        <p className="text-meta text-fg-muted">{f.group ? `แสดง ${data.groups.length} กลุ่ม · ${range}` : `แสดง ${range}`}</p>
+        <Pagination page={data.page} pages={data.pages} hrefFor={(p) => tasksHref(f, { page: p })} label="หน้า" />
       </div>
     </div>
   );

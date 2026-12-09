@@ -3,7 +3,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { FolderKanban, Plus } from "lucide-react";
 import ProjectsToolbar from "@/components/projects/ProjectsToolbar";
-import { CARD_GRID, FEATURED_GRID, FeaturedCard, PROJECTS_PAGE, ProjectCard, ProjectsTable } from "@/components/projects/ProjectViews";
+import { CARD_GRID, FEATURED_GRID, FeaturedCard, MobileProjectCard, MobileProjectList, PROJECTS_PAGE, ProjectCard, ProjectsTable } from "@/components/projects/ProjectViews";
+import Fab from "@/components/ui/Fab";
 import { buttonClass } from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import PageHeader from "@/components/ui/PageHeader";
@@ -22,6 +23,7 @@ export default function ProjectsPage({ searchParams }) {
     <div className={PROJECTS_PAGE}>
       <PageHeader
         title="Projects"
+        inlineActions
         actions={
           <Suspense fallback={<ToolbarFallback />}>
             <ProjectsToolbar />
@@ -31,6 +33,8 @@ export default function ProjectsPage({ searchParams }) {
       <Suspense fallback={<ListSkeleton />}>
         <ProjectsData searchParams={searchParams} />
       </Suspense>
+      {/* Round 87: the mobile "+ Create Project" (any signed-in user may create, as on desktop). */}
+      <Fab href="/projects/new" label="Create Project" />
     </div>
   );
 }
@@ -59,17 +63,24 @@ async function ProjectsData({ searchParams }) {
 
   return (
     <>
+      {/* Round 87: the H1's meta line below lg ("5 projects"). */}
+      <p className="-mt-5 text-meta text-fg-muted lg:hidden">
+        {total} {total === 1 ? "project" : "projects"}
+      </p>
       {filters.view === "grid" && featured.length > 0 && (
-        <section aria-label="Featured projects" className={FEATURED_GRID}>
-          {featured.map((p) => (
-            <FeaturedCard key={p.id} project={p} />
-          ))}
+        <section aria-label="Featured projects" aria-labelledby="pinned-projects" className="flex flex-col gap-3">
+          <h2 id="pinned-projects" className="text-h2 text-fg lg:hidden">ปักหมุด</h2>
+          <div className={FEATURED_GRID}>
+            {featured.map((p) => (
+              <FeaturedCard key={p.id} project={p} />
+            ))}
+          </div>
         </section>
       )}
 
       <section aria-labelledby="all-projects" className="flex flex-col gap-4">
         <div className="flex items-baseline justify-between gap-3">
-          <h2 id="all-projects" className="text-lg text-fg">All Projects</h2>
+          <h2 id="all-projects" className="text-h2 text-fg">All Projects</h2>
           <p className="text-sm text-fg-muted">
             {projects.length} {projects.length === 1 ? "project" : "projects"}
           </p>
@@ -86,13 +97,27 @@ async function ProjectsData({ searchParams }) {
             </Link>
           </Card>
         ) : filters.view === "list" ? (
-          <ProjectsTable projects={projects} />
+          <>
+            <div className="lg:hidden">
+              <MobileProjectList projects={projects} />
+            </div>
+            <div className="max-lg:hidden">
+              <ProjectsTable projects={projects} />
+            </div>
+          </>
         ) : (
-          <div className={CARD_GRID}>
-            {projects.map((p) => (
-              <ProjectCard key={p.id} project={p} />
-            ))}
-          </div>
+          <>
+            <div className="flex flex-col gap-3 lg:hidden">
+              {projects.map((p) => (
+                <MobileProjectCard key={p.id} project={p} />
+              ))}
+            </div>
+            <div className={`${CARD_GRID} max-lg:hidden`}>
+              {projects.map((p) => (
+                <ProjectCard key={p.id} project={p} />
+              ))}
+            </div>
+          </>
         )}
 
         <p className="text-sm text-fg-muted">

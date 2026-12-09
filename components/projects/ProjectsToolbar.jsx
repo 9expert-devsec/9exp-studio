@@ -95,12 +95,14 @@ export default function ProjectsToolbar() {
           <span aria-hidden="true" className="pointer-events-none absolute -right-0.5 -top-0.5 size-2.5 rounded-full bg-brand-500 ring-2 ring-page" />
         )}
 
+        {/* Round 87: below md the panel is a bottom sheet over a dimmed page. */}
+        {open && <span aria-hidden="true" onClick={() => setOpen(false)} className="fixed inset-0 z-40 bg-black/50 md:hidden" />}
         {open && (
           <div
             id={panelId}
             role="dialog"
             aria-label="Filter projects"
-            className="absolute right-0 top-full z-40 mt-2 w-64 rounded-[18px] border border-line bg-card p-4 shadow-xl"
+            className="fixed inset-x-0 bottom-0 z-50 rounded-t-[24px] border-t border-line bg-card p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-xl md:absolute md:inset-x-auto md:bottom-auto md:right-0 md:top-full md:z-40 md:mt-2 md:w-64 md:rounded-[18px] md:border md:p-4"
           >
             <fieldset>
               <legend className="mb-2 text-xs font-semibold uppercase tracking-wide text-fg-muted">Status</legend>
@@ -131,7 +133,8 @@ export default function ProjectsToolbar() {
         )}
       </div>
 
-      <Link href="/projects/new" className={buttonClass("primary")}>
+      {/* Round 87: below lg the FAB is the create button. */}
+      <Link href="/projects/new" className={buttonClass("primary", "max-lg:hidden")}>
         <Plus className="size-4" aria-hidden="true" />
         Create project
       </Link>

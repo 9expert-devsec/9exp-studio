@@ -39,7 +39,7 @@ export default function ProjectHeaderCard({ project }) {
     >
       <div className={HEADER_ROW}>
         <div className={HEADER_LEFT}>
-          <ProjectIconTile icon={project.icon} size="lg" />
+          <ProjectIconTile icon={project.icon} size="lg" className="max-lg:size-16! max-lg:rounded-[18px]!" />
           <div className={HEADER_TEXT}>
             <p className={HEADER_LABEL}>Project name</p>
             <h1 className={HEADER_NAME} title={project.name}>
@@ -49,7 +49,7 @@ export default function ProjectHeaderCard({ project }) {
               <Chip>{project.typeLabel}</Chip>
               <StatusChip status={project.status} />
               {project.datesLabel && (
-                <span className="inline-flex items-center gap-1.5 text-xs text-fg-muted">
+                <span className="inline-flex items-center gap-1.5 text-xs text-fg-muted max-lg:hidden">
                   <CalendarDays className="size-3.5" aria-hidden="true" />
                   {project.datesLabel}
                 </span>
@@ -67,7 +67,10 @@ export default function ProjectHeaderCard({ project }) {
             </Link>
           )}
           {(project.canCancel || project.canReopen || project.canDelete) && (
-            <ProjectMenu project={project} showOpen={false} showPin={false} showCopy={false} showEdit={false} />
+            // Round 87: below lg this menu lives in the sub-page header (the layout passes it).
+            <span className="flex-none! max-lg:hidden">
+              <ProjectMenu project={project} showOpen={false} showPin={false} showCopy={false} showEdit={false} />
+            </span>
           )}
         </div>
       </div>

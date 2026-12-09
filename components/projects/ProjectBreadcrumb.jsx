@@ -28,16 +28,19 @@ export function ProjectCrumbProvider({ children }) {
   return <CrumbContext.Provider value={{ extra, setExtra }}>{children}</CrumbContext.Provider>;
 }
 
-/** Rendered by a page (content detail): its name as the last crumb, for its own URL only. */
-export function ProjectCrumbLabel({ label }) {
+/**
+ * Rendered by a page (content detail): its name as the last crumb, for its own URL
+ * only. Round 87: `menu` = that page's "⋯" for the mobile sub-page header.
+ */
+export function ProjectCrumbLabel({ label, menu = null }) {
   const setExtra = useContext(CrumbContext)?.setExtra;
   const path = usePathname();
   useEffect(() => {
     if (!setExtra) return undefined;
-    setExtra({ path, label });
+    setExtra({ path, label, menu });
     // Cleared on unmount AND when Next's preserved-route <Activity> hides the page.
     return () => setExtra((cur) => (cur?.path === path ? null : cur));
-  }, [setExtra, path, label]);
+  }, [setExtra, path, label, menu]);
   return null;
 }
 
@@ -65,5 +68,7 @@ export default function ProjectBreadcrumb({ name, href, menu = null }) {
     trail.push({ label: "Content", tab: true });
   }
 
-  return <PageHeader breadcrumb={trail} menu={menu} />;
+  // Round 87: on a content page, its own ⋯ (ProjectCrumbLabel) replaces the project's.
+  const pageMenu = segs[0] === "content" && segs[1] && extra?.path === path ? (extra.menu ?? null) : menu;
+  return <PageHeader breadcrumb={trail} menu={pageMenu} />;
 }

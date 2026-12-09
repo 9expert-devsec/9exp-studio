@@ -23,7 +23,7 @@ const DEBOUNCE_MS = 300;
 const SORT_LABEL = { manual: "manual (drag order)", due_asc: "due date, ascending", due_desc: "due date, descending" };
 const QUERY = { content: contentFiltersQuery, tasks: taskFiltersQuery };
 const control =
-  "min-h-10 rounded-full border border-control-line bg-control px-4 text-base text-fg outline-none transition-colors placeholder:text-fg-muted focus:border-brand-500 focus:ring-1 focus:ring-brand-500 sm:text-sm";
+  "min-h-10 rounded-full border border-control-line bg-control px-4 text-input text-fg outline-none transition-colors placeholder:text-fg-muted focus:border-brand-500 focus:ring-1 focus:ring-brand-500";
 const chip =
   "inline-flex min-h-10 items-center gap-1.5 rounded-full border border-control-line bg-control px-4 text-sm font-medium text-fg transition-colors hover:bg-card-inset focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500";
 const segBase =
@@ -83,8 +83,9 @@ export default function ContentToolbar({ kind = "content", basePath, filters, ad
   const noun = isTasks ? "tasks" : "content";
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <div className="relative w-full sm:w-[200px]">
+    <div className="flex flex-wrap items-center gap-2 max-lg:w-full">
+      {/* Round 87 (< lg): content = search + status on one row; tasks = search on its own row. */}
+      <div className={`relative ${isTasks ? "w-full" : "min-w-0 flex-1"} lg:w-[200px] lg:flex-none`}>
         <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-fg-muted" aria-hidden="true" />
         <input
           ref={inputRef}
@@ -97,7 +98,8 @@ export default function ContentToolbar({ kind = "content", basePath, filters, ad
           className={`${control} w-full pl-9`}
         />
       </div>
-      <select value={shownStatus} onChange={onStatus} aria-label="Filter by status" className={`${control} pr-8`}>
+      {/* Round 87: on the tasks row below lg the select shrinks so status · order · view share one line. */}
+      <select value={shownStatus} onChange={onStatus} aria-label="Filter by status" className={`${control} pr-8 ${isTasks ? "max-lg:w-0 max-lg:min-w-0 max-lg:flex-1 max-lg:pl-3 max-lg:pr-6" : ""}`}>
         <option value="">All statuses</option>
         {PROJECT_STATUSES.map((s) => (
           <option key={s} value={s}>
@@ -119,7 +121,7 @@ export default function ContentToolbar({ kind = "content", basePath, filters, ad
             {filters.sort === "manual" ? (
               <>
                 <GripVertical className="size-4" aria-hidden="true" />
-                Manual order
+                Manual<span className="max-lg:hidden"> order</span>
               </>
             ) : (
               <>
@@ -132,7 +134,7 @@ export default function ContentToolbar({ kind = "content", basePath, filters, ad
               </>
             )}
           </Link>
-          <div role="group" aria-label="View" className="inline-flex gap-0.5 rounded-full border border-control-line bg-control p-0.5">
+          <div role="group" aria-label="View" className="inline-flex gap-0.5 rounded-full border border-control-line bg-control p-0.5 max-lg:ml-auto">
             <Link
               href={hrefFor({ view: "cards" })}
               scroll={false}
@@ -141,7 +143,7 @@ export default function ContentToolbar({ kind = "content", basePath, filters, ad
               className={filters.view === "cards" ? segOn : segOff}
             >
               <LayoutGrid className="size-4" aria-hidden="true" />
-              Cards
+              <span className="max-lg:sr-only">Cards</span>
             </Link>
             <Link
               href={hrefFor({ view: "table" })}
@@ -151,20 +153,21 @@ export default function ContentToolbar({ kind = "content", basePath, filters, ad
               className={filters.view === "table" ? segOn : segOff}
             >
               <Table2 className="size-4" aria-hidden="true" />
-              Table
+              <span className="max-lg:sr-only">Table</span>
             </Link>
           </div>
         </>
       )}
 
       {addDisabled ? (
-        <button type="button" disabled title="Coming soon" className={buttonClass("primary")}>
+        <button type="button" disabled title="Coming soon" className={buttonClass("primary", "max-lg:hidden")}>
           <Plus className="size-4" aria-hidden="true" />
           {label}
         </button>
       ) : (
         addHref && (
-          <Link id={addId} href={addHref} scroll={!isTasks} className={buttonClass("primary")}>
+          // Round 87: below lg the page's FAB is the add button.
+          <Link id={addId} href={addHref} scroll={!isTasks} className={buttonClass("primary", "max-lg:hidden")}>
             <Plus className="size-4" aria-hidden="true" />
             {label}
           </Link>

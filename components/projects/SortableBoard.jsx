@@ -15,11 +15,20 @@
 // them). Optimistic: the new order shows at once and rolls back with an error
 // toast if the save fails. Server props win again after the refresh.
 //
+// Round 87 (mobile): `touchHandle` — on touch, a long-press starts a drag only on
+// an element marked [data-drag-handle] inside the card (the content card header,
+// the task card's ⠿), so scrolling, swiping and taps elsewhere never lift a card;
+// with no handle in a card, touch never drags it. Mouse / pen / keyboard as before.
+// `layout="swipe"`: a horizontal snap row below md (cards ~80% wide, the next one
+// peeking), the 3-column grid from md. DragHandle renders the ⠿ only while the
+// board is draggable (DragContext).
+//
 // Not draggable when `canReorder` is false (no permission), or `blockedReason` is
 // set (search/status filter or a due-date sort shows a partial/other order) —
 // then each card carries a tooltip saying why.
 
-import { useRef, useState, useTransition } from "react";
+import { createContext, useContext, useRef, useState, useTransition } from "react";
+import { GripVertical } from "lucide-react";
 import {
   DndContext,
   DragOverlay,
@@ -57,7 +66,7 @@ class MousePenSensor extends PointerSensor {
 const NO_DRAG = 'dialog, [role="menu"], input, textarea, select, [contenteditable="true"]';
 
 /** Wrap dnd-kit listeners so inner controls and portals keep their own events. */
-function guard(listeners) {
+function guard(listeners, touchHandle) {
   if (!listeners) return {};
   return Object.fromEntries(
     Object.entries(listeners).map(([name, fn]) => [
@@ -66,6 +75,7 @@ function guard(listeners) {
         const t = e.target;
         if (!(t instanceof Element) || !e.currentTarget.contains(t)) return; // portal content
         if (t.closest(NO_DRAG)) return;
+        if (touchHandle && e.type === "touchstart" && !t.closest("[data-drag-handle]")) return;
         if (e.type === "keydown" && t !== e.currentTarget) return; // Space/Enter on an inner button
         // Nested boards (task cards inside a draggable content card): the innermost wins.
         if (e.nativeEvent.studioSortableClaimed) return;
@@ -77,11 +87,37 @@ function guard(listeners) {
 }
 
 const LAYOUT = {
-  list: { Outer: "ul", Item: "li", outer: "flex flex-col gap-4", strategy: verticalListSortingStrategy, radius: "rounded-[16px]" },
-  grid: { Outer: "div", Item: "div", outer: "grid gap-3 md:grid-cols-3", strategy: rectSortingStrategy, radius: "rounded-[14px]" },
+  list: { Outer: "ul", Item: "li", outer: "flex flex-col gap-4", strategy: verticalListSortingStrategy, radius: "rounded-[16px]", item: "" },
+  grid: { Outer: "div", Item: "div", outer: "grid gap-3 md:grid-cols-3", strategy: rectSortingStrategy, radius: "rounded-[14px]", item: "" },
+  swipe: {
+    Outer: "div",
+    Item: "div",
+    outer: "no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 sm:-mx-5 sm:px-5 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0",
+    strategy: rectSortingStrategy,
+    radius: "rounded-[14px]",
+    item: "w-[80%] shrink-0 snap-start md:w-auto",
+  },
 };
 
-function SortableItem({ id, Item, radius, children }) {
+/** Is the enclosing board draggable right now? (the ⠿ handle shows only then) */
+const DragContext = createContext(false);
+
+/** Round 87: the ⠿ handle (touch long-press target); nothing when the board isn't draggable. */
+export function DragHandle({ className = "" }) {
+  const on = useContext(DragContext);
+  if (!on) return null;
+  return (
+    <span
+      data-drag-handle=""
+      aria-hidden="true"
+      className={`-m-1 flex size-7 shrink-0 cursor-grab touch-none items-center justify-center rounded-[8px] text-fg-muted [-webkit-touch-callout:none] ${className}`}
+    >
+      <GripVertical className="size-4" />
+    </span>
+  );
+}
+
+function SortableItem({ id, Item, radius, itemClass, touchHandle, children }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
   const style = { transform: CSS.Translate.toString(transform), transition };
   return (
@@ -91,9 +127,9 @@ function SortableItem({ id, Item, radius, children }) {
       {...attributes}
       role={undefined}
       aria-roledescription="draggable card"
-      {...guard(listeners)}
+      {...guard(listeners, touchHandle)}
       onDragStart={(e) => e.preventDefault() /* no native link/image drag */}
-      className={`relative min-w-0 cursor-grab touch-manipulation outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 ${radius}`}
+      className={`relative min-w-0 cursor-grab touch-manipulation outline-none ${itemClass} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 ${radius}`}
     >
       {isDragging ? (
         // Placeholder gap where the card will land (keeps the card's size).
@@ -124,6 +160,7 @@ export default function SortableBoard({
   blockedReason = null,
   layout = "grid",
   label,
+  touchHandle = false,
 }) {
   const L = LAYOUT[layout];
   const serverIds = items.map((i) => i.id);
@@ -140,7 +177,8 @@ export default function SortableBoard({
 
   const sensors = useSensors(
     useSensor(MousePenSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 5 } }),
+    // Round 87: 250ms long-press (5px tolerance) — a swipe / scroll moves first and wins.
+    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
 
@@ -149,7 +187,7 @@ export default function SortableBoard({
     return (
       <L.Outer className={L.outer} aria-label={label}>
         {ids.map((id) => (
-          <L.Item key={id} className="min-w-0" title={canReorder && blockedReason ? blockedReason : undefined}>
+          <L.Item key={id} className={`min-w-0 ${L.item}`} title={canReorder && blockedReason ? blockedReason : undefined}>
             {nodeById.get(id)}
           </L.Item>
         ))}
@@ -189,6 +227,7 @@ export default function SortableBoard({
   };
 
   return (
+    <DragContext.Provider value>
     <DndContext
       sensors={sensors}
       collisionDetection={closestCenter}
@@ -212,7 +251,7 @@ export default function SortableBoard({
           }}
         >
           {ids.map((id) => (
-            <SortableItem key={id} id={id} Item={L.Item} radius={L.radius}>
+            <SortableItem key={id} id={id} Item={L.Item} radius={L.radius} itemClass={L.item} touchHandle={touchHandle}>
               {nodeById.get(id)}
             </SortableItem>
           ))}
@@ -227,5 +266,6 @@ export default function SortableBoard({
         ) : null}
       </DragOverlay>
     </DndContext>
+    </DragContext.Provider>
   );
 }

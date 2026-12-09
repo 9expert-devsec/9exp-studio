@@ -22,11 +22,12 @@ export default function AllTasksViewToggle() {
     <div role="group" aria-label="มุมมอง" className={GROUP}>
       <Link href={tasksHref(f, { view: "table" }, { keepPage: true })} scroll={false} aria-current={cal ? undefined : "true"} className={cal ? off : on}>
         <List className="size-4" aria-hidden="true" />
-        ตาราง
+        {/* Round 87: icon-only below lg (beside the H1). */}
+        <span className="max-lg:sr-only">ตาราง</span>
       </Link>
       <Link href={tasksHref(f, { view: "calendar" })} scroll={false} aria-current={cal ? "true" : undefined} className={cal ? on : off}>
         <CalendarDays className="size-4" aria-hidden="true" />
-        ปฏิทิน
+        <span className="max-lg:sr-only">ปฏิทิน</span>
       </Link>
     </div>
   );
@@ -38,11 +39,11 @@ export function ViewToggleFallback() {
     <div aria-hidden="true" className={GROUP}>
       <span className={off}>
         <List className="size-4" />
-        ตาราง
+        <span className="max-lg:sr-only">ตาราง</span>
       </span>
       <span className={off}>
         <CalendarDays className="size-4" />
-        ปฏิทิน
+        <span className="max-lg:sr-only">ปฏิทิน</span>
       </span>
     </div>
   );

@@ -36,6 +36,7 @@ export default function MyWorkspacePage({ searchParams }) {
       <div className="shrink-0">
         <PageHeader
           title="My Workspace"
+          inlineActions
           actions={
             <Suspense fallback={<ViewToggleFallback />}>
               <AllTasksViewToggle />
@@ -81,8 +82,8 @@ async function MyWorkspaceData({ searchParams }) {
       {cards && (
         <MyCards>
           <WorkPlanTodayCard dayLabel={cardDay(cards.todayKey)} workPlan={cards.workPlan} />
-          {/* Review Queue has no page yet (components/shell/nav.js href null): disabled link. */}
-          <WaitingReviewCard count={cards.reviews.count} subline={reviewSubline(cards.reviews, cards.todayKey)} href={null} />
+          {/* Round 87: the Review Queue page exists (round 70) — the link is live. */}
+          <WaitingReviewCard count={cards.reviews.count} subline={reviewSubline(cards.reviews, cards.todayKey)} href="/review-queue" />
         </MyCards>
       )}
     </>
