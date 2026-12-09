@@ -8,7 +8,7 @@ import GlobalSearch from "@/components/search/GlobalSearch";
 import NotificationBell from "@/components/notifications/NotificationBell";
 import IconButton from "@/components/ui/IconButton";
 import MobileMenu, { MOBILE_MENU_ID } from "./MobileMenu";
-import { ActiveNavItems, NavItems, RouteChangeEffect } from "./PathnameBits";
+import { ActiveNavItems, NavItems, RouteChangeEffect, RouteMarker } from "./PathnameBits";
 import ThemeToggle from "./ThemeToggle";
 import { ACCOUNT_ITEM, NAV_ITEMS } from "./nav";
 
@@ -19,9 +19,10 @@ import { ACCOUNT_ITEM, NAV_ITEMS } from "./nav";
 // Round 86 — below lg (mobile + tablet): a 56px sticky top bar (☰ · logo | search ·
 // bell · avatar) and the full-screen menu drawer (MobileMenu.jsx). No bottom nav.
 // Nested pages swap the top bar for PageHeader's sub-page header.
-// Round 87: `data-pinned-mobile` (project pages) pins the shell below lg too — the
-// page's own top (sub-page header, project card, tabs) stays put and its content
-// scrolls inside #project-scroll; every other page keeps window scrolling on mobile.
+// Round 87: project pages pin the shell below lg too — the page's own top
+// (sub-page header, project card, tabs) stays put and its content scrolls inside
+// #project-scroll; every other page keeps window scrolling on mobile. Round 91:
+// pinned + sub-page modes come from the route (RouteMarker), see lib/shell/routeMode.js.
 //
 // Session-dependent parts arrive as server-rendered slots wrapped in <Suspense>
 // by app/(app)/layout.js: `teamSlot` (Reports + Team Management, full access only) and
@@ -47,7 +48,7 @@ export default function AppShell({ children, teamSlot, userMenuSlot, mobileAvata
     // Round 54: max-h-dvh caps the pinned shell. It is a flex-1 item (basis 0) of the
     // auto-height <body class="flex flex-col">, so h-dvh alone lost to the flex
     // basis and the shell grew to its content (window scrolled, #project-scroll didn't).
-    <div className="group/shell flex min-h-dvh flex-1 bg-page text-fg dark:[color-scheme:dark] lg:has-[[data-pinned-shell]]:h-dvh lg:has-[[data-pinned-shell]]:max-h-dvh lg:has-[[data-pinned-shell]]:overflow-hidden max-lg:has-[[data-pinned-mobile]]:h-dvh max-lg:has-[[data-pinned-mobile]]:max-h-dvh max-lg:has-[[data-pinned-mobile]]:overflow-hidden">
+    <div className="group/shell flex min-h-dvh flex-1 bg-page text-fg dark:[color-scheme:dark] lg:has-[[data-pinned-shell]]:h-dvh lg:has-[[data-pinned-shell]]:max-h-dvh lg:has-[[data-pinned-shell]]:overflow-hidden max-lg:has-[[data-route-pinned]]:h-dvh max-lg:has-[[data-route-pinned]]:max-h-dvh max-lg:has-[[data-route-pinned]]:overflow-hidden">
       {/* Close the drawer on any route change (link, back/forward). */}
       <Suspense fallback={null}>
         <RouteChangeEffect onRouteChange={close} />
@@ -81,11 +82,12 @@ export default function AppShell({ children, teamSlot, userMenuSlot, mobileAvata
 
       <MobileMenu open={open} setOpen={setOpen} openerRef={hamburgerRef} teamSlot={teamSlot} userCardSlot={mobileUserSlot} signOutAction={signOutAction} />
 
-      <div className="flex min-w-0 flex-1 flex-col lg:pl-[292px] lg:has-[[data-pinned-shell]]:min-h-0 max-lg:has-[[data-pinned-mobile]]:min-h-0">
+      <div className="flex min-w-0 flex-1 flex-col lg:pl-[292px] lg:has-[[data-pinned-shell]]:min-h-0 max-lg:has-[[data-route-pinned]]:min-h-0">
         {/* lg+: the desktop header row. < lg: the mobile top bar (☰ · logo | search ·
             bell · avatar), hidden on a nested page — its PageHeader renders the
-            sub-page header instead (data-subpage-header). */}
-        <header className="sticky top-0 z-20 border-b border-line bg-page/90 px-4 backdrop-blur group-has-[[data-subpage-header]]/shell:max-lg:hidden md:px-[26px] lg:border-b-0 lg:pt-4">
+            sub-page header instead. Round 91: which pages that are comes from the
+            ROUTE (RouteMarker in <main>), not from a page's markup. */}
+        <header className="sticky top-0 z-20 border-b border-line bg-page/90 px-4 backdrop-blur group-has-[[data-route-subpage]]/shell:max-lg:hidden md:px-[26px] lg:border-b-0 lg:pt-4">
           <div className="flex h-14 items-center gap-2 lg:h-10 lg:gap-3">
             <button
               ref={hamburgerRef}
@@ -117,7 +119,12 @@ export default function AppShell({ children, teamSlot, userMenuSlot, mobileAvata
           </div>
         </header>
 
-        <main className="flex-1 px-4 pb-[26px] pt-4 md:px-[26px] lg:pt-[22px] lg:has-[[data-pinned-shell]]:flex lg:has-[[data-pinned-shell]]:min-h-0 lg:has-[[data-pinned-shell]]:flex-col lg:has-[[data-pinned-shell]]:pb-0 max-lg:has-[[data-pinned-mobile]]:flex max-lg:has-[[data-pinned-mobile]]:min-h-0 max-lg:has-[[data-pinned-mobile]]:flex-col max-lg:has-[[data-pinned-mobile]]:pb-0">{children}</main>
+        <main className="flex-1 px-4 pb-[26px] pt-4 md:px-[26px] lg:pt-[22px] lg:has-[[data-pinned-shell]]:flex lg:has-[[data-pinned-shell]]:min-h-0 lg:has-[[data-pinned-shell]]:flex-col lg:has-[[data-pinned-shell]]:pb-0 max-lg:has-[[data-route-pinned]]:flex max-lg:has-[[data-route-pinned]]:min-h-0 max-lg:has-[[data-route-pinned]]:flex-col max-lg:has-[[data-route-pinned]]:pb-0">
+          <Suspense fallback={null}>
+            <RouteMarker />
+          </Suspense>
+          {children}
+        </main>
       </div>
     </div>
   );

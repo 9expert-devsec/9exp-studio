@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
+import { routeMode } from "@/lib/shell/routeMode";
 import NavItem from "./NavItem";
 import { useNavMode } from "./navMode";
 
@@ -40,4 +41,20 @@ export function RouteChangeEffect({ onRouteChange }) {
     onRouteChange();
   }, [pathname, onRouteChange]);
   return null;
+}
+
+/**
+ * Round 91: the shell's mobile mode for the CURRENT route (lib/shell/routeMode.js),
+ * as hidden marker elements the shell's CSS reads (has-[[data-route-…]]). Rendered
+ * by the shell — never by a page — so a page Next keeps hidden after Back can't
+ * leave a stale marker behind (the old [data-subpage-header] rule did).
+ */
+export function RouteMarker() {
+  const { subpage, pinned } = routeMode(usePathname(), useSearchParams());
+  return (
+    <>
+      {subpage && <span hidden data-route-subpage="" />}
+      {pinned && <span hidden data-route-pinned="" />}
+    </>
+  );
 }

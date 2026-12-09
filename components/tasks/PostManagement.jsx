@@ -566,7 +566,7 @@ function MobilePostCalendar({ f, go, hrefWith, data, rowHref }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <ul aria-label="สรุปโพสต์ในช่วงนี้" className="no-scrollbar -mx-4 flex snap-x gap-2.5 overflow-x-auto px-4 md:-mx-[26px] md:px-[26px]">
+      <ul aria-label="สรุปโพสต์ในช่วงนี้" className="swipe-row swipe-pad-page snap-x gap-2.5">
         {cards.map((c) => (
           <li key={c.key} className={`${cardClass({ size: "sm" })} flex w-[30%] min-w-[7.25rem] shrink-0 snap-start flex-col gap-1 !p-3`}>
             <span className="flex items-center gap-1.5 truncate text-meta text-fg-muted">
@@ -593,7 +593,7 @@ function MobilePostCalendar({ f, go, hrefWith, data, rowHref }) {
         <PostViewToggle todayKey={data.todayKey} />
       </div>
 
-      <div className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 md:-mx-[26px] md:px-[26px]">
+      <div className="swipe-row swipe-pad-page items-center gap-2">
         <PlatformFilter value={f.platform} options={data.options.platforms} onChange={(platform) => go({ platform })} />
         <FilterPill label="โปรเจกต์" value={f.project} options={data.options.projects} onChange={(project) => go({ project })} />
         <StatusFilter value={f.statuses} onChange={(status) => go({ status })} />
@@ -778,7 +778,7 @@ function TableToolbar({ f, go, options, todayKey }) {
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-2">
       <SearchBox value={f.q} label="ค้นหาโพสต์" placeholder="ค้นหาชื่อโพสต์, ผู้รับผิดชอบ, หลักสูตร" onCommit={(q) => go({ q })} />
-      <div className="no-scrollbar flex items-center gap-2 max-lg:-mx-4 max-lg:w-[calc(100%+2rem)] max-lg:overflow-x-auto max-lg:px-4 md:max-lg:-mx-[26px] md:max-lg:w-[calc(100%+52px)] md:max-lg:px-[26px] lg:contents">
+      <div className="flex items-center gap-2 max-lg:swipe-row swipe-pad-page lg:contents">
         <PlatformFilter value={f.platform} options={options.platforms} onChange={(platform) => go({ platform })} />
         <FilterPill label="Post Type" value={f.ptype} options={options.postTypes} onChange={(ptype) => go({ ptype })} />
         <FilterPill label="โปรเจกต์" value={f.project} options={options.projects} onChange={(project) => go({ project })} />

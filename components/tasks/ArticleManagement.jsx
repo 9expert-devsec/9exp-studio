@@ -46,7 +46,7 @@ export function ArticleToolbar({ options }) {
     <div className="flex flex-wrap items-center gap-2">
       <SearchBox value={f.q} label="ค้นหาบทความ" placeholder="ค้นหาชื่อบทความ, ผู้เขียน, หลักสูตร" onCommit={(q) => go({ q })} />
       {/* Round 90: below lg the filter pills scroll sideways (lg: contents = the desktop row). */}
-      <div className="no-scrollbar flex items-center gap-2 max-lg:-mx-4 max-lg:w-[calc(100%+2rem)] max-lg:overflow-x-auto max-lg:px-4 md:max-lg:-mx-[26px] md:max-lg:w-[calc(100%+52px)] md:max-lg:px-[26px] lg:contents">
+      <div className="flex items-center gap-2 max-lg:swipe-row swipe-pad-page lg:contents">
         <FilterPill label="ผู้เขียน" value={f.writer} options={options.writers} onChange={(writer) => go({ writer })} />
         <FilterPill label="ประเภท" value={f.atype} options={options.types} onChange={(atype) => go({ atype })} />
         <FilterPill label="โปรเจกต์" value={f.project} options={options.projects} onChange={(project) => go({ project })} />

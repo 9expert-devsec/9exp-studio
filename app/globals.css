@@ -105,6 +105,40 @@
   --text-caption--line-height: 1.4;
 }
 
+/* Round 91 — horizontal swipe row (chips, card rows). The scroller bleeds to its
+   container's edge (so cards scroll under it) but its content starts and ends
+   aligned with the content around it: padding-inline AND scroll-padding-inline =
+   the container's own padding (--swipe-pad), so snap-start never pulls the first
+   card to the edge. Width = 100% + both bleeds, so it works in block, flex-column
+   and flex-wrap parents alike. Use with a pad: swipe-pad-page (16px / 26px from md)
+   or swipe-pad-card (16px / 20px from sm); combine with max-lg: etc. as needed. */
+@utility swipe-row {
+  display: flex;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  width: calc(100% + 2 * var(--swipe-pad, 1rem));
+  max-width: none;
+  margin-inline: calc(-1 * var(--swipe-pad, 1rem));
+  padding-inline: var(--swipe-pad, 1rem);
+  scroll-padding-inline: var(--swipe-pad, 1rem);
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+@utility swipe-pad-page {
+  --swipe-pad: 1rem;
+  @media (min-width: 48rem) {
+    --swipe-pad: 26px;
+  }
+}
+@utility swipe-pad-card {
+  --swipe-pad: 1rem;
+  @media (min-width: 40rem) {
+    --swipe-pad: 1.25rem;
+  }
+}
+
 /* Round 52 scrollbar utilities (literal class names):
    no-scrollbar   scrolls by wheel / touch / drag / keys, no scrollbar drawn (time picker columns)
    app-scrollbar  thin themed scrollbar for in-app scroll areas (pinned project pages) */

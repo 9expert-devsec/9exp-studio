@@ -91,14 +91,14 @@ async function LibraryData({ searchParams }) {
 
       {/* Round 89: below lg both chip rows scroll sideways (bottom-sheet menus). */}
       <div className="flex flex-wrap items-center justify-between gap-3 max-lg:flex-col max-lg:flex-nowrap max-lg:items-stretch max-lg:gap-2 max-lg:[&>*]:min-w-0">
-        <nav aria-label="ประเภทผลงาน" className="no-scrollbar flex gap-2 max-lg:-mx-4 max-lg:overflow-x-auto max-lg:px-4 md:max-lg:-mx-[26px] md:max-lg:px-[26px] lg:flex-wrap">
+        <nav aria-label="ประเภทผลงาน" className="flex gap-2 max-lg:swipe-row swipe-pad-page lg:flex-wrap">
           {typeChips.map((c) => (
             <FilterChip key={c.key || "all"} href={href(p, { type: c.key })} active={p.type === c.key} count={c.n}>
               {c.label}
             </FilterChip>
           ))}
         </nav>
-        <div className="no-scrollbar flex items-center gap-2 max-lg:-mx-4 max-lg:overflow-x-auto max-lg:px-4 md:max-lg:-mx-[26px] md:max-lg:px-[26px] lg:flex-wrap">
+        <div className="flex items-center gap-2 max-lg:swipe-row swipe-pad-page lg:flex-wrap">
           <FilterMenu label={p.rel ? pick(f.related, p.rel) ?? "Course / Program / Skill" : "Course / Program / Skill"} active={!!p.rel} options={menu(p.rel, f.related, "rel", "ทั้งหมด")} />
           <FilterMenu label={p.platform ? pick(f.platforms, p.platform) ?? "Platform" : "Platform"} active={!!p.platform} options={menu(p.platform, f.platforms, "platform", "ทุก Platform")} />
           <FilterMenu label={p.project ? pick(f.projects, p.project) ?? "โปรเจกต์" : "โปรเจกต์"} active={!!p.project} options={menu(p.project, f.projects, "project", "ทุกโปรเจกต์")} />

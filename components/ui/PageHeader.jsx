@@ -28,8 +28,9 @@ import { ChevronLeft } from "lucide-react";
  * />
  *
  * Round 86 — below lg a page WITH a trail gets the mobile sub-page header instead
- * of the app top bar (AppShell hides its bar when `[data-subpage-header]` is on
- * the page): ‹ back (same parent rule, a real link) · muted crumb line + bold page
+ * of the app top bar (round 91: AppShell hides its bar by the ROUTE, see
+ * lib/shell/routeMode.js — add a new breadcrumb page there; `[data-subpage-header]`
+ * is only a hook for tests now): ‹ back (same parent rule, a real link) · muted crumb line + bold page
  * title (ellipsis) · the page's "⋯" actions menu (`menu`, when it has one). The
  * desktop breadcrumb row and back chevron are lg+ only; the <h1> stays for screen
  * readers below lg (the header shows the title).

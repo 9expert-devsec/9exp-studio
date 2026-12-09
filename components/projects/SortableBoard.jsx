@@ -92,7 +92,7 @@ const LAYOUT = {
   swipe: {
     Outer: "div",
     Item: "div",
-    outer: "no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 sm:-mx-5 sm:px-5 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0",
+    outer: "max-md:swipe-row swipe-pad-card snap-x snap-mandatory gap-3 md:grid md:grid-cols-3",
     strategy: rectSortingStrategy,
     radius: "rounded-[14px]",
     item: "w-[80%] shrink-0 snap-start md:w-auto",

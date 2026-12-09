@@ -53,9 +53,9 @@ export default function ReportsHub({ userId, platforms }) {
 
       {recent.length > 0 && !q && (
         // Round 90: below lg the label sits above a sideways-scrolling chip row.
-        <nav aria-label="เปิดล่าสุด" className="no-scrollbar -mt-2 flex items-center gap-2 max-lg:-mx-4 max-lg:flex-wrap max-lg:px-4 md:max-lg:-mx-[26px] md:max-lg:px-[26px] lg:flex-wrap">
+        <nav aria-label="เปิดล่าสุด" className="-mt-2 flex items-center gap-2 max-lg:flex-wrap lg:flex-wrap">
           <span className="text-sm text-fg-muted max-lg:basis-full">เปิดล่าสุด</span>
-          <span className="no-scrollbar flex gap-2 max-lg:-mx-4 max-lg:w-[calc(100%+2rem)] max-lg:overflow-x-auto max-lg:px-4 md:max-lg:-mx-[26px] md:max-lg:w-[calc(100%+52px)] md:max-lg:px-[26px] lg:contents">
+          <span className="max-lg:swipe-row swipe-pad-page gap-2 lg:contents">
           {recent.map((r) => (
             <Link
               key={r.key}

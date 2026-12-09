@@ -20,7 +20,7 @@ const dimmed = (p) => (p.status === "cancelled" ? "opacity-70" : "");
 export const PROJECTS_PAGE = "mx-auto flex w-full max-w-7xl flex-col gap-6 max-lg:pb-24";
 /** The two featured (pinned) cards. Round 87: below lg a horizontal swipe row (~85% cards). */
 export const FEATURED_GRID =
-  "no-scrollbar grid gap-4 lg:grid-cols-2 max-lg:-mx-4 max-lg:flex max-lg:snap-x max-lg:snap-mandatory max-lg:overflow-x-auto max-lg:px-4 md:max-lg:-mx-[26px] md:max-lg:px-[26px]";
+  "grid gap-4 lg:grid-cols-2 max-lg:swipe-row swipe-pad-page max-lg:snap-x max-lg:snap-mandatory";
 
 /** "Pornchon Thongdee" → "Pornchon T." (mobile owner line). */
 export const shortName = (name = "") => {

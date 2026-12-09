@@ -91,7 +91,7 @@ async function Queue({ searchParams }) {
       </div>
       <nav
         aria-label="แท็บ Review Queue"
-        className={`no-scrollbar flex gap-6 border-b border-line max-lg:-mx-4 max-lg:overflow-x-auto max-lg:px-4 md:max-lg:-mx-[26px] md:max-lg:px-[26px] lg:flex-wrap ${hideOnMobileDetail}`}
+        className={`flex gap-6 border-b border-line max-lg:swipe-row swipe-pad-page lg:flex-wrap ${hideOnMobileDetail}`}
       >
         {tabs.map((t) => {
           const on = p.tab === t.key;

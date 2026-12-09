@@ -533,7 +533,7 @@ function MobileDashboard({ data, type, setType, typeCounts, shown, onMore, revie
         <h2 id="m-plan-title" className="flex items-baseline gap-2 text-h2 text-fg">
           {which === "all" ? "แผนสัปดาห์นี้" : "แผนสัปดาห์"} <span className="text-meta font-normal text-fg-muted">ทั้งหมด {allItems.length} รายการ</span>
         </h2>
-        <div role="group" aria-label="กรองตามประเภท" className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 md:-mx-[26px] md:px-[26px]">
+        <div role="group" aria-label="กรองตามประเภท" className="swipe-row swipe-pad-page gap-2">
           <FilterChip active={!type} count={allItems.length} onClick={() => setType("")}>
             ทั้งหมด
           </FilterChip>

@@ -41,9 +41,9 @@ import { recordRecent } from "@/lib/search/recents";
 export default function ProjectTabsLayout({ children, params }) {
   return (
     <ProjectCrumbProvider>
-      {/* Round 87: pinned below lg too (data-pinned-mobile): the top stays, the content scrolls. */}
-      <div data-pinned-shell data-pinned-mobile data-pinned-root className="mx-auto flex w-full max-w-7xl flex-col gap-4 min-h-0 flex-1 lg:gap-6">
-        <PinnedShellGuard mobile />
+      {/* Round 87: pinned below lg too (round 91: the shell derives it from the route): the top stays, the content scrolls. */}
+      <div data-pinned-shell data-pinned-root className="mx-auto flex w-full max-w-7xl flex-col gap-4 min-h-0 flex-1 lg:gap-6">
+        <PinnedShellGuard />
         <div className="flex shrink-0 flex-col gap-4 lg:gap-6">
           <Suspense fallback={<ProjectTopSkeleton />}>
             <ProjectTop params={params} />

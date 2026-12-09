@@ -1753,7 +1753,7 @@ function MobileTaskDetail({ panel }) {
         </p>
         <MobileStatusCard panel={panel} onOpen={() => setSheet(true)} />
         {(people.length > 0 || panel.due?.label || platforms.length > 0) && (
-          <ul aria-label="สรุปงาน" className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4">
+          <ul aria-label="สรุปงาน" className="swipe-row [--swipe-pad:1rem] gap-1.5">
             {people.length > 0 && (
               <li className={M_CHIP}>
                 <UserRound className="size-3.5 shrink-0 text-fg-muted" aria-hidden="true" />
