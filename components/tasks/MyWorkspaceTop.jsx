@@ -138,6 +138,7 @@ export function WorkPlanTodayCard({ dayLabel, workPlan }) {
         </p>
         <p className="text-sm text-fg">
           <span className="text-fg-muted">ทำจริง</span> <span className="font-semibold text-accent-fg">{t.actualLabel}</span>
+          {t.otLabel && <span className="ml-1.5 text-xs font-semibold text-warning">OT {t.otLabel}</span>}
         </p>
       </div>
       {t.empty ? (

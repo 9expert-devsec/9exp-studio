@@ -159,7 +159,7 @@ async function Workplan({ searchParams }) {
             <table className="w-full min-w-[820px] text-left text-sm">
               <thead className="bg-card-inset text-xs text-fg-muted">
                 <tr>
-                  {["สมาชิก", "แผน", "จริง", "ส่วนต่าง", "จริงเทียบแผน"].map((h) => (
+                  {["สมาชิก", "แผน", "จริง", "OT", "ส่วนต่าง", "จริงเทียบแผน"].map((h) => (
                     <th key={h} scope="col" className="px-3 py-2.5 font-semibold">
                       {h}
                     </th>
@@ -177,6 +177,7 @@ async function Workplan({ searchParams }) {
                       </td>
                       <td className="whitespace-nowrap px-3 py-3 text-fg tabular-nums">{fmt(r.plan)} ชม.</td>
                       <td className="whitespace-nowrap px-3 py-3 text-fg tabular-nums">{fmt(r.actual)} ชม.</td>
+                      <td className="whitespace-nowrap px-3 py-3 tabular-nums">{r.ot ? <span className="font-semibold text-warning">{fmt(r.ot)} ชม.</span> : <span className="text-fg-muted">–</span>}</td>
                       <td className="px-3 py-3">
                         <span className={`rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${r.diffSign > 0 ? "bg-danger/12 text-danger" : "bg-track text-fg-muted"}`}>{r.diff} ชม.</span>
                       </td>

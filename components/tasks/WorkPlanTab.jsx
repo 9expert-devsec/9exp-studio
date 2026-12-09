@@ -13,6 +13,9 @@
 // time). Round 50: the expanded row follows Figma 363:251 (labelled lanes, axis,
 // grouped list with pencils); former people (handover) show under "(เดิม)",
 // read-only except for Manager / superadmin; Log time waits for the task to start.
+// Round 85 OT (lib/tasks/overtime.js): Sat / Sun = all OT, Mon–Fri from 18:00.
+// The Actual card + an "OT" column show actual OT; the OT part of an actual bar is
+// amber (bg-warning); planned OT is marked with amber stripes (totals unchanged).
 
 import { useState, useTransition } from "react";
 import { CalendarRange, Camera, ChevronDown, ChevronRight, Clock, Loader2, Pencil, Plus } from "lucide-react";
@@ -40,6 +43,7 @@ import {
   summaryCards,
   toMin,
 } from "@/lib/tasks/workplan";
+import { OT_FROM, isWeekend, otIntervals, splitEntry } from "@/lib/tasks/overtime";
 
 const LABEL_TONE = {
   today: "text-accent-fg",
@@ -166,6 +170,7 @@ export default function WorkPlanTab({ panel }) {
         <div className="rounded-[14px] bg-accent-soft p-3.5">
           <p className="text-xs text-fg-muted">Actual Time</p>
           <p className="mt-1 text-2xl font-bold text-accent-fg">{formatDuration(sum.actualMin)}</p>
+          {sum.otMin > 0 && <p className="text-xs font-semibold text-warning">OT {formatDuration(sum.otMin)}</p>}
           <p className="text-xs text-fg-muted">{actualSub || " "}</p>
         </div>
       </div>
@@ -254,30 +259,66 @@ const blockStyle = (startMin, minutes) => ({ left: pct(startMin), width: `max(${
  * grouped list below shows every range). `tall` = the expanded row (24px).
  */
 function Lane({ entries, kind, tall = false }) {
-  const fill = kind === "plan" ? "bg-plan" : "bg-brand-500";
+  const plan = kind === "plan";
+  const fill = plan ? "bg-plan" : "bg-brand-500";
   const radius = tall ? "rounded-[6px]" : "rounded-[4px]";
+  const otTitle = (e) => {
+    const ot = splitEntry(e).otMinutes;
+    return ot ? ` · OT ${formatDuration(ot)}` : "";
+  };
   return (
     <div className={`relative ${tall ? "h-6" : "h-1.5"}`}>
       {entries.map((e) => {
         if (e.mode === "hours") {
-          return kind === "plan" ? (
-            <span key={e.id} className={`absolute inset-y-0 left-0 right-0 ${radius} border border-dashed border-plan`} title={entryLabel(e)} />
+          // A weekend hours-only entry is all OT (lib/tasks/overtime.js).
+          const ot = isWeekend(e.date);
+          return plan ? (
+            <span key={e.id} className={`absolute inset-y-0 left-0 right-0 ${radius} border border-dashed ${ot ? "border-warning" : "border-plan"}`} title={entryLabel(e) + otTitle(e)} />
           ) : (
-            <span key={e.id} className={`absolute inset-y-0 ${radius} ${fill} opacity-50`} style={blockStyle(0, e.minutes)} title={entryLabel(e)} />
+            <span key={e.id} className={`absolute inset-y-0 ${radius} ${ot ? "bg-warning" : fill} opacity-50`} style={blockStyle(0, e.minutes)} title={entryLabel(e) + otTitle(e)} />
           );
         }
         const s = toMin(e.start);
+        const end = toMin(e.end);
+        // Round 85: the OT part — actual = solid amber, plan = amber stripes over the lavender.
+        const ots = otIntervals(e.date, s, end);
         // Round 59: a shoot-session plan reads "นัดถ่าย …" and is outlined, unlike hand-made plans.
         return (
-          <span
-            key={e.id}
-            className={`absolute inset-y-0 ${radius} ${fill} ${e.linked ? "ring-1 ring-inset ring-fg/40" : ""}`}
-            style={blockStyle(s, toMin(e.end) - s)}
-            title={e.linked ? `นัดถ่าย ${entryLabel(e)}` : entryLabel(e)}
-          />
+          <span key={e.id} className="contents">
+            <span
+              className={`absolute inset-y-0 ${radius} ${fill} ${e.linked ? "ring-1 ring-inset ring-fg/40" : ""}`}
+              style={blockStyle(s, end - s)}
+              title={(e.linked ? `นัดถ่าย ${entryLabel(e)}` : entryLabel(e)) + otTitle(e)}
+            />
+            {ots.map(([a, b]) => (
+              <span
+                key={a}
+                aria-hidden="true"
+                className={`pointer-events-none absolute inset-y-0 ${radius} ${plan ? OT_STRIPES : "bg-warning"}`}
+                style={blockStyle(a, b - a)}
+              />
+            ))}
+          </span>
         );
       })}
     </div>
+  );
+}
+
+/** Planned OT: amber diagonal stripes (the plan colour shows through). */
+const OT_STRIPES = "bg-[repeating-linear-gradient(135deg,var(--color-warning)_0_3px,transparent_3px_6px)]";
+
+/** The bar legend (round 85): what the colours mean, incl. the OT rule. */
+function BarLegend() {
+  const dot = "inline-block size-2.5 rounded-[3px]";
+  return (
+    <p className="flex flex-wrap items-center gap-x-4 gap-y-1 px-1 text-[11px] text-fg-muted">
+      <span className="flex items-center gap-1.5"><span className={`${dot} bg-plan`} aria-hidden="true" />แผน</span>
+      <span className="flex items-center gap-1.5"><span className={`${dot} bg-brand-500`} aria-hidden="true" />ทำจริง</span>
+      <span className="flex items-center gap-1.5"><span className={`${dot} bg-warning`} aria-hidden="true" />OT ทำจริง</span>
+      <span className="flex items-center gap-1.5"><span className={`${dot} bg-plan ${OT_STRIPES}`} aria-hidden="true" />OT ตามแผน</span>
+      <span>OT = เสาร์–อาทิตย์ทั้งวัน · จันทร์–ศุกร์ ตั้งแต่ {OT_FROM} น.</span>
+    </p>
   );
 }
 
@@ -345,6 +386,7 @@ function EntryGroup({ kind, entries, canEdit, onEdit }) {
             <li key={e.id} className="flex min-w-0 items-center gap-2 py-1.5 text-sm">
               <span className="shrink-0 font-semibold text-fg">{itemRange(e)}</span>
               <span className="shrink-0 text-xs text-fg-muted">{formatDuration(entryMinutes(e))}</span>
+              <OtChip entry={e} plan={plan} />
               {!plan && e.note && <span className="min-w-0 truncate text-xs text-fg-muted" title={e.note}>{e.note}</span>}
               {plan && e.linked && (
                 <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-plan-soft px-2 py-0.5 text-[11px] font-semibold text-plan-fg">
@@ -379,6 +421,19 @@ function EntryGroup({ kind, entries, canEdit, onEdit }) {
       )}
     </div>
   );
+}
+
+/** Round 85: "OT 1 ชม." on an entry with OT ("OT ตามแผน" for a plan); a weekday hours-only log: "แยก OT ไม่ได้". */
+function OtChip({ entry, plan }) {
+  const x = splitEntry(entry);
+  if (x.otMinutes) {
+    return (
+      <span className="shrink-0 rounded-full bg-warning/15 px-2 py-0.5 text-[11px] font-semibold text-warning">
+        {plan ? "OT ตามแผน" : "OT"} {formatDuration(x.otMinutes, { compact: true })}
+      </span>
+    );
+  }
+  return !plan && x.untimed ? <span className="shrink-0 text-[11px] text-fg-muted">· แยก OT ไม่ได้</span> : null;
 }
 
 /** "Log time": disabled before the task has started, with the reason as tooltip + hint. */
@@ -460,19 +515,21 @@ function ShootStrip({ panel }) {
 
 // ── Table ─────────────────────────────────────────────────────────────────
 
-const COLS = "grid grid-cols-[8.5rem_minmax(8rem,1fr)_4.5rem_4.5rem_5.5rem] items-center gap-3";
+// Round 85: + the OT column; tighter gaps so it still fits the Task Detail panel (~36rem).
+const COLS = "grid grid-cols-[8rem_minmax(5rem,1fr)_4.25rem_4.5rem_4.5rem_5rem] items-center gap-2";
 
 function DayTable({ rows, today, withYear, canEdit, canEditLog, canAdd, started, startMessage, asPlanned, onLog, onEditPlan, onEditLog }) {
   const [open, setOpen] = useState(() => new Set([today]));
   const toggle = (d) => setOpen((s) => (s.has(d) ? new Set([...s].filter((x) => x !== d)) : new Set([...s, d])));
   return (
     <div className="overflow-x-auto">
-      <div className="min-w-[34rem]">
+      <div className="min-w-[36rem]">
         <div aria-hidden="true" className={`${COLS} border-b border-line px-3 pb-2 text-xs font-semibold text-fg-muted`}>
           <span>วันที่</span>
           <span>เวลา 00–24 น. (Planned vs Actual)</span>
           <span className="text-right">Planned</span>
           <span className="text-right">Actual</span>
+          <span className="text-right">OT</span>
           <span className="text-right">เกินแผน</span>
         </div>
         <div className="mt-2 flex flex-col gap-1.5">
@@ -496,6 +553,9 @@ function DayTable({ rows, today, withYear, canEdit, canEditLog, canAdd, started,
               onEditLog={onEditLog}
             />
           ))}
+        </div>
+        <div className="mt-2">
+          <BarLegend />
         </div>
       </div>
     </div>
@@ -526,6 +586,11 @@ function DayRow({ row, isToday, withYear, expanded, onToggle, canEdit, canEditLo
             <span>
               <span className="flex items-center gap-1.5 text-sm font-bold text-fg">
                 {formatThaiDay(row.date, { year: withYear })}
+                {isWeekend(row.date) && (
+                  <span title="เสาร์–อาทิตย์ นับเป็น OT ทั้งวัน" className="rounded-full bg-warning/15 px-1.5 py-px text-[10px] font-semibold text-warning">
+                    OT
+                  </span>
+                )}
                 {row.plans.some((p) => p.linked) && (
                   <span className="inline-flex items-center gap-0.5 rounded-full bg-plan-soft px-1.5 py-px text-[10px] font-semibold text-plan-fg">
                     <Camera className="size-2.5" aria-hidden="true" />
@@ -548,6 +613,15 @@ function DayRow({ row, isToday, withYear, expanded, onToggle, canEdit, canEditLo
           <span className="sr-only">Actual </span>
           {dur(row.actualMin, true)}
         </span>
+        <span className="text-right text-sm">
+          <span className="sr-only">OT </span>
+          {row.otMin ? <span className="font-semibold text-warning">{dur(row.otMin, true)}</span> : <span className="text-fg-muted">–</span>}
+          {row.untimedLogs > 0 && (
+            <span className="block text-[10px] leading-tight text-fg-muted" title="บันทึกแบบไม่ระบุเวลา — แยก OT ไม่ได้ (นับเป็นเวลาปกติ)">
+              ไม่ระบุเวลา
+            </span>
+          )}
+        </span>
         <span className="text-right">
           <OverPill min={row.overMin} />
         </span>
@@ -562,6 +636,7 @@ function DayRow({ row, isToday, withYear, expanded, onToggle, canEdit, canEditLo
             <div className="rounded-[10px] bg-accent-soft px-3 py-2">
               <p className="text-[11px] text-fg-muted">Actual</p>
               <p className="text-sm font-bold text-accent-fg">{dur(row.actualMin)}</p>
+              {row.otMin > 0 && <p className="text-[11px] font-semibold text-warning">OT {dur(row.otMin)}</p>}
             </div>
             <div className="rounded-[10px] border border-line px-3 py-2">
               <p className="text-[11px] text-fg-muted">เกินแผน</p>
