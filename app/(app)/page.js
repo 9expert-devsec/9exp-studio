@@ -12,7 +12,7 @@ export const metadata = {
 };
 
 // Dashboard (round 76, Figma 509:96 "A · Week grid" + 512:490 day modal): the
-// selected week (?week=prev = สัปดาห์ก่อน) across ALL projects and standalone tasks,
+// selected week (?week=prev = สัปดาห์ก่อน, round 85 ?week=all = ทั้งหมด) across ALL projects and standalone tasks,
 // for everyone who can sign in. One server read (lib/dashboard/load.js) feeds every
 // section; the skeleton has the same blocks at the same heights. Rows open the
 // Task Detail panel here (?task=<id>). Round 75 live refresh keeps it current.

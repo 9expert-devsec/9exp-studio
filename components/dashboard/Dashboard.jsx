@@ -4,6 +4,9 @@
 // lib/dashboard/load.js; the client only holds the type filter (shared by the week
 // grid and the day modal), the open day and the รอตรวจ chip. A live refresh
 // (round 75) re-renders the data under the same state; an open day modal holds it.
+// The range lives in the URL (?week=all|prev, none = สัปดาห์นี้) — read from
+// `data.which`, never copied into state. Round 85 "ทั้งหมด": every task in the
+// cards / by-type / เลยกำหนด; the week grid stays on this week ("แผนสัปดาห์นี้").
 
 import { useState } from "react";
 import Link from "next/link";
@@ -55,7 +58,7 @@ export default function Dashboard({ data }) {
   return (
     <>
       <PageHeader title="Dashboard" actions={<WeekToggle which={which} />}>
-        <p className="-mt-1 text-sm text-fg-muted">{week.label}</p>
+        <p className="-mt-1 text-sm text-fg-muted">{which === "all" ? "ทั้งหมด" : week.label}</p>
       </PageHeader>
 
       {/* 1–2 */}
@@ -68,7 +71,7 @@ export default function Dashboard({ data }) {
       <section aria-labelledby="plan-title" className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id="plan-title" className="flex items-baseline gap-2 text-lg font-bold text-fg">
-            แผนสัปดาห์ <span className="text-sm font-normal text-fg-muted">ทั้งหมด {allItems.length} รายการ</span>
+            {which === "all" ? "แผนสัปดาห์นี้" : "แผนสัปดาห์"} <span className="text-sm font-normal text-fg-muted">ทั้งหมด {allItems.length} รายการ</span>
           </h2>
           <TypeChips value={type} onChange={setType} total={allItems.length} counts={typeCounts} />
         </div>
@@ -121,6 +124,7 @@ export default function Dashboard({ data }) {
 
 function WeekToggle({ which }) {
   const opts = [
+    { key: "all", label: "ทั้งหมด", href: "/?week=all" },
     { key: "prev", label: "สัปดาห์ก่อน", href: "/?week=prev" },
     { key: "this", label: "สัปดาห์นี้", href: "/" },
   ];
@@ -160,13 +164,15 @@ function TotalCard({ summary, which }) {
   return (
     <section aria-labelledby="total-title" className="flex flex-col rounded-[20px] border border-line bg-card p-5">
       <h2 id="total-title" className="text-sm text-fg-muted">
-        Task ทั้งหมด{which === "prev" ? "สัปดาห์ก่อน" : "สัปดาห์นี้"}
+        Task ทั้งหมด{which === "all" ? "" : which === "prev" ? "สัปดาห์ก่อน" : "สัปดาห์นี้"}
       </h2>
       <p className="mt-4 flex items-baseline gap-3">
         <span className="text-4xl font-bold text-fg tabular-nums">{total}</span>
-        <span className={`text-xs font-medium ${up ? "text-success" : down ? "text-danger" : "text-fg-muted"}`}>
-          {delta} จากสัปดาห์ก่อน ({prevTotal})
-        </span>
+        {which !== "all" && (
+          <span className={`text-xs font-medium ${up ? "text-success" : down ? "text-danger" : "text-fg-muted"}`}>
+            {delta} จากสัปดาห์ก่อน ({prevTotal})
+          </span>
+        )}
       </p>
       <div className="mt-auto pt-5">
         <div className="flex h-2 gap-0.5 overflow-hidden rounded-full bg-track" role="img" aria-label={PROGRESS.map((p) => `${p.label} ${progress[p.key]}`).join(" · ")}>
