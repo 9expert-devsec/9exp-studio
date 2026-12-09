@@ -85,7 +85,7 @@ async function Inventory({ searchParams }) {
       statusLine={d.statusLine}
       exportData={d.exportData}
       footerAt={d.asOf}
-      source="“ใช้แล้ว” = ถูกผูกเป็น Related Asset ของ Post/Article ที่เผยแพร่แล้ว"
+      source="“ใช้แล้ว” = ถูกผูกเป็น Related Asset ของ Post/Article ใดก็ได้ที่ยังไม่ยกเลิก (ทุกโปรเจกต์และงานเดี่ยว) — กฎเดียวกับ Content Library"
       filters={d.filterMenus.map((m) => (
         <FilterMenu key={m.key} label={m.label} active={m.active} options={m.options} />
       ))}

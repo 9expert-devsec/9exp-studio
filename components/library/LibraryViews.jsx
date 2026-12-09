@@ -4,7 +4,9 @@
 // "เปิด Task" opens Task Detail (?task=, components/tasks/TaskDetailPanel).
 
 import Link from "next/link";
-import { ArrowDown, ArrowUp, ChevronLeft, ExternalLink, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronLeft, ExternalLink, FileText, X } from "lucide-react";
+import PlatformIcon from "@/components/tasks/PlatformIcon";
+import { StatusChip } from "@/components/projects/ProjectBits";
 import Cover from "@/components/library/Cover";
 import LightboxImage from "@/components/ui/LightboxImage";
 import { CopyPathButton } from "@/components/library/LibraryControls";
@@ -20,6 +22,38 @@ const taskHref = (p, id) => `/library${withSearchParams(libraryQuery(p, {}), { t
 /** Round 74: the task-type capsule (lib/tasks/typeStyles.js). */
 export function TypeChip({ type }) {
   return <TypeCapsule type={type} label={TYPE_LABEL[type]} size="xs" />;
+}
+
+/** Round 93: "ใช้แล้ว N" — on every row / card that is used (nothing at 0). */
+function UsedChip({ n, className = "" }) {
+  if (!n) return null;
+  return (
+    <span className={`inline-flex shrink-0 items-center rounded-full bg-success/15 px-2 py-0.5 text-caption font-semibold text-success ${className}`}>
+      ใช้แล้ว {n}
+    </span>
+  );
+}
+
+/** One Post / Article that uses the item: platform (Article: document) · title → Task Detail · status · date · project. */
+function UsageRow({ p, u }) {
+  return (
+    <li>
+      <Link href={taskHref(p, u.id)} scroll={false} className="flex items-start gap-2.5 rounded-[10px] px-2 py-2 hover:bg-card-inset focus-visible:outline-2 focus-visible:outline-brand-500">
+        <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center" aria-hidden="true">
+          {u.type === "article" ? <FileText className="size-4 text-fg-muted" /> : <PlatformIcon icon={u.platform?.icon ?? "other"} size={16} />}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center justify-between gap-2">
+            <span className="min-w-0 truncate text-sm font-medium text-fg">{u.title}</span>
+            <StatusChip status={u.group} label={u.statusLabel} />
+          </span>
+          <span className="mt-0.5 block truncate text-meta text-fg-muted">
+            {[u.whenLabel, u.projectName].filter(Boolean).join(" · ")}
+          </span>
+        </span>
+      </Link>
+    </li>
+  );
 }
 
 const relatedText = (r) => (r ? `${r.typeLabel} · ${r.name || r.code}` : "—");
@@ -101,9 +135,10 @@ function MobileLibraryCard({ p, i }) {
           >
             {i.title}
           </Link>
-          <span className="mt-1 flex items-center gap-1.5 text-meta text-fg-muted">
+          <span className="mt-1 flex flex-wrap items-center gap-1.5 text-meta text-fg-muted">
             <TypeChip type={i.type} />
             {i.folderId && <span className="font-mono">{i.folderId}</span>}
+            <UsedChip n={i.usedCount} />
           </span>
         </div>
       </div>
@@ -169,6 +204,7 @@ export function LibraryTable({ p, data }) {
                         <span className="mt-0.5 flex items-center gap-1.5 text-xs text-fg-muted">
                           <TypeChip type={i.type} />
                           {i.folderId && <span className="font-mono">{i.folderId}</span>}
+                          <UsedChip n={i.usedCount} />
                         </span>
                       </div>
                     </div>
@@ -213,6 +249,7 @@ export function LibraryGrid({ p, data }) {
                 <span className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-fg-muted">
                   <TypeChip type={i.type} />
                   {i.folderId && <span className="font-mono">{i.folderId}</span>}
+                  <UsedChip n={i.usedCount} />
                 </span>
                 <Link
                   href={href(p, { item: i.id })}
@@ -296,28 +333,32 @@ export function LibraryDetail({ p, item }) {
         <Row label="ทำโดย">
           {item.assigneeName} · เสร็จ {item.doneLabel}
         </Row>
+        {/* Round 93: "ใช้แล้ว N โพสต์" + every non-cancelled Post / Article using it (newest first). */}
         <Row label="ใช้ในโพสต์">
-          {item.usage.list.length ? (
-            <details className="text-right">
-              <summary className="cursor-pointer font-semibold text-[#ff5100] marker:content-none">{item.usage.summary}</summary>
-              <ul className="mt-1.5 flex flex-col gap-1 text-left">
-                {item.usage.list.map((u) => (
-                  <li key={u.id}>
-                    <Link href={taskHref(p, u.id)} scroll={false} className="block rounded-[8px] px-2 py-1 text-xs hover:bg-card-inset">
-                      <span className="block truncate font-medium text-fg">{u.title}</span>
-                      <span className="text-fg-muted">
-                        {u.type === "post" ? "Post" : "Article"} · {u.statusLabel}
-                      </span>
-                    </Link>
-                  </li>
+          <span className={item.usage.list.length ? "font-semibold text-success" : "text-fg-muted"}>{item.usage.summary}</span>
+        </Row>
+      </dl>
+      {item.usage.list.length > 0 && (
+        <div className="-mt-2">
+          <ul aria-label="โพสต์ที่ใช้ผลงานนี้" className="flex flex-col">
+            {item.usage.list.slice(0, 5).map((u) => (
+              <UsageRow key={u.id} p={p} u={u} />
+            ))}
+          </ul>
+          {item.usage.list.length > 5 && (
+            <details className="group">
+              <summary className="cursor-pointer list-none px-2 py-1.5 text-sm font-semibold text-[#ff5100] marker:content-none group-open:hidden">
+                ดูทั้งหมด {item.usage.list.length}
+              </summary>
+              <ul className="flex flex-col">
+                {item.usage.list.slice(5).map((u) => (
+                  <UsageRow key={u.id} p={p} u={u} />
                 ))}
               </ul>
             </details>
-          ) : (
-            <span className="text-fg-muted">{item.usage.summary}</span>
           )}
-        </Row>
-      </dl>
+        </div>
+      )}
       <div className="flex flex-col gap-2 rounded-[14px] bg-card-inset p-3">
         <span className="text-xs font-semibold text-fg-muted">{item.type === "article" ? "ลิงก์บทความ" : "File Location"}</span>
         {item.type === "article" ? (
