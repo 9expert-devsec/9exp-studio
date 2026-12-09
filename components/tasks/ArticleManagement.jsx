@@ -8,7 +8,7 @@
 // Filters live in the URL only (lib/tasks/articleFilters.js; the controls and
 // the grouped table are shared with Post Management since round 64:
 // components/tasks/ManagementTable.jsx). Rows are grouped by status
-// (collapsible; ยังไม่เริ่ม and เผยแพร่แล้ว start collapsed; ยกเลิก is never
+// (collapsible; round 92: every group starts expanded; ยกเลิก is never
 // listed). A row opens the Task Detail panel here (?task=<id>, every other param kept).
 
 import { ARTICLE_GROUPS, hasArticleFilters, parseArticleFilters } from "@/lib/tasks/articleFilters";
