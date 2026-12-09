@@ -52,18 +52,21 @@ export default function ReportsHub({ userId, platforms }) {
       </header>
 
       {recent.length > 0 && !q && (
-        <nav aria-label="เปิดล่าสุด" className="-mt-2 flex flex-wrap items-center gap-2">
-          <span className="text-sm text-fg-muted">เปิดล่าสุด</span>
+        // Round 90: below lg the label sits above a sideways-scrolling chip row.
+        <nav aria-label="เปิดล่าสุด" className="no-scrollbar -mt-2 flex items-center gap-2 max-lg:-mx-4 max-lg:flex-wrap max-lg:px-4 md:max-lg:-mx-[26px] md:max-lg:px-[26px] lg:flex-wrap">
+          <span className="text-sm text-fg-muted max-lg:basis-full">เปิดล่าสุด</span>
+          <span className="no-scrollbar flex gap-2 max-lg:-mx-4 max-lg:w-[calc(100%+2rem)] max-lg:overflow-x-auto max-lg:px-4 md:max-lg:-mx-[26px] md:max-lg:w-[calc(100%+52px)] md:max-lg:px-[26px] lg:contents">
           {recent.map((r) => (
             <Link
               key={r.key}
               href={r.href}
-              className="inline-flex min-h-9 items-center gap-2 rounded-full border border-line bg-card px-3.5 text-sm font-medium text-fg hover:bg-card-inset focus-visible:outline-2 focus-visible:outline-brand-500"
+              className="inline-flex min-h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-line bg-card px-3.5 text-sm font-medium text-fg hover:bg-card-inset focus-visible:outline-2 focus-visible:outline-brand-500"
             >
               <ReportGlyph r={r} className="size-4" />
               {r.title}
             </Link>
           ))}
+          </span>
         </nav>
       )}
 
@@ -72,7 +75,7 @@ export default function ReportsHub({ userId, platforms }) {
       ) : (
         <>
           <PublishingGroup reports={shown.filter((r) => r.group === "publishing")} platforms={platforms} />
-          <div className="grid gap-4 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
             {REPORT_GROUPS.filter((g) => g.key !== "publishing").map((g) => {
               const list = shown.filter((r) => r.group === g.key);
               return list.length ? <ListGroup key={g.key} group={g} reports={list} /> : null;
@@ -80,6 +83,7 @@ export default function ReportsHub({ userId, platforms }) {
           </div>
         </>
       )}
+      <p className="text-meta text-fg-muted lg:hidden">Reports เห็นเฉพาะ Manager และ Super admin</p>
     </div>
   );
 }
@@ -119,16 +123,19 @@ function PublishingGroup({ reports, platforms }) {
   return (
     <section className="overflow-hidden rounded-[20px] border border-line bg-card">
       <GroupHead group={group} />
-      <ul className="grid gap-4 p-5 sm:grid-cols-2 xl:grid-cols-4">
+      {/* Round 90: below lg — Publishing Report and YouTube full width, the other platforms in pairs. */}
+      <ul className="grid grid-cols-2 gap-3 p-3 sm:gap-4 sm:p-5 xl:grid-cols-4">
         {reports.map((r) => (
-          <li key={r.key}>{r.platform ? <PlatformCard r={r} status={platforms?.[r.platform]} /> : <FeatureCard r={r} />}</li>
+          <li key={r.key} className={!r.platform || r.platform === "youtube" ? "max-lg:col-span-2" : ""}>
+            {r.platform ? <PlatformCard r={r} status={platforms?.[r.platform]} /> : <FeatureCard r={r} />}
+          </li>
         ))}
       </ul>
     </section>
   );
 }
 
-const cardBox = "flex h-full min-h-[11rem] flex-col gap-1 rounded-[16px] p-4 transition-[box-shadow,transform] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500";
+const cardBox = "flex h-full min-h-[8.5rem] flex-col gap-1 lg:min-h-[11rem] rounded-[16px] p-4 transition-[box-shadow,transform] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500";
 
 function FeatureCard({ r }) {
   const Icon = ICONS[r.icon] ?? Folder;
@@ -218,7 +225,7 @@ function ListGroup({ group, reports }) {
                   <span className={`truncate font-semibold ${r.href ? "text-fg" : "text-fg-muted"}`}>{r.title}</span>
                   {!r.href && <span className="shrink-0 rounded-full bg-track px-2 py-0.5 text-[10px] font-semibold text-fg-muted">เร็วๆ นี้</span>}
                 </span>
-                <span className="mt-0.5 block truncate text-xs text-fg-muted">{r.question}</span>
+                <span className="mt-0.5 block text-xs text-fg-muted max-lg:line-clamp-2 lg:truncate">{r.question}</span>
               </span>
               {r.href && <ChevronRight className="size-4 shrink-0 text-fg-muted" aria-hidden="true" />}
             </>

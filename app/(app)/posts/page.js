@@ -32,7 +32,7 @@ export const metadata = {
 // from it stacks on top.
 export default function PostsPage({ searchParams }) {
   return (
-    <div data-pinned-shell data-pinned-root className="mx-auto flex w-full max-w-7xl flex-col gap-5 lg:min-h-0 lg:flex-1">
+    <div data-pinned-shell data-pinned-root className="mx-auto flex w-full max-w-7xl flex-col gap-5 max-lg:pb-24 lg:min-h-0 lg:flex-1">
       <PinnedShellGuard />
       <div className="shrink-0">
         <PageHeader

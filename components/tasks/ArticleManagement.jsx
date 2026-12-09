@@ -13,6 +13,8 @@
 
 import { ARTICLE_GROUPS, hasArticleFilters, parseArticleFilters } from "@/lib/tasks/articleFilters";
 import { TASK_STAGES, statusStage } from "@/lib/tasks/types";
+import TaskOpenLink from "@/components/tasks/TaskOpenLink";
+import { StatusChip } from "@/components/projects/ProjectBits";
 import {
   AssetsCell,
   FilterPill,
@@ -43,11 +45,14 @@ export function ArticleToolbar({ options }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <SearchBox value={f.q} label="ค้นหาบทความ" placeholder="ค้นหาชื่อบทความ, ผู้เขียน, หลักสูตร" onCommit={(q) => go({ q })} />
-      <FilterPill label="ผู้เขียน" value={f.writer} options={options.writers} onChange={(writer) => go({ writer })} />
-      <FilterPill label="ประเภท" value={f.atype} options={options.types} onChange={(atype) => go({ atype })} />
-      <FilterPill label="โปรเจกต์" value={f.project} options={options.projects} onChange={(project) => go({ project })} />
-      <FilterPill label="เดือนที่เผยแพร่" value={f.month} options={options.months} onChange={(month) => go({ month })} />
-      <MineToggle on={f.mine} onToggle={() => go({ mine: !f.mine })} />
+      {/* Round 90: below lg the filter pills scroll sideways (lg: contents = the desktop row). */}
+      <div className="no-scrollbar flex items-center gap-2 max-lg:-mx-4 max-lg:w-[calc(100%+2rem)] max-lg:overflow-x-auto max-lg:px-4 md:max-lg:-mx-[26px] md:max-lg:w-[calc(100%+52px)] md:max-lg:px-[26px] lg:contents">
+        <FilterPill label="ผู้เขียน" value={f.writer} options={options.writers} onChange={(writer) => go({ writer })} />
+        <FilterPill label="ประเภท" value={f.atype} options={options.types} onChange={(atype) => go({ atype })} />
+        <FilterPill label="โปรเจกต์" value={f.project} options={options.projects} onChange={(project) => go({ project })} />
+        <FilterPill label="เดือนที่เผยแพร่" value={f.month} options={options.months} onChange={(month) => go({ month })} />
+        <MineToggle on={f.mine} onToggle={() => go({ mine: !f.mine })} />
+      </div>
     </div>
   );
 }
@@ -80,6 +85,7 @@ export function ArticleTable({ data }) {
       empty={{ text: filtered ? "ไม่พบบทความที่ตรงกับตัวกรอง" : "ยังไม่มีบทความ", filtered }}
       onClear={() => go({ q: "", writer: "", atype: "", project: "", month: "", mine: false })}
       footnote={FOOTNOTE}
+      renderCard={(row, href) => <ArticleCard key={row.id} row={row} href={href} />}
       renderRow={(row, href) => (
         <RowShell key={row.id}>
           <TitleCell row={row} href={href} chip={row.articleType} chipClass="bg-brand-500/15 text-accent-fg" />
@@ -91,6 +97,40 @@ export function ArticleTable({ data }) {
         </RowShell>
       )}
     />
+  );
+}
+
+/** Round 90 (< lg, Figma 583:1935): title · status pill, then small key–value chips. */
+function ArticleCard({ row, href }) {
+  const kv = [
+    ["ผู้เขียน", row.writer?.name],
+    ["หลักสูตร", row.related],
+    ["ชิ้นงาน", row.assets?.text],
+    ["กำหนดเผยแพร่", row.dueLabel],
+  ];
+  return (
+    <li className="relative flex flex-col gap-2 rounded-[16px] border border-line bg-card p-3.5">
+      <span className="flex items-start justify-between gap-2">
+        <TaskOpenLink
+          taskId={row.id}
+          href={href}
+          className="min-w-0 text-sm font-semibold break-words text-fg outline-none after:absolute after:inset-0 after:rounded-[16px] after:content-[''] focus-visible:outline-2 focus-visible:outline-brand-500"
+        >
+          {row.title}
+        </TaskOpenLink>
+        <span className="shrink-0">
+          <StatusChip status={row.group} label={row.statusLabel} />
+        </span>
+      </span>
+      <span className="flex flex-wrap gap-1.5">
+        {kv.map(([k, v]) => (
+          <span key={k} className="inline-flex max-w-full items-center gap-1 rounded-full bg-card-inset px-2 py-0.5 text-caption">
+            <span className="text-fg-muted">{k}</span>
+            <span className="truncate font-medium text-fg">{v || "—"}</span>
+          </span>
+        ))}
+      </span>
+    </li>
   );
 }
 

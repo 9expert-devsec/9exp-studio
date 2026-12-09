@@ -9,7 +9,7 @@ export const card = cardClass({ padded: false });
 export const label = "mb-1.5 block text-sm font-medium text-fg";
 
 export const input =
-  "min-h-11 w-full rounded-[10px] border border-line bg-card px-3.5 py-2.5 text-base text-fg outline-none transition-colors placeholder:text-fg-muted focus:border-brand-500 focus:ring-1 focus:ring-brand-500 disabled:cursor-not-allowed disabled:bg-card-inset disabled:text-fg-muted sm:text-sm";
+  "min-h-11 w-full rounded-[10px] border border-line bg-card px-3.5 py-2.5 text-input text-fg outline-none transition-colors placeholder:text-fg-muted focus:border-brand-500 focus:ring-1 focus:ring-brand-500 disabled:cursor-not-allowed disabled:bg-card-inset disabled:text-fg-muted";
 
 export const btnPrimary = buttonClass("primary");
 export const btnSecondary = buttonClass("secondary");

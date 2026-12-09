@@ -10,6 +10,8 @@
 // new one is ready); every other param (?task=, drawer params) is kept. The one
 // local copy is a search box's in-progress text, debounced (same as All Tasks).
 
+import Fab from "@/components/ui/Fab";
+import { useIsMobile } from "@/components/ui/useMediaQuery";
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -53,16 +55,16 @@ export function useUrlParams() {
 export function NewTaskButton({ id, label }) {
   const sp = useSearchParams();
   const pathname = usePathname();
+  const href = `${pathname}${withSearchParams(sp.toString(), { newTask: "1", editTask: null })}`;
   return (
-    <Link
-      id={id}
-      href={`${pathname}${withSearchParams(sp.toString(), { newTask: "1", editTask: null })}`}
-      scroll={false}
-      className={buttonClass("primary")}
-    >
-      <Plus className="size-4" aria-hidden="true" />
-      {label}
-    </Link>
+    <>
+      {/* Round 90: below lg the same action is the FAB. */}
+      <Link id={id} href={href} scroll={false} className={buttonClass("primary", "max-lg:hidden")}>
+        <Plus className="size-4" aria-hidden="true" />
+        {label}
+      </Link>
+      <Fab href={href} scroll={false} label={label} />
+    </>
   );
 }
 
@@ -81,7 +83,7 @@ export function SearchBox({ value, placeholder, label, onCommit }) {
   };
   const shown = draft ?? value;
   return (
-    <label className={`relative flex ${TOOLBAR_H} min-w-[220px] flex-1 items-center sm:max-w-[360px]`}>
+    <label className={`relative flex ${TOOLBAR_H} min-w-[220px] flex-1 items-center max-lg:basis-full lg:max-w-[360px]`}>
       <span className="sr-only">{label}</span>
       <Search className="pointer-events-none absolute left-3.5 size-4 text-fg-muted" aria-hidden="true" />
       <input
@@ -90,7 +92,7 @@ export function SearchBox({ value, placeholder, label, onCommit }) {
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         maxLength={100}
-        className="h-full w-full rounded-[10px] border border-line bg-card pl-10 pr-10 text-sm text-fg outline-none placeholder:text-fg-muted focus:border-brand-500 focus:ring-1 focus:ring-brand-500 [&::-webkit-search-cancel-button]:hidden"
+        className="h-full w-full rounded-[10px] border border-line bg-card pl-10 pr-10 text-input text-fg outline-none placeholder:text-fg-muted focus:border-brand-500 focus:ring-1 focus:ring-brand-500 [&::-webkit-search-cancel-button]:hidden"
       />
       {shown && (
         <button
@@ -247,14 +249,53 @@ function GroupHeader({ group, dot, open, onToggle, span }) {
  * (collapsed = the default); `columns`: [{ label, width }]; `renderRow(row, href)`.
  * Which groups are open is local UI state (not URL).
  */
-export function GroupedTable({ label, data, groupDefaults, columns, dotFor, renderRow, empty, onClear, footnote, minWidth = "min-w-[920px]" }) {
+export function GroupedTable({ label, data, groupDefaults, columns, dotFor, renderRow, renderCard, empty, onClear, footnote, minWidth = "min-w-[920px]" }) {
   const { query, pathname, filterKey } = useUrlParams();
+  // Round 90: below lg, one card per row (renderCard) under the same collapsible groups.
+  const mobile = useIsMobile() && !!renderCard;
   const [open, setOpen] = useState(() => Object.fromEntries(groupDefaults.map((g) => [g.key, !g.collapsed])));
   const scroller = useRef(null);
   useEffect(() => {
     scroller.current?.scrollTo({ top: 0 });
   }, [filterKey]);
   const rowHref = (id) => `${pathname}${withSearchParams(query, { task: id, taskTab: null })}`;
+
+  if (mobile) {
+    return (
+      <div className="flex flex-col gap-3">
+        {data.total === 0 ? (
+          <div className={`${cardClass({ size: "sm" })} flex flex-col items-center gap-3 py-12 text-center`}>
+            <SearchX className="size-8 text-fg-muted" aria-hidden="true" />
+            <p className="text-base font-semibold text-fg">{empty.text}</p>
+            {empty.filtered && (
+              <button type="button" onClick={onClear} className={buttonClass("outline")}>
+                ล้างตัวกรอง
+              </button>
+            )}
+          </div>
+        ) : (
+          data.groups.map((g) => (
+            <section key={g.key} aria-label={g.label} className="flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={() => setOpen((o) => ({ ...o, [g.key]: !o[g.key] }))}
+                aria-expanded={!!open[g.key]}
+                className="flex min-h-10 items-center gap-2 rounded-[10px] px-1 text-sm font-semibold text-fg focus-visible:outline-2 focus-visible:outline-brand-500"
+              >
+                {open[g.key] ? <ChevronDown className="size-4 text-fg-muted" aria-hidden="true" /> : <ChevronRight className="size-4 text-fg-muted" aria-hidden="true" />}
+                <span aria-hidden="true" className={`size-2 rounded-full ${dotFor(g.key)}`} />
+                {g.label}
+                <span className="font-normal text-fg-muted">{g.rows.length}</span>
+              </button>
+              {open[g.key] && <ul className="flex flex-col gap-2">{g.rows.map((r) => renderCard(r, rowHref(r.id)))}</ul>}
+            </section>
+          ))
+        )}
+        {data.truncated && <p className="text-xs text-fg-muted">แสดง {data.total} รายการแรก — ใช้ตัวกรองเพื่อดูส่วนที่เหลือ</p>}
+        <p className="text-xs text-fg-muted">{footnote}</p>
+      </div>
+    );
+  }
 
   return (
     <div className={BODY}>

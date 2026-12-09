@@ -18,7 +18,8 @@ export default function TeamTabs() {
   return (
     // Round 86: the pill row scrolls inside itself on a narrow screen (no page overflow at 390px).
     <nav aria-label="Team Management sections" className="no-scrollbar max-w-full overflow-x-auto">
-      <ul className="inline-flex gap-1 rounded-full border border-control-line bg-control p-1">
+      {/* Round 90: below lg separate pills (outlined; active = solid orange, white text). */}
+      <ul className="inline-flex gap-1 rounded-full border border-control-line bg-control p-1 max-lg:gap-2 max-lg:border-0 max-lg:bg-transparent max-lg:p-0">
         {TABS.map((tab) => {
           const active = pathname.startsWith(tab.href);
           return (
@@ -27,7 +28,7 @@ export default function TeamTabs() {
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
                 className={`inline-flex min-h-9 items-center whitespace-nowrap rounded-full px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 ${
-                  active ? "bg-brand-500 text-navy" : "text-fg-muted hover:text-fg"
+                  active ? "bg-brand-500 text-navy max-lg:text-white" : "text-fg-muted hover:text-fg max-lg:border max-lg:border-line max-lg:bg-card max-lg:text-fg"
                 }`}
               >
                 {tab.label}

@@ -322,10 +322,19 @@ export function CalendarPopover({ label, onClose, children, className = "left-0 
       document.removeEventListener("keydown", onKey);
     };
   }, [onClose]);
+  // Round 90: below md a bottom sheet (fixed, so a scrolling chip row never clips it).
   return (
-    <div ref={ref} role="dialog" aria-label={label} className={`absolute z-30 rounded-[14px] border border-line bg-card p-1.5 shadow-xl ${className}`}>
-      {children}
-    </div>
+    <>
+      <span aria-hidden="true" className="fixed inset-0 z-40 bg-black/50 md:hidden" />
+      <div
+        ref={ref}
+        role="dialog"
+        aria-label={label}
+        className={`absolute z-30 rounded-[14px] border border-line bg-card p-1.5 shadow-xl ${className} max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:top-auto max-md:z-50 max-md:mt-0 max-md:max-h-[70dvh] max-md:w-full max-md:overflow-y-auto max-md:rounded-b-none max-md:rounded-t-[24px] max-md:p-2 max-md:pb-[calc(0.5rem+env(safe-area-inset-bottom))]`}
+      >
+        {children}
+      </div>
+    </>
   );
 }
 

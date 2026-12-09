@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { AlertTriangle, KeyRound, Loader2, LockOpen, Pencil, Plus, Search, UserPlus } from "lucide-react";
+import { AlertTriangle, KeyRound, Loader2, LockOpen, MoreHorizontal, Pencil, Plus, Search, UserPlus } from "lucide-react";
+import Fab from "@/components/ui/Fab";
 import Modal from "@/components/ui/Modal";
 import PasswordChoice, { passwordChoiceError } from "@/components/team/PasswordChoice";
 import TempPasswordNotice from "@/components/team/TempPasswordNotice";
@@ -96,7 +97,7 @@ export default function AccountsManager({ accounts, roles, meId, viewerRole }) {
           onClick={() => setModal({ type: "add" })}
           disabled={assignableRoles.length === 0}
           title={assignableRoles.length === 0 ? "Add a role first (Roles tab)" : undefined}
-          className={btnPrimary}
+          className={`${btnPrimary} max-lg:hidden`}
         >
           <Plus className="size-4" aria-hidden="true" />
           Add account
@@ -119,7 +120,7 @@ export default function AccountsManager({ accounts, roles, meId, viewerRole }) {
             className={`${input} pl-9`}
           />
         </div>
-        <div className="flex gap-3">
+        <div className="grid grid-cols-2 gap-3 sm:flex">
           <label htmlFor="role-filter" className="sr-only">Filter by role</label>
           <select
             id="role-filter"
@@ -152,7 +153,47 @@ export default function AccountsManager({ accounts, roles, meId, viewerRole }) {
 
       <p role="alert" className={rowError ? errorText : "sr-only"}>{rowError}</p>
 
-      <div className={`${card} overflow-x-auto`}>
+      {/* Round 90 (< lg, Figma 584:1755): one bordered list; ⋯ opens the row's actions in a bottom sheet. */}
+      <ul className={`${card} divide-y divide-line-subtle lg:hidden`}>
+        {visible.length === 0 && (
+          <li className="px-4 py-10 text-center text-sm text-fg-muted">{accounts.length === 0 ? "No accounts yet." : "No accounts match these filters."}</li>
+        )}
+        {visible.map((a) => (
+          <li key={a.id} className="flex items-start gap-3 px-3.5 py-3">
+            <Avatar name={a.name} url={a.avatarUrl} size={40} round />
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <p className="truncate text-sm font-semibold text-fg">
+                {a.name}
+                {a.id === meId && <span className="ml-1.5 text-xs font-normal text-fg-muted">(you)</span>}
+              </p>
+              <p className="truncate text-meta text-fg-muted">{a.email}</p>
+              <span className="flex flex-wrap items-center gap-1.5">
+                <span className={pill.slate}>{a.roleName}</span>
+                {!a.roleKnown && <span className={pill.amber}>Unknown role</span>}
+                <span className={STATUS[a.status].className}>{STATUS[a.status].label}</span>
+              </span>
+              <p className="text-meta text-fg-muted">Last sign-in: {a.lastLoginLabel || "—"}</p>
+            </div>
+            {canManage(a) ? (
+              <button
+                type="button"
+                onClick={() => setModal({ type: "sheet", account: a })}
+                aria-label={`Actions for ${a.name}`}
+                className="flex size-10 shrink-0 items-center justify-center rounded-full border border-line text-fg-muted hover:bg-card-inset hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-500"
+              >
+                <MoreHorizontal className="size-5" aria-hidden="true" />
+              </button>
+            ) : (
+              <span className="shrink-0 text-xs text-fg-muted" title={READ_ONLY_TIP}>
+                Read only
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+      <Fab onClick={() => setModal({ type: "add" })} disabled={assignableRoles.length === 0} label="Add Account" />
+
+      <div className={`${card} overflow-x-auto max-lg:hidden`}>
         <table className="w-full min-w-[860px]">
           <thead className="border-b border-line">
             <tr>
@@ -255,6 +296,46 @@ export default function AccountsManager({ accounts, roles, meId, viewerRole }) {
           </tbody>
         </table>
       </div>
+
+      {/* Round 90: the mobile row actions (same permissions as the table's buttons). */}
+      <Modal open={modal?.type === "sheet"} onClose={close} title={modal?.type === "sheet" ? modal.account.name : ""} description={modal?.type === "sheet" ? modal.account.email : undefined} closeOnBackdrop handle>
+        {modal?.type === "sheet" && (
+          <div className="flex flex-col gap-1">
+            {modal.account.locked && (
+              <button
+                type="button"
+                onClick={() => {
+                  const a = modal.account;
+                  close();
+                  unlock(a);
+                }}
+                className="flex min-h-12 items-center gap-3 rounded-[12px] px-3 text-left text-sm font-medium text-fg hover:bg-card-inset"
+              >
+                <LockOpen className="size-5 text-fg-muted" aria-hidden="true" />
+                Unlock
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setModal({ type: "edit", account: modal.account })}
+              className="flex min-h-12 items-center gap-3 rounded-[12px] px-3 text-left text-sm font-medium text-fg hover:bg-card-inset"
+            >
+              <Pencil className="size-5 text-fg-muted" aria-hidden="true" />
+              Edit
+            </button>
+            {modal.account.id !== meId && (
+              <button
+                type="button"
+                onClick={() => setModal({ type: "reset", account: modal.account })}
+                className="flex min-h-12 items-center gap-3 rounded-[12px] px-3 text-left text-sm font-medium text-fg hover:bg-card-inset"
+              >
+                <KeyRound className="size-5 text-fg-muted" aria-hidden="true" />
+                Reset password
+              </button>
+            )}
+          </div>
+        )}
+      </Modal>
 
       <Modal open={modal?.type === "add"} onClose={close} title="Add account">
         <AddAccountForm roles={assignableRoles} onDone={close} />
@@ -477,6 +558,8 @@ function EditAccountForm({ account, avatarUrl, roles, isSelf, onDone }) {
 
   return (
     <div className="flex flex-col gap-5">
+      {/* Round 90: the created date lives here (the mobile row doesn't show it). */}
+      {account.createdLabel && <p className="-mt-3 text-meta text-fg-muted">Created {account.createdLabel}</p>}
       {/* Profile picture (96px); saved on its own, separate from the form below. */}
       <AvatarUploader
         name={account.name}

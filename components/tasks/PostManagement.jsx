@@ -28,7 +28,7 @@
 
 import { useLayoutEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { DndContext, DragOverlay, PointerSensor, TouchSensor, useDraggable, useDroppable, useSensor, useSensors } from "@dnd-kit/core";
+import { DndContext, DragOverlay, PointerSensor, useDraggable, useDroppable, useSensor, useSensors } from "@dnd-kit/core";
 import { Check, ChevronDown, ChevronLeft, ChevronRight, TriangleAlert } from "lucide-react";
 import { reschedulePostAction } from "@/app/(app)/projects/post-actions";
 import TaskOpenLink from "@/components/tasks/TaskOpenLink";
@@ -55,6 +55,10 @@ import {
   weekTitleTh,
 } from "@/lib/tasks/postFilters";
 import { statusInfo } from "@/lib/tasks/types";
+import { MONTHS_EN } from "@/lib/projects/format";
+import { StatusChip } from "@/components/projects/ProjectBits";
+import Avatar from "@/components/ui/Avatar";
+import { useIsMobile } from "@/components/ui/useMediaQuery";
 import { CAL_NAV_BTN, CalendarPopover } from "./AllTasksCalendar";
 import { BODY, CARD_FILL, SCROLLER, STICKY_HEAD, TOOLBAR_H } from "./allTasksStyles";
 import {
@@ -375,7 +379,8 @@ function CalendarGrid({ f, data, rowHref }) {
   const byDay = itemsByDay(shown);
   const justDragged = useRef(false);
   const [active, setActive] = useState(null);
-  const sensors = useSensors(useSensor(MousePenSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } }));
+  // Round 90: no drag-to-reschedule on touch (mouse / pen only; change the day in the Task).
+  const sensors = useSensors(useSensor(MousePenSensor, { activationConstraint: { distance: 6 } }));
   const period = postPeriod(f.view, f.anchor);
   const week = f.view === "week";
 
@@ -496,6 +501,8 @@ function Legend() {
 export function PostCalendar({ data }) {
   const { f, go, hrefWith, query, pathname } = usePostState(data.todayKey);
   const rowHref = (id) => `${pathname}${withSearchParams(query, { task: id, taskTab: null })}`;
+  const mobile = useIsMobile();
+  if (mobile) return <MobilePostCalendar f={f} go={go} hrefWith={hrefWith} data={data} rowHref={rowHref} />;
   return (
     <>
       <StatCards view={f.view} anchor={f.anchor} stats={data.stats} />
@@ -519,6 +526,219 @@ export function PostCalendar({ data }) {
         <Legend />
       </div>
     </>
+  );
+}
+
+// ── Round 90: mobile / tablet calendar (< lg, Figma 583:1597) ─────────────────
+// Stat cards as a swipe row · ‹ month › + the view toggle · filter chips (bottom
+// sheets) · a compact month grid with one dot per post in its PLATFORM colour
+// (week: a 7-day strip) · the selected day's posts below (left bar = platform,
+// background = status). No drag on touch — the day is changed in the Task.
+
+const TH_WEEKDAY = ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์"];
+const dayTitle = (key) => `${TH_WEEKDAY[new Date(`${key}T00:00:00Z`).getUTCDay()]} ${Number(key.slice(8))} ${MONTHS_EN[Number(key.slice(5, 7)) - 1]}`;
+
+function PlatformDots({ list, on }) {
+  const shown = list.slice(0, 4);
+  return (
+    <span aria-hidden="true" className="flex h-1.5 items-center justify-center gap-0.5">
+      {shown.map((item) => {
+        const sw = platformSwatch(item.platforms[0]?.icon ?? "other");
+        return <span key={item.id} style={on ? undefined : sw.style} className={`size-1.5 rounded-full ${on ? "bg-white" : sw.className}`} />;
+      })}
+      {list.length > 4 && <span className={`text-[9px] leading-none ${on ? "text-white" : "text-fg-muted"}`}>+</span>}
+    </span>
+  );
+}
+
+function MobilePostCalendar({ f, go, hrefWith, data, rowHref }) {
+  const week = f.view === "week";
+  const period = postPeriod(f.view, f.anchor);
+  const byDay = itemsByDay(data.items);
+  const days = week ? period.days : period.weeks.flat();
+  const inPeriod = (d) => (week ? true : d.slice(0, 7) === period.month);
+  const fallback = days.includes(data.todayKey) && inPeriod(data.todayKey) ? data.todayKey : (days.find(inPeriod) ?? days[0]);
+  const [picked, setPicked] = useState(null);
+  const selected = picked && days.includes(picked) ? picked : fallback;
+  const list = byDay.get(selected) ?? [];
+  const unit = week ? "week" : "month";
+  const cards = [{ key: "total", label: periodLabel(f.view, f.anchor), dot: "bg-fg", n: data.stats.total }, ...STAT_KEYS.map((k) => ({ key: k, label: statusLabel(k), dot: look(k).dot, n: data.stats[k] }))];
+
+  return (
+    <div className="flex flex-col gap-3">
+      <ul aria-label="สรุปโพสต์ในช่วงนี้" className="no-scrollbar -mx-4 flex snap-x gap-2.5 overflow-x-auto px-4 md:-mx-[26px] md:px-[26px]">
+        {cards.map((c) => (
+          <li key={c.key} className={`${cardClass({ size: "sm" })} flex w-[30%] min-w-[7.25rem] shrink-0 snap-start flex-col gap-1 !p-3`}>
+            <span className="flex items-center gap-1.5 truncate text-meta text-fg-muted">
+              <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${c.dot}`} />
+              <span className="truncate">{c.label}</span>
+            </span>
+            <span className="text-stat tabular-nums text-fg">{c.n}</span>
+          </li>
+        ))}
+      </ul>
+
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-1.5">
+          <Link href={hrefWith({ date: shiftAnchor(f.anchor, unit, -1) })} scroll={false} aria-label={week ? "สัปดาห์ก่อน" : "เดือนก่อน"} className={CAL_NAV_BTN}>
+            <ChevronLeft className="size-4" aria-hidden="true" />
+          </Link>
+          <h2 aria-live="polite" className="min-w-0 truncate text-h3 text-fg">
+            {week ? weekTitleTh(f.anchor) : monthTitleTh(f.anchor)}
+          </h2>
+          <Link href={hrefWith({ date: shiftAnchor(f.anchor, unit, 1) })} scroll={false} aria-label={week ? "สัปดาห์ถัดไป" : "เดือนถัดไป"} className={CAL_NAV_BTN}>
+            <ChevronRight className="size-4" aria-hidden="true" />
+          </Link>
+        </div>
+        <PostViewToggle todayKey={data.todayKey} />
+      </div>
+
+      <div className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 md:-mx-[26px] md:px-[26px]">
+        <PlatformFilter value={f.platform} options={data.options.platforms} onChange={(platform) => go({ platform })} />
+        <FilterPill label="โปรเจกต์" value={f.project} options={data.options.projects} onChange={(project) => go({ project })} />
+        <StatusFilter value={f.statuses} onChange={(status) => go({ status })} />
+        <MineToggle on={f.mine} onToggle={() => go({ mine: !f.mine })} />
+      </div>
+
+      {week ? (
+        <div role="group" aria-label="เลือกวัน" className="grid grid-cols-7 gap-1">
+          {days.map((d, i) => {
+            const n = (byDay.get(d) ?? []).length;
+            const on = d === selected;
+            const today = d === data.todayKey;
+            return (
+              <button
+                key={d}
+                type="button"
+                aria-pressed={on}
+                aria-label={`${dayTitle(d)} · ${n} โพสต์`}
+                onClick={() => setPicked(d)}
+                className={`flex min-h-[4.5rem] flex-col items-center justify-center gap-0.5 rounded-[12px] border focus-visible:outline-2 focus-visible:outline-brand-500 ${
+                  on ? "border-brand-500 bg-accent-soft text-accent-fg" : today ? "border-brand-500 bg-card text-fg" : "border-line bg-card text-fg"
+                }`}
+              >
+                <span className="text-caption text-fg-muted">{THAI_DAY_ABBR[i]}</span>
+                <span className={`flex size-7 items-center justify-center rounded-full text-sm font-semibold tabular-nums ${today ? "bg-brand-500 text-white" : ""}`}>{Number(d.slice(8))}</span>
+                <span className="text-caption tabular-nums text-fg-muted">{n || "–"}</span>
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        <div className={`${cardClass({ size: "sm", padded: false })} p-2`}>
+          <div className="grid grid-cols-7 text-center text-caption text-fg-muted">
+            {THAI_DAY_ABBR.map((d) => (
+              <span key={d} className="py-1.5">
+                {d}
+              </span>
+            ))}
+          </div>
+          <div role="group" aria-label="เลือกวัน" className="grid grid-cols-7 gap-0.5">
+            {days.map((d) => {
+              const dl = byDay.get(d) ?? [];
+              const on = d === selected;
+              const today = d === data.todayKey;
+              const outside = !inPeriod(d);
+              return (
+                <button
+                  key={d}
+                  type="button"
+                  aria-pressed={on}
+                  aria-label={`${dayTitle(d)} · ${dl.length} โพสต์`}
+                  onClick={() => setPicked(d)}
+                  className={`flex min-h-12 flex-col items-center gap-1 rounded-[10px] py-1 focus-visible:outline-2 focus-visible:outline-brand-500 ${on ? "bg-accent-soft" : ""}`}
+                >
+                  <span
+                    className={`flex size-7 items-center justify-center rounded-full text-sm tabular-nums ${
+                      today ? "bg-brand-500 font-semibold text-white" : outside ? "text-fg-muted/50" : on ? "font-semibold text-accent-fg" : "text-fg"
+                    }`}
+                  >
+                    {Number(d.slice(8))}
+                  </span>
+                  <PlatformDots list={dl} on={false} />
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      <section aria-labelledby="post-day-title" className={`${cardClass({ size: "sm", padded: false })} p-3`}>
+        <header className="mb-2 flex items-center justify-between gap-2 px-0.5">
+          <h3 id="post-day-title" className="text-h3 text-fg">
+            {dayTitle(selected)}
+          </h3>
+          <span className="text-meta text-fg-muted">{list.length} โพสต์</span>
+        </header>
+        {list.length === 0 ? (
+          <p className="py-5 text-center text-sm text-fg-muted">ไม่มีโพสต์ในวันนี้</p>
+        ) : (
+          <ul className="flex flex-col gap-1.5">
+            {list.map((item) => {
+              const bar = platformSwatch(item.platforms[0]?.icon ?? "other");
+              return (
+                <li key={item.id}>
+                  <TaskOpenLink
+                    taskId={item.id}
+                    href={rowHref(item.id)}
+                    className={`flex min-h-11 items-center gap-2.5 overflow-hidden rounded-[10px] pr-3 outline-none focus-visible:outline-2 focus-visible:outline-brand-500 ${look(item.status).tint}`}
+                  >
+                    <span aria-hidden="true" style={bar.style} className={`w-1 self-stretch ${bar.className}`} />
+                    <span className="shrink-0 text-sm font-bold tabular-nums text-fg">{item.time}</span>
+                    <span className="min-w-0 flex-1 truncate text-sm text-fg">{item.title}</span>
+                    <span className="shrink-0 text-meta text-fg-muted">{item.statusLabel}</span>
+                  </TaskOpenLink>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-muted">
+        <span>จุด/แถบซ้าย = Platform · สีพื้น = สถานะ:</span>
+        {STAT_KEYS.map((k) => (
+          <span key={k} className="inline-flex items-center gap-1.5">
+            <span aria-hidden="true" className={`h-3 w-5 rounded-[4px] ${look(k).tint}`} />
+            {statusLabel(k)}
+          </span>
+        ))}
+      </p>
+      <p className="text-xs text-fg-muted">คลิกโพสต์ = เปิด Task Detail · มือถือไม่รองรับลากเปลี่ยนวัน (แก้วันใน Task)</p>
+    </div>
+  );
+}
+
+/** Round 90 table view (< lg): one card per post. */
+function PostCard({ row, href }) {
+  return (
+    <li className="relative flex flex-col gap-2 rounded-[16px] border border-line bg-card p-3.5">
+      <span className="flex items-center justify-between gap-2">
+        <span className="text-meta font-semibold tabular-nums text-fg">{row.dueLabel || "ไม่มีวันโพสต์"}</span>
+        <StatusChip status={row.group} label={row.statusLabel} />
+      </span>
+      <TaskOpenLink
+        taskId={row.id}
+        href={href}
+        className="line-clamp-2 text-sm font-semibold text-fg outline-none after:absolute after:inset-0 after:rounded-[16px] after:content-[''] focus-visible:outline-2 focus-visible:outline-brand-500"
+      >
+        {row.title}
+      </TaskOpenLink>
+      <span className="flex items-center justify-between gap-2 text-meta text-fg-muted">
+        <span className="flex min-w-0 items-center gap-1.5">
+          {row.platforms.map((p) => (
+            <PlatformDot key={p.id} icon={p.icon} />
+          ))}
+          <span className="truncate">{row.platforms.map((p) => p.label).join(", ") || "—"}</span>
+        </span>
+        {row.assignee && (
+          <span className="flex min-w-0 shrink items-center gap-1.5">
+            <Avatar name={row.assignee.name} url={row.assignee.avatarUrl} size={20} round />
+            <span className="truncate text-fg">{row.assignee.name}</span>
+          </span>
+        )}
+      </span>
+    </li>
   );
 }
 
@@ -558,11 +778,13 @@ function TableToolbar({ f, go, options, todayKey }) {
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-2">
       <SearchBox value={f.q} label="ค้นหาโพสต์" placeholder="ค้นหาชื่อโพสต์, ผู้รับผิดชอบ, หลักสูตร" onCommit={(q) => go({ q })} />
-      <PlatformFilter value={f.platform} options={options.platforms} onChange={(platform) => go({ platform })} />
-      <FilterPill label="Post Type" value={f.ptype} options={options.postTypes} onChange={(ptype) => go({ ptype })} />
-      <FilterPill label="โปรเจกต์" value={f.project} options={options.projects} onChange={(project) => go({ project })} />
-      <FilterPill label="เดือนที่โพสต์" value={f.month} options={options.months} onChange={(month) => go({ month })} />
-      <MineToggle on={f.mine} onToggle={() => go({ mine: !f.mine })} />
+      <div className="no-scrollbar flex items-center gap-2 max-lg:-mx-4 max-lg:w-[calc(100%+2rem)] max-lg:overflow-x-auto max-lg:px-4 md:max-lg:-mx-[26px] md:max-lg:w-[calc(100%+52px)] md:max-lg:px-[26px] lg:contents">
+        <PlatformFilter value={f.platform} options={options.platforms} onChange={(platform) => go({ platform })} />
+        <FilterPill label="Post Type" value={f.ptype} options={options.postTypes} onChange={(ptype) => go({ ptype })} />
+        <FilterPill label="โปรเจกต์" value={f.project} options={options.projects} onChange={(project) => go({ project })} />
+        <FilterPill label="เดือนที่โพสต์" value={f.month} options={options.months} onChange={(month) => go({ month })} />
+        <MineToggle on={f.mine} onToggle={() => go({ mine: !f.mine })} />
+      </div>
       <div className="ml-auto">
         <PostViewToggle todayKey={todayKey} />
       </div>
@@ -585,6 +807,7 @@ export function PostTable({ data, todayKey }) {
         empty={{ text: filtered ? "ไม่พบโพสต์ที่ตรงกับตัวกรอง" : "ยังไม่มีโพสต์", filtered }}
         onClear={() => go(clearedPostFilters("table"))}
         footnote={FOOTNOTE}
+        renderCard={(row, href) => <PostCard key={row.id} row={row} href={href} />}
         renderRow={(row, href) => (
           <RowShell key={row.id}>
             <TitleCell row={row} href={href} chip={row.postType} chipClass="bg-info/15 text-info" />
