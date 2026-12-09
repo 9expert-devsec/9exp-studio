@@ -5,8 +5,11 @@
 //                   the clip name in white, bold
 //   tinted tile     Graphic / Photo / Article without an image: a pale tile in the
 //                   type colour with the type glyph
-// Plain <img> with a Cloudinary fill transform (same as the Graphic form's thumbs).
+// Plain <img> with a Cloudinary transform. Round 85: the card / preview show the
+// WHOLE image (c_limit + object-contain on the inset surface); the table thumb
+// keeps the cropped fill.
 
+import { fitImageUrl } from "@/lib/images";
 import { coverUrl } from "@/lib/library/rules";
 import { typeCapsule, typeVar } from "@/lib/tasks/typeStyles";
 import { getTaskType } from "@/lib/tasks/types";
@@ -20,9 +23,14 @@ export default function Cover({ item, variant = "card", className = "" }) {
 
   if (item.cover?.url) {
     return (
-      <div className={`relative overflow-hidden bg-track ${className}`}>
-        {/* eslint-disable-next-line @next/next/no-img-element -- Cloudinary already resizes (coverUrl) */}
-        <img src={coverUrl(item.cover.url, w, h)} alt="" loading="lazy" className="size-full object-cover" />
+      <div className={`relative overflow-hidden ${small ? "bg-track" : "bg-card-inset"} ${className}`}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- Cloudinary already resizes (coverUrl / fitImageUrl) */}
+        <img
+          src={small ? coverUrl(item.cover.url, w, h) : fitImageUrl(item.cover.url, w, h)}
+          alt=""
+          loading="lazy"
+          className={`size-full ${small ? "object-cover" : "object-contain"}`}
+        />
         {!small && item.cover.fromGraphic && (
           <span className="absolute bottom-2 left-2 rounded-[6px] bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold text-white">
             ภาพจาก Graphic {item.cover.fromGraphic}

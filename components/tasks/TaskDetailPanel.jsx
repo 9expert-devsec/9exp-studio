@@ -105,6 +105,7 @@ import Drawer, { useDrawerClose } from "@/components/ui/Drawer";
 import { toast } from "@/components/ui/Toast";
 import { getTaskType } from "@/lib/tasks/types";
 import { tagsText } from "@/lib/tasks/postWording";
+import LightboxImage from "@/components/ui/LightboxImage";
 
 const TITLE_ID = "task-detail-title";
 
@@ -469,6 +470,10 @@ function InfoHead({ panel }) {
         </span>
       </div>
       <h3 className="mt-3 break-words text-2xl font-bold leading-tight text-fg">{panel.title}</h3>
+      {/* Round 85: the task's uploaded image(s) — whole image; click → lightbox. None → nothing. */}
+      {panel.images?.length > 0 && (
+        <LightboxImage images={panel.images} caption={panel.title} className="mt-3 w-full rounded-[14px]" imgClassName="max-h-60 w-auto max-w-full" />
+      )}
       {panel.description && <Description text={panel.description} />}
     </>
   );

@@ -6,6 +6,7 @@
 import Link from "next/link";
 import { ArrowDown, ArrowUp, ExternalLink, X } from "lucide-react";
 import Cover from "@/components/library/Cover";
+import LightboxImage from "@/components/ui/LightboxImage";
 import { CopyPathButton } from "@/components/library/LibraryControls";
 import UseAsAssetButton from "@/components/library/UseAsAssetButton";
 import { COLUMN_SORTS, PAGE_SIZE, TYPE_LABEL, libraryQuery } from "@/lib/library/rules";
@@ -206,7 +207,18 @@ export function LibraryDetail({ p, item }) {
           <X className="size-4" aria-hidden="true" />
         </Link>
       </div>
-      <Cover item={item} variant="preview" className="aspect-video w-full rounded-[14px]" />
+      {/* Round 85: the whole image; click → full-size lightbox (the grid card only opens this panel). */}
+      {item.images?.length ? (
+        <LightboxImage images={item.images} caption={item.title} className="aspect-video w-full shrink-0 rounded-[14px]">
+          {item.cover?.fromGraphic && (
+            <span className="absolute bottom-2 left-2 rounded-[6px] bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+              ภาพจาก Graphic {item.cover.fromGraphic}
+            </span>
+          )}
+        </LightboxImage>
+      ) : (
+        <Cover item={item} variant="preview" className="aspect-video w-full rounded-[14px]" />
+      )}
       <h2 className="text-lg leading-snug font-bold text-fg">{item.title}</h2>
       <dl className="divide-y divide-line-subtle">
         <Row label="โปรเจกต์">{item.projectId ? `${item.projectName}${item.contentName ? ` › ${item.contentName}` : ""}` : item.projectName}</Row>
