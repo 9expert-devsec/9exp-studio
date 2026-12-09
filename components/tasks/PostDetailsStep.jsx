@@ -2,8 +2,8 @@
 
 // Create / Edit Task — Step 2 "Task Detail" for Post (Figma 152:6; round 62).
 // Controlled by the drawer (values + setField). Cards: Platform & Post Type ·
-// Related (moved up: Tag Presets read it) · Wording Post · Related Assets ·
-// Assign Post · Schedule Post. The save re-validates everything
+// Related Assets (round 85: right after Platform) · Related (Tag Presets read
+// it) · Wording Post · Assign Post · Schedule Post. The save re-validates everything
 // (lib/tasks/details.js parsePostDetails).
 //   - Post Type = the Post Type list filtered by platform (shared control).
 //   - Wording Post = the Post Type's template fields (PostWordingFields;
@@ -61,6 +61,16 @@ export default function PostDetailsStep({ values, setField, errors, projectId, o
         </div>
       </Section>
 
+      <RelatedAssetsCard
+        idPrefix="post"
+        subtitle="The clips, graphics, photos or articles this post uses."
+        assets={values.relatedAssets ?? []}
+        setAssets={(next) => setField("relatedAssets", next)}
+        error={err("relatedAssets")}
+        showAssetStatus
+        projectId={projectId}
+      />
+
       <Section id="sec-post-related" title="Related" subtitle="Link this task to a course, program or skill.">
         <RelatedPicker
           id="post-related"
@@ -75,15 +85,6 @@ export default function PostDetailsStep({ values, setField, errors, projectId, o
       <Section id="sec-post-wording" title="Wording Post" subtitle={postType ? `รูปแบบ ${templateLabel(postType.template)} · คัดลอกไปวางบนแพลตฟอร์มได้เลย` : "Tell what it should be about and how it should look."}>
         <PostWordingFields template={postType?.template ?? null} values={values} setField={setField} errors={errors} postWording={postWording} />
       </Section>
-
-      <RelatedAssetsCard
-        idPrefix="post"
-        subtitle="The clips, graphics, photos or articles this post uses."
-        assets={values.relatedAssets ?? []}
-        setAssets={(next) => setField("relatedAssets", next)}
-        error={err("relatedAssets")}
-        showAssetStatus
-      />
 
       <Section id="sec-post-assign" title="Assign Post" subtitle="Who prepares and publishes the post.">
         <Field id="post-assignee" title="Assign to" error={err("assignee")}>

@@ -969,14 +969,21 @@ export async function loadTaskPanelAction(taskId) {
  * project (ruling: not limited to the viewer's projects), so any signed-in user
  * may search. Title or Folder ID (regex-escaped, case-insensitive), optional type,
  * newest first, max 30. Returns only what the rows show.
+ * Round 85: optional `projectId` = the picker's "In Project" chip (only that
+ * project's assets, still any type unless `type` narrows it).
  * @param {string} q @param {string} type "" (all) | clip | graphic | photo | article
+ * @param {string} [projectId]
  */
-export async function searchRelatedAssetsAction(q, type) {
+export async function searchRelatedAssetsAction(q, type, projectId = "") {
   const viewer = await getProjectViewer();
   if (!viewer) return fail(SIGNED_OUT);
   const types = ASSET_TASK_TYPE_KEYS.includes(str(type)) ? [str(type)] : ASSET_TASK_TYPE_KEYS;
   const term = str(q).trim().slice(0, 100);
   const filter = { type: { $in: types } };
+  if (str(projectId)) {
+    if (!mongoose.isValidObjectId(str(projectId))) return { ok: true, results: [] };
+    filter.project = str(projectId);
+  }
   if (term) {
     const re = new RegExp(escapeRegex(term), "i");
     filter.$or = [{ title: re }, { folderId: re }];

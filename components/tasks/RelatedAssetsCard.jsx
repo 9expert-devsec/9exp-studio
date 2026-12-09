@@ -48,12 +48,16 @@ export function AssetRow({ a }) {
   );
 }
 
+// Round 85: "In Project" (first, the default) = every asset type in the Post's
+// own project; hidden for a standalone Post (no projectId) → "All".
+const IN_PROJECT = "in_project";
 const TYPE_FILTERS = [{ key: "", label: "All" }, ...ASSET_TASK_TYPE_KEYS.map((k) => ({ key: k, label: getTaskType(k)?.label ?? k }))];
 
 /** Search (title / Folder ID), type chips, multi-select; Done applies. */
-function AssetPicker({ selected, onApply, onCancel }) {
+function AssetPicker({ selected, onApply, onCancel, projectId = "" }) {
+  const filters = projectId ? [{ key: IN_PROJECT, label: "In Project" }, ...TYPE_FILTERS] : TYPE_FILTERS;
   const [q, setQ] = useState("");
-  const [type, setType] = useState("");
+  const [type, setType] = useState(projectId ? IN_PROJECT : "");
   const [result, setResult] = useState({ loading: true, rows: [], error: "" });
   // Picked rows by id (starts from the current selection; order kept).
   const [picked, setPicked] = useState(() => new Map(selected.map((a) => [a.id, a])));
@@ -62,7 +66,7 @@ function AssetPicker({ selected, onApply, onCancel }) {
     let live = true;
     const t = setTimeout(async () => {
       setResult((r) => ({ ...r, loading: true }));
-      const res = await searchRelatedAssetsAction(q, type);
+      const res = type === IN_PROJECT ? await searchRelatedAssetsAction(q, "", projectId) : await searchRelatedAssetsAction(q, type);
       if (!live) return;
       setResult(res?.ok ? { loading: false, rows: res.results, error: "" } : { loading: false, rows: [], error: res?.error ?? "Search failed." });
     }, 250);
@@ -70,7 +74,7 @@ function AssetPicker({ selected, onApply, onCancel }) {
       live = false;
       clearTimeout(t);
     };
-  }, [q, type]);
+  }, [q, type, projectId]);
 
   const toggle = (row) =>
     setPicked((cur) => {
@@ -99,7 +103,7 @@ function AssetPicker({ selected, onApply, onCancel }) {
         />
       </div>
       <div role="group" aria-label="Asset type" className="flex flex-wrap gap-1.5">
-        {TYPE_FILTERS.map((f) => (
+        {filters.map((f) => (
           <button
             key={f.key || "all"}
             type="button"
@@ -174,9 +178,10 @@ function AssetPicker({ selected, onApply, onCancel }) {
 /**
  * @param {{ idPrefix: string, subtitle: string, assets: object[],
  *           setAssets: (next: object[] | ((cur: object[]) => object[])) => void,
- *           error?: string, showAssetStatus?: boolean }} props
+ *           error?: string, showAssetStatus?: boolean, projectId?: string }} props
+ *   projectId — the Post's project: enables the picker's "In Project" chip.
  */
-export default function RelatedAssetsCard({ idPrefix, subtitle, assets, setAssets, error, showAssetStatus = false }) {
+export default function RelatedAssetsCard({ idPrefix, subtitle, assets, setAssets, error, showAssetStatus = false, projectId = "" }) {
   const [picking, setPicking] = useState(false);
   const headingId = `${idPrefix}-assets-heading`;
   const labelId = `${idPrefix}-assets-label`;
@@ -228,6 +233,7 @@ export default function RelatedAssetsCard({ idPrefix, subtitle, assets, setAsset
         {picking && (
           <AssetPicker
             selected={assets}
+            projectId={projectId}
             onCancel={() => setPicking(false)}
             onApply={(rows) => {
               setAssets(rows);
