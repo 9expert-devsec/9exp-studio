@@ -36,6 +36,7 @@ export default function AllTasksPage({ searchParams }) {
       <div className="shrink-0">
         <PageHeader
           title="All Tasks"
+          inlineActions
           actions={
             <Suspense fallback={<ViewToggleFallback />}>
               <AllTasksViewToggle />

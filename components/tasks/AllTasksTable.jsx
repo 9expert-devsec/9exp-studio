@@ -31,6 +31,12 @@ import Pagination from "@/components/ui/Pagination";
 import { allTasksQuery, clearedFilters, hasNarrowing, tasksHref } from "@/lib/tasks/allTasksFilters";
 import { STOPPED_STAGE, TASK_STAGES } from "@/lib/tasks/types";
 import TypeCapsule from "@/components/tasks/TypeCapsule";
+
+/** "Pornchon Thongdee" → "Pornchon T." (round 89, mobile card). */
+const shortName = (name = "") => {
+  const parts = String(name).trim().split(/\s+/);
+  return parts.length > 1 ? `${parts[0]} ${parts.at(-1)[0]}.` : parts[0] ?? "";
+};
 import { CARD_FILL, COL, ROW_SKELETON_H, SCROLLER, STICKY_HEAD, TABLE_HEAD } from "./allTasksStyles";
 
 const th = `${STICKY_HEAD} px-4 text-left text-xs font-semibold text-fg-muted`;
@@ -338,8 +344,9 @@ export function MobileTaskCard({ row, f }) {
       >
         {row.title}
       </TaskOpenLink>
+      {/* Round 89: All Tasks = "<project> · <content>" (Figma 582:860); My Workspace = my role. */}
       <span className="truncate text-meta text-fg-muted">
-        {mine ? `บทบาทของฉัน: ${row.role?.label ?? "–"}` : row.assignee ? `ผู้รับผิดชอบ: ${row.assignee.name}${row.extra > 0 ? ` +${row.extra}` : ""}` : "ไม่มีผู้รับผิดชอบ"}
+        {mine ? `บทบาทของฉัน: ${row.role?.label ?? "–"}` : [row.projectName, row.contentName].filter(Boolean).join(" · ") || "—"}
         {row.planToday > 0 ? ` · แผนวันนี้ ${row.planToday} ช่วง` : ""}
       </span>
       <span className="flex items-center gap-2">
@@ -350,12 +357,25 @@ export function MobileTaskCard({ row, f }) {
             <span className="shrink-0 text-meta tabular-nums text-fg-muted">
               {row.step.n}/{row.step.total}
             </span>
-            <span aria-hidden="true" className="ml-auto flex w-24 shrink-0 gap-1">
+            <span aria-hidden="true" className={`flex w-20 shrink-0 gap-1 ${mine ? "ml-auto w-24" : ""}`}>
               {Array.from({ length: row.step.total }, (_, i) => (
                 <span key={i} className={`h-[3px] flex-1 rounded-full ${i < row.step.n ? stage.dot : "bg-track"}`} />
               ))}
             </span>
           </>
+        )}
+        {!mine && (
+          <span className="ml-auto flex min-w-0 shrink items-center gap-1.5 text-meta text-fg">
+            {row.assignee ? (
+              <>
+                <Avatar name={row.assignee.name} url={row.assignee.avatarUrl} size={20} round />
+                <span className="truncate">{shortName(row.assignee.name)}</span>
+                {row.extra > 0 && <span className="shrink-0 font-semibold text-fg-muted">+{row.extra}</span>}
+              </>
+            ) : (
+              <span className="text-fg-muted">ไม่มีผู้รับผิดชอบ</span>
+            )}
+          </span>
         )}
       </span>
     </li>

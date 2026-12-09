@@ -3,7 +3,7 @@ import FilterChip from "@/components/ui/FilterChip";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LayoutGrid, Library, Rows3 } from "lucide-react";
-import { FilterMenu, LibrarySearch } from "@/components/library/LibraryControls";
+import { FilterMenu, LibrarySearch, LibraryViewToggle } from "@/components/library/LibraryControls";
 import { LibraryDetail, LibraryGrid, LibraryTable } from "@/components/library/LibraryViews";
 import TaskDetailPanel from "@/components/tasks/TaskDetailPanel";
 import PageHeader from "@/components/ui/PageHeader";
@@ -25,7 +25,16 @@ export const metadata = {
 export default function LibraryPage({ searchParams }) {
   return (
     <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-5">
-      <PageHeader title="Content Library">
+      <PageHeader
+        title="Content Library"
+        inlineActions
+        actions={
+          // Round 89: below lg the list / grid toggle sits beside the H1 (URL state).
+          <Suspense fallback={null}>
+            <LibraryViewToggle />
+          </Suspense>
+        }
+      >
         <p className="-mt-1 text-sm text-fg-muted">เฉพาะผลงานที่เสร็จแล้ว พร้อมนำไปใช้ซ้ำ · จากทุกโปรเจกต์และงานเดี่ยว</p>
       </PageHeader>
       <Suspense fallback={<LibrarySkeleton />}>
@@ -59,7 +68,7 @@ async function LibraryData({ searchParams }) {
     <>
       <div className="flex flex-wrap items-center gap-3">
         <LibrarySearch q={p.q} baseQuery={libraryQuery(p, { q: "" })} />
-        <nav aria-label="มุมมอง" className="inline-flex shrink-0 gap-0.5 rounded-[12px] bg-track p-1">
+        <nav aria-label="มุมมอง" className="inline-flex shrink-0 gap-0.5 rounded-[12px] bg-track p-1 max-lg:hidden">
           {[
             ["table", "ตาราง", Rows3],
             ["grid", "กริด", LayoutGrid],
@@ -80,15 +89,16 @@ async function LibraryData({ searchParams }) {
         </nav>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <nav aria-label="ประเภทผลงาน" className="flex flex-wrap gap-2">
+      {/* Round 89: below lg both chip rows scroll sideways (bottom-sheet menus). */}
+      <div className="flex flex-wrap items-center justify-between gap-3 max-lg:flex-col max-lg:flex-nowrap max-lg:items-stretch max-lg:gap-2 max-lg:[&>*]:min-w-0">
+        <nav aria-label="ประเภทผลงาน" className="no-scrollbar flex gap-2 max-lg:-mx-4 max-lg:overflow-x-auto max-lg:px-4 md:max-lg:-mx-[26px] md:max-lg:px-[26px] lg:flex-wrap">
           {typeChips.map((c) => (
             <FilterChip key={c.key || "all"} href={href(p, { type: c.key })} active={p.type === c.key} count={c.n}>
               {c.label}
             </FilterChip>
           ))}
         </nav>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="no-scrollbar flex items-center gap-2 max-lg:-mx-4 max-lg:overflow-x-auto max-lg:px-4 md:max-lg:-mx-[26px] md:max-lg:px-[26px] lg:flex-wrap">
           <FilterMenu label={p.rel ? pick(f.related, p.rel) ?? "Course / Program / Skill" : "Course / Program / Skill"} active={!!p.rel} options={menu(p.rel, f.related, "rel", "ทั้งหมด")} />
           <FilterMenu label={p.platform ? pick(f.platforms, p.platform) ?? "Platform" : "Platform"} active={!!p.platform} options={menu(p.platform, f.platforms, "platform", "ทุก Platform")} />
           <FilterMenu label={p.project ? pick(f.projects, p.project) ?? "โปรเจกต์" : "โปรเจกต์"} active={!!p.project} options={menu(p.project, f.projects, "project", "ทุกโปรเจกต์")} />

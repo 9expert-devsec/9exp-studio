@@ -4,7 +4,7 @@
 // "เปิด Task" opens Task Detail (?task=, components/tasks/TaskDetailPanel).
 
 import Link from "next/link";
-import { ArrowDown, ArrowUp, ExternalLink, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronLeft, ExternalLink, X } from "lucide-react";
 import Cover from "@/components/library/Cover";
 import LightboxImage from "@/components/ui/LightboxImage";
 import { CopyPathButton } from "@/components/library/LibraryControls";
@@ -69,8 +69,13 @@ function Footer({ p, data }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-fg-muted">
       <span>
-        แสดง {data.rows.length.toLocaleString("en-US")} จาก {data.total.toLocaleString("en-US")} · คลิก{p.view === "grid" ? "การ์ด" : "แถว"} = เปิดแผงรายละเอียด
-        {p.view === "table" && " · เรียงตามคอลัมน์ได้"}
+        แสดง {data.rows.length.toLocaleString("en-US")} จาก {data.total.toLocaleString("en-US")} ·{" "}
+        {/* Round 89: below lg every item is a card. */}
+        <span className="lg:hidden">แตะการ์ด = เปิดผลงานรายละเอียด</span>
+        <span className="max-lg:hidden">
+          คลิก{p.view === "grid" ? "การ์ด" : "แถว"} = เปิดแผงรายละเอียด
+          {p.view === "table" && " · เรียงตามคอลัมน์ได้"}
+        </span>
       </span>
       {data.total > data.rows.length && (
         <Link href={href(p, { show: p.show + PAGE_SIZE })} scroll={false} className="rounded-full border border-line px-3 py-1 font-semibold text-fg hover:bg-card-inset">
@@ -81,10 +86,57 @@ function Footer({ p, data }) {
   );
 }
 
+/** Round 89 (< lg, Figma 583:1187): one card per item — thumb · title · type, then a tinted key–value block. */
+function MobileLibraryCard({ p, i }) {
+  const thumb = i.cover?.url ? "card" : "thumb";
+  return (
+    <li className="relative flex flex-col gap-3 rounded-[16px] border border-line bg-card p-3">
+      <div className="flex gap-3">
+        <Cover item={i} variant={thumb} className="h-16 w-24 shrink-0 rounded-[10px]" />
+        <div className="min-w-0 flex-1">
+          <Link
+            href={href(p, { item: i.id })}
+            scroll={false}
+            className="line-clamp-2 text-sm font-semibold leading-snug text-fg after:absolute after:inset-0 after:rounded-[16px] after:content-[''] focus-visible:outline-2 focus-visible:outline-brand-500"
+          >
+            {i.title}
+          </Link>
+          <span className="mt-1 flex items-center gap-1.5 text-meta text-fg-muted">
+            <TypeChip type={i.type} />
+            {i.folderId && <span className="font-mono">{i.folderId}</span>}
+          </span>
+        </div>
+      </div>
+      <dl className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-3 gap-y-1.5 rounded-[12px] bg-card-inset px-3 py-2.5 text-meta">
+        <dt className="text-fg-muted">โปรเจกต์</dt>
+        <dd className="truncate text-fg">
+          {i.projectName}
+          {i.related ? ` · ${relatedText(i.related)}` : ""}
+        </dd>
+        <dt className="text-fg-muted">Platform</dt>
+        <dd className="truncate text-fg">{i.platformText || "—"}</dd>
+        <dt className="text-fg-muted">ทำโดย</dt>
+        <dd className="truncate text-fg">{i.assigneeName}</dd>
+        <dt className="text-fg-muted">เสร็จเมื่อ</dt>
+        <dd className="text-fg">{i.doneLabel}</dd>
+        <dt className="text-fg-muted">File</dt>
+        <dd className="min-w-0">
+          <LocationCell item={i} compact />
+        </dd>
+      </dl>
+    </li>
+  );
+}
+
 export function LibraryTable({ p, data }) {
   return (
     <div className="flex flex-col gap-2">
-      <div className="overflow-x-auto rounded-[20px] border border-line bg-card">
+      <ul className="flex flex-col gap-2.5 lg:hidden">
+        {data.rows.map((i) => (
+          <MobileLibraryCard key={i.id} p={p} i={i} />
+        ))}
+      </ul>
+      <div className="overflow-x-auto rounded-[20px] border border-line bg-card max-lg:hidden">
         <table className="w-full min-w-[960px] text-sm">
           <thead className="bg-card-inset">
             <tr>
@@ -147,7 +199,8 @@ export function LibraryTable({ p, data }) {
 export function LibraryGrid({ p, data }) {
   return (
     <div className="flex flex-col gap-3">
-      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {/* Round 89: two columns on a phone too (Figma 583:1425). */}
+      <ul className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {data.rows.map((i) => {
           const on = p.item === i.id;
           return (
@@ -156,8 +209,8 @@ export function LibraryGrid({ p, data }) {
               className={`relative flex min-w-0 flex-col overflow-hidden rounded-[18px] border-2 bg-card transition-colors ${on ? "border-[#ff5100]" : "border-line hover:border-fg-muted/40"}`}
             >
               <Cover item={i} variant="card" className="aspect-video w-full" />
-              <div className="flex flex-col gap-1.5 p-3">
-                <span className="flex items-center gap-1.5 text-xs text-fg-muted">
+              <div className="flex flex-col gap-1.5 p-2.5 sm:p-3">
+                <span className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-fg-muted">
                   <TypeChip type={i.type} />
                   {i.folderId && <span className="font-mono">{i.folderId}</span>}
                 </span>
@@ -165,11 +218,11 @@ export function LibraryGrid({ p, data }) {
                   href={href(p, { item: i.id })}
                   scroll={false}
                   aria-current={on ? "true" : undefined}
-                  className="line-clamp-2 text-sm leading-snug font-semibold text-fg after:absolute after:inset-0 after:content-[''] focus-visible:outline-2 focus-visible:outline-brand-500"
+                  className="line-clamp-3 text-sm leading-snug font-semibold text-fg lg:line-clamp-2 after:absolute after:inset-0 after:content-[''] focus-visible:outline-2 focus-visible:outline-brand-500"
                 >
                   {i.title}
                 </Link>
-                <span className="truncate text-xs text-fg-muted">
+                <span className="line-clamp-2 text-xs text-fg-muted lg:line-clamp-none lg:truncate">
                   {i.projectName} · {relatedText(i.related)}
                 </span>
               </div>
@@ -194,16 +247,32 @@ function Row({ label, children }) {
 export function LibraryDetail({ p, item }) {
   const closeHref = href(p, { item: "" });
   return (
+    // Round 89: below lg the same panel is a full-screen view (fixed over the page)
+    // with a sub-page header and the two actions pinned at the bottom.
     <aside
       aria-label="รายละเอียดผลงาน"
-      className="flex w-full flex-col gap-4 rounded-[20px] border border-line bg-card p-4 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:w-[340px] lg:shrink-0 lg:overflow-y-auto"
+      className="flex w-full flex-col gap-4 rounded-[20px] border border-line bg-card p-4 max-lg:fixed max-lg:inset-0 max-lg:z-40 max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:rounded-none max-lg:border-0 max-lg:pt-0 max-lg:pb-0 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:w-[340px] lg:shrink-0 lg:overflow-y-auto"
     >
+      <div className="sticky top-0 z-10 -mx-4 flex h-14 shrink-0 items-center gap-2.5 border-b border-line bg-card px-4 lg:hidden">
+        <Link
+          href={closeHref}
+          scroll={false}
+          aria-label="Back"
+          className="flex size-10 shrink-0 items-center justify-center rounded-[12px] border border-line text-fg hover:bg-card-inset focus-visible:outline-2 focus-visible:outline-brand-500"
+        >
+          <ChevronLeft className="size-5" aria-hidden="true" />
+        </Link>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-meta text-fg-muted">Content Library</p>
+          <p className="truncate text-h3 text-fg">{item.title}</p>
+        </div>
+      </div>
       <div className="flex items-center justify-between gap-2">
         <span className="flex items-center gap-1.5 text-xs text-fg-muted">
           <TypeChip type={item.type} />
           {item.folderId && <span className="font-mono">{item.folderId}</span>}
         </span>
-        <Link href={closeHref} scroll={false} aria-label="ปิดแผงรายละเอียด" className="flex size-8 items-center justify-center rounded-full text-fg-muted hover:bg-card-inset hover:text-fg">
+        <Link href={closeHref} scroll={false} aria-label="ปิดแผงรายละเอียด" className="flex size-8 items-center justify-center rounded-full text-fg-muted hover:bg-card-inset hover:text-fg max-lg:hidden">
           <X className="size-4" aria-hidden="true" />
         </Link>
       </div>
@@ -262,7 +331,7 @@ export function LibraryDetail({ p, item }) {
           <span className="text-sm text-fg-muted">ยังไม่ได้ระบุ</span>
         )}
       </div>
-      <div className="mt-auto flex gap-2">
+      <div className="mt-auto flex gap-2 max-lg:sticky max-lg:bottom-0 max-lg:-mx-4 max-lg:border-t max-lg:border-line max-lg:bg-card max-lg:px-4 max-lg:pt-3 max-lg:pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
         <Link
           href={taskHref(p, item.id)}
           scroll={false}
