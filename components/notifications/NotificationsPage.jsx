@@ -21,7 +21,7 @@ export default function NotificationsPage() {
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-[27px] font-bold leading-tight text-fg sm:text-[28px]">การแจ้งเตือน</h1>
+          <h1 className="text-h1 text-fg">การแจ้งเตือน</h1>
           <p className="mt-1 text-sm text-fg-muted">ต้องทำ = ยังไม่อ่าน หรือยังไม่ได้ทำ · ทั้งหมด = ประวัติทุกรายการ</p>
         </div>
         <button type="button" onClick={feed.markAllRead} className="text-sm font-semibold text-[#ff5100] hover:underline focus-visible:outline-2 focus-visible:outline-brand-500">

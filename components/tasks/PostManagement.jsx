@@ -139,7 +139,7 @@ function CalendarControls({ f, go, hrefWith, options, todayKey }) {
       <Link href={hrefWith({ date: shiftAnchor(f.anchor, unit, -1) })} scroll={false} aria-label={month ? "เดือนก่อน" : "สัปดาห์ก่อน"} className={CAL_NAV_BTN}>
         <ChevronLeft className="size-4" aria-hidden="true" />
       </Link>
-      <h2 aria-live="polite" className="mx-1 min-w-0 text-lg font-bold text-fg">
+      <h2 aria-live="polite" className="mx-1 min-w-0 text-h2 text-fg">
         {month ? monthTitleTh(f.anchor) : weekTitleTh(f.anchor)}
       </h2>
       <Link href={hrefWith({ date: shiftAnchor(f.anchor, unit, 1) })} scroll={false} aria-label={month ? "เดือนถัดไป" : "สัปดาห์ถัดไป"} className={CAL_NAV_BTN}>

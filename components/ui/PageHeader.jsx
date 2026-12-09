@@ -27,14 +27,22 @@ import { ChevronLeft } from "lucide-react";
  *   actions={<Button icon={Plus}>Create content</Button>}
  * />
  *
+ * Round 86 — below lg a page WITH a trail gets the mobile sub-page header instead
+ * of the app top bar (AppShell hides its bar when `[data-subpage-header]` is on
+ * the page): ‹ back (same parent rule, a real link) · muted crumb line + bold page
+ * title (ellipsis) · the page's "⋯" actions menu (`menu`, when it has one). The
+ * desktop breadcrumb row and back chevron are lg+ only; the <h1> stays for screen
+ * readers below lg (the header shows the title).
+ *
  * @param {{
  *   title?: React.ReactNode,  // omit when the page renders its own <h1> (detail header card)
  *   breadcrumb?: { label: string, href?: string, tab?: boolean }[],
  *   actions?: React.ReactNode,
+ *   menu?: React.ReactNode,   // round 86: the "⋯" menu for the mobile sub-page header
  *   children?: React.ReactNode,
  * }} props
  */
-export default function PageHeader({ title, breadcrumb, actions, children }) {
+export default function PageHeader({ title, breadcrumb, actions, menu, children }) {
   const trail = Array.isArray(breadcrumb) && breadcrumb.length > 0 ? breadcrumb : null;
   // Back goes to the nearest linked crumb above the current page (a trailing tab
   // crumb belongs to the page before it).
@@ -55,14 +63,26 @@ export default function PageHeader({ title, breadcrumb, actions, children }) {
       <ChevronLeft className="size-[17px]" aria-hidden="true" />
     </Link>
   );
+  const mobileHeader = trail && (
+    <SubPageHeader
+      parentHref={parentHref}
+      line={trail
+        .slice(0, pageIndex)
+        .map((c) => c.label)
+        .join(" / ")}
+      title={typeof title === "string" && title ? title : trail[pageIndex]?.label}
+      menu={menu}
+    />
+  );
   // No title (e.g. a detail page whose own header card holds the <h1>): render just
   // the breadcrumb line, with the back chevron inline before it.
   const hasTitleRow = !!title || !!actions;
 
   return (
     <div className="flex flex-col gap-2.5">
+      {mobileHeader}
       {trail && (
-        <nav aria-label="Breadcrumb" className={hasTitleRow ? "h-6" : "h-6 flex items-center gap-2"}>
+        <nav aria-label="Breadcrumb" className={`max-lg:hidden ${hasTitleRow ? "h-6" : "h-6 flex items-center gap-2"}`}>
           {!hasTitleRow && backLink}
           <ol className="flex min-w-0 flex-nowrap items-center gap-1 text-xs text-fg-muted">
             {trail.map((crumb, i) => {
@@ -91,15 +111,42 @@ export default function PageHeader({ title, breadcrumb, actions, children }) {
 
       {hasTitleRow && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-3">
-          {backLink}
+          {backLink && <span className="max-lg:hidden">{backLink}</span>}
           {title && (
-            <h1 className="min-w-0 flex-1 text-[27px] font-bold leading-tight text-fg sm:text-[28px]">{title}</h1>
+            <h1 className={`min-w-0 flex-1 text-h1 text-fg max-md:basis-full ${trail ? "max-lg:sr-only" : ""}`}>{title}</h1>
           )}
           {actions && <div className="ml-auto flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
         </div>
       )}
 
       {children}
+    </div>
+  );
+}
+
+/** Round 86: the mobile / tablet sub-page header (< lg), sticky, full bleed. */
+function SubPageHeader({ parentHref, line, title, menu }) {
+  return (
+    <div
+      data-subpage-header=""
+      className="sticky top-0 z-20 -mx-4 -mt-4 flex h-14 shrink-0 items-center gap-2.5 border-b border-line bg-page/90 px-4 backdrop-blur md:-mx-[26px] md:px-[26px] lg:hidden"
+    >
+      {parentHref && (
+        <Link
+          href={parentHref}
+          aria-label="Back"
+          className="flex size-10 shrink-0 items-center justify-center rounded-[12px] border border-line bg-card text-fg hover:bg-card-inset focus-visible:outline-2 focus-visible:outline-brand-500"
+        >
+          <ChevronLeft className="size-5" aria-hidden="true" />
+        </Link>
+      )}
+      <div className="min-w-0 flex-1">
+        {line && <p className="truncate text-meta text-fg-muted">{line}</p>}
+        <p className="truncate text-h3 text-fg" aria-hidden="true">
+          {title}
+        </p>
+      </div>
+      {menu && <div className="flex shrink-0 items-center">{menu}</div>}
     </div>
   );
 }

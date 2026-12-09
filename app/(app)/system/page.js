@@ -54,7 +54,7 @@ async function System({ searchParams }) {
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-[27px] leading-tight font-bold text-fg sm:text-[28px]">System & API</h1>
+            <h1 className="text-h1 text-fg">System & API</h1>
             <span className="rounded-full bg-[#071d2b] px-2.5 py-1 text-xs font-semibold text-white dark:bg-white dark:text-[#071d2b]">Super admin เท่านั้น</span>
           </div>
           <p className="mt-1.5 text-sm text-fg-muted">การใช้โควตา YouTube API ของการ Sync และตั้งเวลา Sync อัตโนมัติ · {d.monthName}</p>

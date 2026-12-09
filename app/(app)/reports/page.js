@@ -85,7 +85,7 @@ async function Report({ searchParams }) {
       <>
         <header>
           <ReportBreadcrumb name={platform.label} className="mb-1" />
-          <h1 className="text-[27px] leading-tight font-bold text-fg sm:text-[28px]">รายงาน</h1>
+          <h1 className="text-h1 text-fg">รายงาน</h1>
         </header>
         {platformTabs}
         <ComingSoonPlatform platform={platform} />
@@ -190,7 +190,7 @@ function ReportHeader({ ctx, line, actions }) {
         {/* Round 81: the way back to the Reports hub (the shell's breadcrumb). */}
         <ReportBreadcrumb name="YouTube" className="-mb-1" />
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-[27px] leading-tight font-bold text-fg sm:text-[28px]">รายงาน</h1>
+          <h1 className="text-h1 text-fg">รายงาน</h1>
           {ctx.channel && (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#fff1e8] px-3 py-1 text-xs font-semibold text-[#c2410c] dark:bg-brand-500/15 dark:text-brand-300">
               <span className="size-1.5 rounded-full bg-[#ff0000]" aria-hidden="true" />
@@ -363,7 +363,7 @@ function KpiCard({ id, icon: Icon, label, accent, delta, value, unit, series, fo
       </div>
       <div className="flex items-end justify-between gap-3">
         <p className="flex min-w-0 items-baseline gap-1.5">
-          <span className="text-[32px] leading-none font-bold text-fg tabular-nums">{value}</span>
+          <span className="text-stat leading-none text-fg tabular-nums">{value}</span>
           <span className="text-sm text-fg-muted">{unit}</span>
         </p>
         <span className={a.line}>
@@ -760,7 +760,7 @@ function Mover({ label, m, dir }) {
                 <span className="min-w-0 truncate">{m.title}</span>
               </p>
               <p className="flex items-baseline gap-2">
-                <span className="text-[32px] leading-none font-bold text-emerald-700 tabular-nums dark:text-emerald-300">{formatDelta(m.deltaPct)}</span>
+                <span className="text-stat leading-none text-emerald-700 tabular-nums dark:text-emerald-300">{formatDelta(m.deltaPct)}</span>
                 <span className="text-xs text-fg-muted">เทียบช่วงก่อนหน้า</span>
               </p>
             </>

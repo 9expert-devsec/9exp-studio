@@ -2,6 +2,8 @@
 // by app/(app)/layout.js (required under cacheComponents).
 
 import mongoose from "mongoose";
+import Link from "next/link";
+import Avatar from "@/components/ui/Avatar";
 import { auth } from "@/auth";
 import dbConnect from "@/lib/db";
 import { hasPermission } from "@/lib/permissions";
@@ -84,4 +86,44 @@ export function UserMenuSkeleton() {
       <span className="hidden h-3 w-16 animate-pulse rounded bg-track sm:block" />
     </div>
   );
+}
+
+// ── Round 86: mobile shell (< lg) ────────────────────────────────────────────
+
+/** Mobile top bar: the 40px avatar circle → Account. */
+export async function MobileAvatarSlot() {
+  const session = await auth();
+  const user = session?.user;
+  if (!user) return null;
+  const { avatarUrl } = await pillDataFor(user.id, user.role);
+  return (
+    <Link
+      href="/account"
+      aria-label={`Account: ${user.name ?? ""}`}
+      className="flex size-10 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+    >
+      <Avatar name={user.name ?? ""} url={avatarUrl} size={40} round />
+    </Link>
+  );
+}
+
+/** Menu drawer: avatar, name (bold), role name (muted). */
+export async function MobileUserCardSlot() {
+  const session = await auth();
+  const user = session?.user;
+  if (!user) return null;
+  const { roleName, avatarUrl } = await pillDataFor(user.id, user.role);
+  return (
+    <div className="flex items-center gap-3 rounded-[14px] bg-white/[0.04] px-3 py-3">
+      <Avatar name={user.name ?? ""} url={avatarUrl} size={44} round />
+      <span className="flex min-w-0 flex-col">
+        <span className="truncate text-h3 text-nav-fg-active">{user.name}</span>
+        <span className="truncate text-meta text-nav-fg">{roleName}</span>
+      </span>
+    </div>
+  );
+}
+
+export function MobileAvatarSkeleton() {
+  return <span className="size-10 shrink-0 animate-pulse rounded-full bg-track" aria-hidden="true" />;
 }

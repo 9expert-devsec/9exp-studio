@@ -24,7 +24,7 @@ export default function ReportShell({ name, question, period = null, statusLine 
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <ReportBreadcrumb name={name} />
-          <h1 className="mt-1 text-[27px] font-bold leading-tight text-fg sm:text-[28px]">{name}</h1>
+          <h1 className="mt-1 text-h1 text-fg">{name}</h1>
           <p className="mt-1 text-sm text-fg-muted">{question}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2" data-export-skip="1">
@@ -86,7 +86,7 @@ export function KpiCard({ label, value, unit, compare, hint }) {
         )}
       </h2>
       <p className="flex items-baseline gap-1.5">
-        <span className="text-[28px] font-bold leading-none text-fg tabular-nums">{value}</span>
+        <span className="text-stat leading-none text-fg tabular-nums">{value}</span>
         {unit && <span className="text-sm text-fg-muted">{unit}</span>}
       </p>
       {compare && <p className={`text-xs font-semibold ${TONE_TEXT[compare.tone] ?? TONE_TEXT.flat}`}>{compare.text}</p>}

@@ -191,7 +191,7 @@ export default function RelatedAssetsCard({ idPrefix, subtitle, assets, setAsset
     <section aria-labelledby={headingId} className="rounded-[16px] border border-line bg-card p-4 sm:p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 id={headingId} className="text-base font-bold text-fg">Related Assets</h3>
+          <h3 id={headingId} className="text-h3 text-fg">Related Assets</h3>
           <p className="mt-0.5 text-xs text-fg-muted">{subtitle}</p>
         </div>
         <button type="button" onClick={() => setPicking(true)} className={buttonClass("outline", "min-h-9 shrink-0")}>

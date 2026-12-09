@@ -72,7 +72,8 @@ export default function Modal({ open, onClose, title, description, closeOnBackdr
       onSubmit={(e) => e.stopPropagation()}
       aria-labelledby={titleId}
       aria-describedby={description ? descId : undefined}
-      className={`m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] ${WIDTH[size] ?? WIDTH.sm} overflow-y-auto rounded-[24px] border border-line bg-card p-0 text-fg shadow-xl backdrop:bg-black/50`}
+      // Round 86: below md a full-width bottom sheet (rounded top, max 92dvh).
+      className={`m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] ${WIDTH[size] ?? WIDTH.sm} overflow-y-auto rounded-[24px] border border-line bg-card p-0 text-fg shadow-xl backdrop:bg-black/50 max-md:mb-0 max-md:max-h-[92dvh] max-md:w-full max-md:max-w-none max-md:rounded-b-none max-md:border-x-0 max-md:border-b-0`}
     >
       {open && (
         <div className="p-6">

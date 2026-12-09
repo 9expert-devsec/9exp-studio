@@ -11,7 +11,7 @@ import { isHttpUrl } from "@/lib/projects/rules";
 export function Section({ id, title, subtitle, children }) {
   return (
     <section aria-labelledby={id} className="rounded-[16px] border border-line bg-card p-4 sm:p-5">
-      <h3 id={id} className="text-base font-bold text-fg">{title}</h3>
+      <h3 id={id} className="text-h3 text-fg">{title}</h3>
       <p className="mt-0.5 text-xs text-fg-muted">{subtitle}</p>
       <div className="my-4 h-px bg-line-subtle" />
       <div className="flex flex-col gap-4">{children}</div>

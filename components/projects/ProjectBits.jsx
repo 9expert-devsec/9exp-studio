@@ -42,7 +42,7 @@ export function StatusDot({ status, className = "" }) {
 export function StatusChip({ status, label }) {
   const s = statusInfo(status);
   return (
-    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ${s.chip}`}>
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-caption font-medium ${s.chip}`}>
       <StatusDot status={status} />
       {label ?? s.label}
     </span>
@@ -51,7 +51,7 @@ export function StatusChip({ status, label }) {
 
 export function Chip({ children, className = "" }) {
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full border border-control-line bg-control px-2.5 py-1 text-xs font-medium text-fg ${className}`}>
+    <span className={`inline-flex items-center gap-1.5 rounded-full border border-control-line bg-control px-2.5 py-1 text-caption font-medium text-fg ${className}`}>
       {children}
     </span>
   );

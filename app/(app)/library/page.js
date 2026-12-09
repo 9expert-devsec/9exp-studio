@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import FilterChip from "@/components/ui/FilterChip";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LayoutGrid, Library, Rows3 } from "lucide-react";
@@ -81,23 +82,11 @@ async function LibraryData({ searchParams }) {
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <nav aria-label="ประเภทผลงาน" className="flex flex-wrap gap-2">
-          {typeChips.map((c) => {
-            const on = p.type === c.key;
-            return (
-              <Link
-                key={c.key || "all"}
-                href={href(p, { type: c.key })}
-                scroll={false}
-                aria-current={on ? "true" : undefined}
-                className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold transition-colors ${
-                  on ? "border-[#ff7a33] bg-[#fff1e8] text-[#c2410c] dark:bg-brand-500/15 dark:text-brand-300" : "border-line bg-card text-fg-muted hover:text-fg"
-                }`}
-              >
-                {c.label}
-                <span className="tabular-nums opacity-80">{c.n.toLocaleString("en-US")}</span>
-              </Link>
-            );
-          })}
+          {typeChips.map((c) => (
+            <FilterChip key={c.key || "all"} href={href(p, { type: c.key })} active={p.type === c.key} count={c.n}>
+              {c.label}
+            </FilterChip>
+          ))}
         </nav>
         <div className="flex flex-wrap items-center gap-2">
           <FilterMenu label={p.rel ? pick(f.related, p.rel) ?? "Course / Program / Skill" : "Course / Program / Skill"} active={!!p.rel} options={menu(p.rel, f.related, "rel", "ทั้งหมด")} />

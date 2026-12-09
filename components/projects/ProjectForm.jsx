@@ -15,7 +15,7 @@ import { ProjectIconTile, StatusChip } from "./ProjectBits";
 // Field styles shared with ContentForm.
 export const label = "mb-1.5 block text-sm font-medium text-fg";
 export const input =
-  "min-h-11 w-full rounded-[10px] border border-line bg-card px-3.5 py-2.5 text-base text-fg outline-none transition-colors placeholder:text-fg-muted focus:border-brand-500 focus:ring-1 focus:ring-brand-500 aria-[invalid=true]:border-danger sm:text-sm";
+  "min-h-11 w-full rounded-[10px] border border-line bg-card px-3.5 py-2.5 text-input text-fg outline-none transition-colors placeholder:text-fg-muted focus:border-brand-500 focus:ring-1 focus:ring-brand-500 aria-[invalid=true]:border-danger";
 
 export function FieldError({ id, error }) {
   return (

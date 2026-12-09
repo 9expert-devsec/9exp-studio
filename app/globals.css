@@ -45,6 +45,66 @@
   }
 }
 
+/* ==========================================================================
+   Round 86 — breakpoints + type scale (Figma Type Scale 598:1436).
+   Breakpoints: mobile < 768 · tablet 768–1023 · desktop ≥ 1024. Tailwind's own
+   md (48rem) / lg (64rem) already sit on those edges; `tablet:` and `desktop:`
+   are named aliases for the same widths. The desktop sidebar is lg / desktop+;
+   below it (mobile AND tablet) the app uses the mobile shell.
+   Type roles → utilities text-h1 · text-h2 · text-h3 · text-stat · text-body ·
+   text-input · text-btn · text-meta · text-caption (size + line-height + weight).
+   Sizes that change per breakpoint read --ts-* (set below, per media query).
+   ========================================================================== */
+@theme {
+  --breakpoint-tablet: 48rem;
+  --breakpoint-desktop: 64rem;
+}
+:root {
+  --ts-h1: 24px;
+  --ts-stat: 28px;
+  --ts-input: 16px; /* 16px on mobile: iOS Safari doesn't zoom a focused field */
+  --ts-caption: 12px; /* Thai never below 12px on mobile */
+}
+@media (min-width: 48rem) {
+  :root {
+    --ts-h1: 26px;
+    --ts-stat: 32px;
+    --ts-input: 14px;
+    --ts-caption: 11px;
+  }
+}
+@media (min-width: 64rem) {
+  :root {
+    --ts-h1: 28px;
+    --ts-stat: 36px;
+  }
+}
+@theme inline {
+  --text-h1: var(--ts-h1);
+  --text-h1--line-height: 1.3;
+  --text-h1--font-weight: 700;
+  --text-h2: 18px;
+  --text-h2--line-height: 1.4;
+  --text-h2--font-weight: 700;
+  --text-h3: 16px;
+  --text-h3--line-height: 1.45;
+  --text-h3--font-weight: 700;
+  --text-stat: var(--ts-stat);
+  --text-stat--line-height: 1.2;
+  --text-stat--font-weight: 700;
+  --text-body: 14px;
+  --text-body--line-height: 1.6;
+  --text-input: var(--ts-input);
+  --text-input--line-height: 1.5;
+  --text-btn: 14px;
+  --text-btn--line-height: 1.4;
+  --text-btn--font-weight: 600;
+  --text-meta: 12px;
+  --text-meta--line-height: 1.5;
+  --text-caption: var(--ts-caption);
+  --text-caption--line-height: 1.4;
+}
+
 /* Round 52 scrollbar utilities (literal class names):
    no-scrollbar   scrolls by wheel / touch / drag / keys, no scrollbar drawn (time picker columns)
    app-scrollbar  thin themed scrollbar for in-app scroll areas (pinned project pages) */

@@ -1,14 +1,15 @@
 // Design-system buttons.
-// primary   = Figma "CREATE PROJECT": brand-500 fill, navy text, radius 10, semibold uppercase.
+// primary   = Figma "CREATE PROJECT": brand-500 fill, white text (round 86 component sheet), radius 10, semibold uppercase.
+// Round 86: text-btn (14 / 600 / 1.4); min height 44px (touch target) at every size.
 // secondary = `control` surface (light adds a 1px line border).
 // danger    = destructive confirm (not in Figma yet; same shape as primary).
 // danger-outline = destructive entry point (opens a confirm).
 
 const base =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] px-4 py-2 text-btn transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:cursor-not-allowed disabled:opacity-60";
 
 const VARIANTS = {
-  primary: `${base} uppercase tracking-wide bg-brand-500 text-navy hover:bg-brand-600 disabled:hover:bg-brand-500`,
+  primary: `${base} uppercase tracking-wide bg-brand-500 text-white hover:bg-brand-600 disabled:hover:bg-brand-500`,
   secondary: `${base} border border-control-line bg-control text-fg hover:bg-card-inset`,
   danger: `${base} uppercase tracking-wide bg-danger-solid text-white hover:brightness-110 disabled:hover:brightness-100`,
   // Outlined (line border, transparent fill): "Back to contents", "Edit content".

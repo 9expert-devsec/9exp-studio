@@ -71,6 +71,7 @@ export default function GlobalSearch() {
   const dialogRef = useRef(null);
   const inputRef = useRef(null);
   const triggerRef = useRef(null);
+  const iconTriggerRef = useRef(null);
 
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState("search"); // search | content
@@ -294,7 +295,7 @@ export default function GlobalSearch() {
         onClick={() => openPalette()}
         aria-haspopup="dialog"
         aria-keyshortcuts={mac ? "Meta+K" : "Control+K"}
-        className={`hidden h-10 w-64 items-center gap-2 rounded-full border bg-card px-3.5 text-left text-sm text-fg-muted transition-colors hover:border-brand-500/60 focus-visible:outline-2 focus-visible:outline-brand-500 md:flex ${
+        className={`hidden h-10 w-64 items-center gap-2 rounded-full border bg-card px-3.5 text-left text-sm text-fg-muted transition-colors hover:border-brand-500/60 focus-visible:outline-2 focus-visible:outline-brand-500 lg:flex ${
           open ? "border-brand-500 ring-1 ring-brand-500" : "border-line"
         }`}
       >
@@ -302,11 +303,13 @@ export default function GlobalSearch() {
         <span className="flex-1 truncate">ค้นหา...</span>
         <Key>{mac ? "⌘K" : "Ctrl K"}</Key>
       </button>
+      {/* Round 86: the 40px circle of the mobile top bar (< lg). */}
       <button
+        ref={iconTriggerRef}
         type="button"
         onClick={() => openPalette()}
         aria-label="ค้นหา"
-        className="flex size-10 items-center justify-center rounded-full border border-line bg-card text-fg hover:bg-control focus-visible:outline-2 focus-visible:outline-brand-500 md:hidden"
+        className="flex size-10 items-center justify-center rounded-full border border-line bg-card text-fg hover:bg-control focus-visible:outline-2 focus-visible:outline-brand-500 lg:hidden"
       >
         <Search className="size-[18px]" aria-hidden="true" />
       </button>
@@ -318,15 +321,16 @@ export default function GlobalSearch() {
           setOpen(false);
           // Focus goes back to the header trigger (also after Ctrl+K from elsewhere).
           requestAnimationFrame(() => {
-            const t = triggerRef.current;
-            if (t && t.offsetParent !== null && !document.querySelector("dialog[open]")) t.focus();
+            const t = [triggerRef.current, iconTriggerRef.current].find((x) => x && x.offsetParent !== null);
+            if (t && !document.querySelector("dialog[open]")) t.focus();
           });
         }}
         onClick={(e) => e.target === e.currentTarget && close()}
-        className="mx-auto mt-[8vh] w-[calc(100%-2rem)] max-w-[680px] overflow-hidden rounded-[20px] border border-line bg-card p-0 text-fg shadow-2xl backdrop:bg-black/50"
+        // Round 86: full screen below md; the centred palette from md up.
+        className="m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-card p-0 text-fg shadow-2xl backdrop:bg-black/50 md:mx-auto md:mt-[8vh] md:h-auto md:max-h-[calc(100dvh-2rem)] md:w-[calc(100%-2rem)] md:max-w-[680px] md:rounded-[20px] md:border md:border-line"
       >
         {open && (
-          <div className="flex max-h-[80vh] flex-col">
+          <div className="flex h-full flex-col md:h-auto md:max-h-[80vh]">
             {/* input row */}
             <div className="flex items-center gap-2.5 border-b border-line px-4 py-3">
               {step === "content" ? (
@@ -369,11 +373,14 @@ export default function GlobalSearch() {
                   }}
                   onKeyDown={onKeyDown}
                   placeholder={step === "content" ? "ค้นหา Content ที่จะเพิ่ม Task" : chips.length ? "" : "ค้นหาโปรเจกต์ งาน Folder ID หรือพิมพ์ @ # เพื่อกรอง"}
-                  className="min-w-[8rem] flex-1 bg-transparent py-1 text-[15px] text-fg outline-none placeholder:text-fg-muted"
+                  className="min-w-[8rem] flex-1 bg-transparent py-1 text-input text-fg outline-none placeholder:text-fg-muted md:text-[15px]"
                 />
               </div>
               {loading && <Loader2 className="size-4 shrink-0 animate-spin text-fg-muted" aria-hidden="true" />}
-              <Key>Esc</Key>
+              <Key className="max-md:hidden">Esc</Key>
+              <button type="button" onClick={() => close()} aria-label="ปิดการค้นหา" className="flex size-10 shrink-0 items-center justify-center rounded-[12px] border border-line text-fg hover:bg-card-inset md:hidden">
+                <X className="size-5" aria-hidden="true" />
+              </button>
             </div>
 
             {/* tabs (results) */}

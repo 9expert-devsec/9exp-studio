@@ -19,8 +19,11 @@ const WORDMARK_STYLE = {
   fontSynthesis: "none",
 };
 
-export default function StudioLogo({ size = "md", className = "" }) {
+// `tone`: "light" (default) = white wordmark for the navy surfaces; "auto" (round 86,
+// the mobile top bar on the page background) = the theme's text colour.
+export default function StudioLogo({ size = "md", tone = "light", className = "" }) {
   const text = SIZES[size] ?? SIZES.md;
+  const ink = tone === "auto" ? { bg: "bg-fg", text: "text-fg" } : { bg: "bg-white", text: "text-white" };
 
   return (
     <div
@@ -43,14 +46,14 @@ export default function StudioLogo({ size = "md", className = "" }) {
       {/* Divider: white, 2 × 127, top aligned with the mark; 26 after the mark, 22 before the text. */}
       <span
         aria-hidden="true"
-        className="ml-[0.406em] mr-[0.344em] mt-[0.281em] h-[1.984em] w-[max(1px,0.031em)] shrink-0 bg-white"
+        className={`ml-[0.406em] mr-[0.344em] mt-[0.281em] h-[1.984em] w-[max(1px,0.031em)] shrink-0 ${ink.bg}`}
       />
 
       {/* Text block: two 101px line boxes (line-height 101/64) on a 70px baseline pitch,
           so the second line is pulled up by the 31px overlap. Total height 171. */}
       <span
         aria-hidden="true"
-        className="block shrink-0 whitespace-nowrap text-white"
+        className={`block shrink-0 whitespace-nowrap ${ink.text}`}
         style={WORDMARK_STYLE}
       >
         <span className="block leading-[1.578em] tracking-[0.045em]">9Expert</span>

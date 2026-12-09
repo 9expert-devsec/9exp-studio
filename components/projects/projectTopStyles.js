@@ -15,7 +15,7 @@ export const HEADER_ROW = "flex flex-col gap-5 lg:flex-row lg:items-start lg:jus
 export const HEADER_LEFT = "flex min-w-0 gap-4 sm:gap-5";
 export const HEADER_TEXT = "min-w-0";
 export const HEADER_LABEL = "text-[11px] font-semibold uppercase tracking-wider text-fg-muted";
-export const HEADER_NAME = "mt-1 truncate text-2xl font-bold leading-tight text-fg sm:text-[28px]";
+export const HEADER_NAME = "mt-1 truncate text-h1 text-fg";
 export const HEADER_META = "mt-3 flex flex-wrap items-center gap-2";
 export const HEADER_ACTIONS = "flex shrink-0 flex-wrap items-center gap-2";
 

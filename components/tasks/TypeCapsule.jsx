@@ -7,8 +7,9 @@ import { typeCapsule } from "@/lib/tasks/typeStyles";
 import { getTaskType } from "@/lib/tasks/types";
 
 const SIZE = {
-  xs: { box: "gap-1 px-1.5 py-0.5 text-[11px]", icon: "size-3" },
-  sm: { box: "gap-1 px-2 py-0.5 text-[11px]", icon: "size-3.5" },
+  // Round 86: text-caption (12 mobile / 11 tablet+) — Thai never below 12px on mobile.
+  xs: { box: "gap-1 px-1.5 py-0.5 text-caption", icon: "size-3" },
+  sm: { box: "gap-1 px-2 py-0.5 text-caption", icon: "size-3.5" },
   md: { box: "gap-1.5 px-3 py-1 text-xs", icon: "size-3.5" },
 };
 

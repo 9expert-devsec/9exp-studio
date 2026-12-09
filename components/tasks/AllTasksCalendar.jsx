@@ -77,7 +77,7 @@ function CalendarBar({ f, data, month }) {
       <Link href={href(f, { date: shiftAnchor(data.anchor, f.cal, 1) })} scroll={false} aria-label={month ? "เดือนถัดไป" : "สัปดาห์ถัดไป"} className={CAL_NAV_BTN}>
         <ChevronRight className="size-4" aria-hidden="true" />
       </Link>
-      <h2 aria-live="polite" className="mx-1 min-w-0 text-lg font-bold text-fg">
+      <h2 aria-live="polite" className="mx-1 min-w-0 text-h2 text-fg">
         {title}
       </h2>
       <Link href={href(f, { date: "" })} scroll={false} className={`${CAL_NAV_BTN} w-auto px-3 text-sm font-medium`}>

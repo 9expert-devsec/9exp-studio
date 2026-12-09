@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import ProjectBreadcrumb, { ProjectCrumbProvider } from "@/components/projects/ProjectBreadcrumb";
 import HideOnContent from "@/components/projects/HideOnContent";
 import ProjectHeaderCard from "@/components/projects/ProjectHeaderCard";
+import ProjectMenu from "@/components/projects/ProjectMenu";
 import { ProjectTabs } from "@/components/projects/ProjectSectionNav";
 import { PROJECT_SCROLL_ID } from "@/components/projects/projectTopStyles";
 import PinnedShellGuard from "@/components/shell/PinnedShellGuard";
@@ -66,7 +67,16 @@ async function ProjectTop({ params }) {
 
   return (
     <>
-      <ProjectBreadcrumb name={project.name} href={project.href} />
+      {/* Round 86: the header card's "⋯" menu also sits in the mobile sub-page header. */}
+      <ProjectBreadcrumb
+        name={project.name}
+        href={project.href}
+        menu={
+          project.canCancel || project.canReopen || project.canDelete ? (
+            <ProjectMenu project={project} showOpen={false} showPin={false} showCopy={false} showEdit={false} />
+          ) : null
+        }
+      />
       {/* Round 73: not on a Content page (detail / sub-views) — see HideOnContent. */}
       <HideOnContent>
         <ProjectHeaderCard project={project} />

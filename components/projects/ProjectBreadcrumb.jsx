@@ -41,7 +41,8 @@ export function ProjectCrumbLabel({ label }) {
   return null;
 }
 
-export default function ProjectBreadcrumb({ name, href }) {
+/** `menu` (round 86): the project's "⋯" menu for the mobile sub-page header. */
+export default function ProjectBreadcrumb({ name, href, menu = null }) {
   const segs = useSelectedLayoutSegments();
   const path = usePathname();
   const extra = useContext(CrumbContext)?.extra;
@@ -64,5 +65,5 @@ export default function ProjectBreadcrumb({ name, href }) {
     trail.push({ label: "Content", tab: true });
   }
 
-  return <PageHeader breadcrumb={trail} />;
+  return <PageHeader breadcrumb={trail} menu={menu} />;
 }

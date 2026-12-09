@@ -35,8 +35,11 @@ export function toggleTheme() {
   window.dispatchEvent(new Event(EVENT));
 }
 
+/** Round 86: the current theme (true = dark), for the mobile drawer's Dark mode switch. */
+export const useIsDark = () => useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+
 export default function ThemeToggle() {
-  const isDark = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const isDark = useIsDark();
   const toggle = toggleTheme;
 
   return (

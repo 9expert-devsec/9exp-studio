@@ -9,7 +9,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bell, Loader2 } from "lucide-react";
+import { Bell, Loader2, X } from "lucide-react";
+import { lockPageScroll } from "@/components/ui/dialogLifecycle";
 import NotificationList from "./NotificationList";
 import useNotificationFeed from "./useNotificationFeed";
 import { EMPTY_TEXT, TABS, badgeText } from "@/lib/notifications/rules";
@@ -61,7 +62,10 @@ export default function NotificationBell() {
     };
     document.addEventListener("mousedown", onDown);
     document.addEventListener("keydown", onKey);
+    // Round 86: below lg the panel is a full-screen sheet → lock the page scroll.
+    const release = window.matchMedia("(max-width: 63.98rem)").matches ? lockPageScroll() : null;
     return () => {
+      release?.();
       document.removeEventListener("mousedown", onDown);
       document.removeEventListener("keydown", onKey);
     };
@@ -86,9 +90,10 @@ export default function NotificationBell() {
         aria-controls={panelId}
         aria-label={feed.counts.todo ? `การแจ้งเตือน (${feed.counts.todo} ต้องทำ)` : "การแจ้งเตือน"}
         // Same round header control as IconButton (29 px, control surface); orange outline while open.
-        className={`relative inline-flex size-[29px] shrink-0 items-center justify-center rounded-full border bg-control transition-colors after:absolute after:-inset-x-[3px] after:-inset-y-[7.5px] after:content-[''] hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 ${open ? "border-brand-500 text-fg ring-1 ring-brand-500" : "border-control-line text-fg-muted"}`}
+        // Round 86: a 40px circle in the mobile top bar (< lg).
+        className={`relative inline-flex size-10 shrink-0 lg:size-[29px] items-center justify-center rounded-full border bg-control transition-colors after:absolute after:-inset-x-[3px] after:-inset-y-[7.5px] after:content-[''] hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 ${open ? "border-brand-500 text-fg ring-1 ring-brand-500" : "border-control-line text-fg-muted"}`}
       >
-        <Bell className="size-[15px]" aria-hidden="true" />
+        <Bell className="size-[18px] lg:size-[15px]" aria-hidden="true" />
         {badge && (
           <span aria-hidden="true" className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#ff5100] px-1 text-[10px] font-bold leading-none text-white ring-2 ring-page">
             {badge}
@@ -101,12 +106,25 @@ export default function NotificationBell() {
           id={panelId}
           role="dialog"
           aria-label="การแจ้งเตือน"
-          className="absolute right-0 top-full z-40 mt-2 flex max-h-[80vh] w-[min(440px,calc(100vw-2rem))] flex-col overflow-hidden rounded-[18px] border border-line bg-card shadow-2xl"
+          // Round 86: a full-screen sheet below lg; the dropdown panel from lg up.
+          className="fixed inset-0 z-50 flex h-dvh w-full flex-col overflow-hidden bg-card lg:absolute lg:inset-auto lg:right-0 lg:top-full lg:z-40 lg:mt-2 lg:h-auto lg:max-h-[80vh] lg:w-[min(440px,calc(100vw-2rem))] lg:rounded-[18px] lg:border lg:border-line lg:shadow-2xl"
         >
           <div className="flex items-center justify-between gap-3 px-4 pb-2 pt-4">
-            <h2 className="text-base font-bold text-fg">การแจ้งเตือน</h2>
+            <h2 className="text-h3 text-fg">การแจ้งเตือน</h2>
+            <span className="ml-auto" />
             <button type="button" onClick={feed.markAllRead} className="text-sm font-semibold text-[#ff5100] hover:underline focus-visible:outline-2 focus-visible:outline-brand-500">
               อ่านทั้งหมดแล้ว
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                bellRef.current?.focus();
+              }}
+              aria-label="ปิด"
+              className="flex size-10 shrink-0 items-center justify-center rounded-[12px] border border-line text-fg hover:bg-card-inset focus-visible:outline-2 focus-visible:outline-brand-500 lg:hidden"
+            >
+              <X className="size-5" aria-hidden="true" />
             </button>
           </div>
           <NotificationTabs tab={feed.tab} counts={feed.counts} onTab={feed.setTab} className="px-4" />

@@ -273,7 +273,7 @@ function ShootMode({ onClose, data, saving, children }) {
       <div className="flex h-full flex-col">
         <header className="flex shrink-0 items-start gap-4 border-b border-line px-4 py-3 sm:px-7 sm:py-4">
           <div className="min-w-0 flex-1">
-            <h2 id={titleId} className="truncate text-lg font-bold sm:text-xl">
+            <h2 id={titleId} className="truncate text-h2 sm:text-xl">
               {[data.title, data.brief.clipTitle].filter(Boolean).join(" · ")}
             </h2>
             {sub.length > 0 && <p className="mt-0.5 truncate text-xs text-fg-muted sm:text-sm">{sub.join(" · ")}</p>}

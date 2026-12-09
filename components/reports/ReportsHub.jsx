@@ -35,7 +35,7 @@ export default function ReportsHub({ userId, platforms }) {
     <div className="flex flex-col gap-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-[27px] font-bold leading-tight text-fg sm:text-[28px]">Reports</h1>
+          <h1 className="text-h1 text-fg">Reports</h1>
           <p className="mt-1 text-sm text-fg-muted">เลือกหัวข้อตามสิ่งที่อยากรู้ · คลิกเพื่อเปิดรายงาน</p>
         </div>
         <label className="relative w-full sm:w-80">
