@@ -140,7 +140,8 @@ function ActionCard({ panel, action, onReview }) {
   );
 }
 
-function ActionButton({ panel, button, outline, onReview }) {
+/** Round 88: also the mobile Task Detail action bar / status sheet button. */
+export function ActionButton({ panel, button, outline, onReview }) {
   const [pending, startTransition] = useTransition();
   const [dialog, setDialog] = useState(null);
   const cls = buttonClass(outline ? "outline" : "primary", "w-full");

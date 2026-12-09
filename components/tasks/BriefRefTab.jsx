@@ -15,6 +15,7 @@ import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore }
 import { createPortal } from "react-dom";
 import { Clapperboard, Expand, Loader2, Pencil, X } from "lucide-react";
 import Modal from "@/components/ui/Modal";
+import { useMediaQuery } from "@/components/ui/useMediaQuery";
 import { buttonClass } from "@/components/ui/Button";
 import { toast } from "@/components/ui/Toast";
 import { isOwnDialogEvent, useCloseWhenHidden } from "@/components/ui/dialogLifecycle";
@@ -239,11 +240,28 @@ const useMounted = () => useSyncExternalStore(noSubscribe, () => true, () => fal
  * drawer, which is a dialog too), portalled to <body>; Esc / × close it. Same
  * nested-dialog rules as Modal (round 58.1): only its OWN close counts.
  */
-function ShootMode({ onClose, data, saving, children }) {
+//
+// Round 88 `mobile` (< lg): dark in both themes (the `dark` class on the dialog
+// re-points every colour token), the title wraps, and the dialog follows the
+// VISUAL viewport (height + offset) so the on-screen keyboard never covers the dock.
+function ShootMode({ onClose, data, saving, mobile = false, children }) {
   const ref = useRef(null);
   const mounted = useMounted();
   const silentRef = useCloseWhenHidden(ref, mounted);
   const titleId = useId();
+  const [vv, setVv] = useState(null);
+  useEffect(() => {
+    const v = typeof window !== "undefined" ? window.visualViewport : null;
+    if (!mobile || !v) return undefined;
+    const on = () => setVv({ height: v.height, top: v.offsetTop });
+    on();
+    v.addEventListener("resize", on);
+    v.addEventListener("scroll", on);
+    return () => {
+      v.removeEventListener("resize", on);
+      v.removeEventListener("scroll", on);
+    };
+  }, [mobile]);
   useEffect(() => {
     const d = ref.current;
     if (d && !d.open) d.showModal();
@@ -268,15 +286,16 @@ function ShootMode({ onClose, data, saving, children }) {
       }}
       onSubmit={(e) => e.stopPropagation()}
       aria-labelledby={titleId}
-      className="m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden bg-page p-0 text-fg backdrop:bg-black/60"
+      style={mobile && vv ? { height: vv.height, top: vv.top } : undefined}
+      className={`m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden bg-page p-0 text-fg backdrop:bg-black/60 ${mobile ? "dark" : ""}`}
     >
       <div className="flex h-full flex-col">
         <header className="flex shrink-0 items-start gap-4 border-b border-line px-4 py-3 sm:px-7 sm:py-4">
           <div className="min-w-0 flex-1">
-            <h2 id={titleId} className="truncate text-h2 sm:text-xl">
+            <h2 id={titleId} className={`text-h2 sm:text-xl ${mobile ? "break-words" : "truncate"}`}>
               {[data.title, data.brief.clipTitle].filter(Boolean).join(" · ")}
             </h2>
-            {sub.length > 0 && <p className="mt-0.5 truncate text-xs text-fg-muted sm:text-sm">{sub.join(" · ")}</p>}
+            {sub.length > 0 && <p className={`mt-0.5 text-xs text-fg-muted sm:text-sm ${mobile ? "break-words" : "truncate"}`}>{sub.join(" · ")}</p>}
           </div>
           <p className="mt-2 flex shrink-0 items-center gap-1.5 text-xs" aria-live="polite">
             {data.linked ? (
@@ -310,7 +329,46 @@ function ShootMode({ onClose, data, saving, children }) {
   return mounted ? createPortal(dialog, document.body) : dialog;
 }
 
-export default function BriefRefTab({ panel }) {
+/**
+ * Round 88: mobile Shoot Mode body — portrait: a two-segment switch (Timecode notes
+ * | โน้ตเพิ่มเติม · N) over ONE panel; a landscape phone: both side by side.
+ */
+function ShootMobileBody({ shared, data, fileId, setFileId, draft, setDraft, filter, setFilter, composer, setComposer }) {
+  const landscape = useMediaQuery("(orientation: landscape)");
+  const [seg, setSeg] = useState("tc");
+  const tc = <TimecodePanel {...shared} large mobile fileId={fileId} setFileId={setFileId} draft={draft} setDraft={setDraft} />;
+  const notes = <ExtraNotesPanel {...shared} large filter={filter} setFilter={setFilter} composer={composer} setComposer={setComposer} />;
+  if (landscape) {
+    return (
+      <div className="grid min-h-0 flex-1 grid-cols-2">
+        <div className="flex min-h-0 flex-col border-r border-line p-3 [&>section]:h-auto [&>section]:flex-1">{tc}</div>
+        <div className="flex min-h-0 flex-col p-3 [&>section]:h-auto [&>section]:flex-1">{notes}</div>
+      </div>
+    );
+  }
+  const segBtn = (key, text) => (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={seg === key}
+      onClick={() => setSeg(key)}
+      className={`min-h-10 rounded-[10px] px-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-brand-500 ${seg === key ? "bg-card text-fg shadow-sm" : "text-fg-muted"}`}
+    >
+      {text}
+    </button>
+  );
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div role="tablist" aria-label="ส่วนของ Shoot Mode" className="mx-4 mt-3 grid shrink-0 grid-cols-2 gap-1 rounded-[12px] border border-line bg-card-inset p-1">
+        {segBtn("tc", "Timecode notes")}
+        {segBtn("notes", `โน้ตเพิ่มเติม · ${data.noteCounts.all}`)}
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] [&>section]:h-auto [&>section]:flex-1">{seg === "tc" ? tc : notes}</div>
+    </div>
+  );
+}
+
+export default function BriefRefTab({ panel, mobile = false }) {
   const taskId = panel.id;
   const [shoot, setShoot] = useState(false);
   const { data, error, saving, run, reload } = useBriefData(taskId, shoot ? POLL_SHOOT_MS : POLL_TAB_MS);
@@ -343,17 +401,28 @@ export default function BriefRefTab({ panel }) {
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h4 className="text-lg font-bold text-fg">Brief &amp; Reference</h4>
+          <h4 className={`font-bold text-fg ${mobile ? "text-h2" : "text-lg"}`}>Brief &amp; Reference</h4>
           <p className="mt-0.5 text-xs text-fg-muted">
-            {data.linked ? `ดูอย่างเดียว · จาก ${panel.briefRef?.label ?? "Production"}` : "ข้อมูลอ้างอิงสำหรับวันถ่ายทำ"}
-            {data.savedLabel && ` · บันทึกอัตโนมัติ ${data.savedLabel}`}
+            {mobile
+              ? [data.linked ? `ดูอย่างเดียว · จาก ${panel.briefRef?.label ?? "Production"}` : "", data.savedLabel ? `บันทึกอัตโนมัติ ${data.savedLabel}` : ""].filter(Boolean).join(" · ")
+              : (
+                <>
+                  {data.linked ? `ดูอย่างเดียว · จาก ${panel.briefRef?.label ?? "Production"}` : "ข้อมูลอ้างอิงสำหรับวันถ่ายทำ"}
+                  {data.savedLabel && ` · บันทึกอัตโนมัติ ${data.savedLabel}`}
+                </>
+              )}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           {data.rights.canEditBrief && (
-            <button type="button" onClick={() => setBriefOpen(true)} className={buttonClass("secondary", "min-h-10 normal-case")}>
+            <button
+              type="button"
+              onClick={() => setBriefOpen(true)}
+              aria-label={mobile ? "แก้ไข Brief" : undefined}
+              className={buttonClass("secondary", `min-h-10 normal-case ${mobile ? "w-10 px-0" : ""}`)}
+            >
               <Pencil className="size-4" aria-hidden="true" />
-              แก้ไข Brief
+              {!mobile && "แก้ไข Brief"}
             </button>
           )}
           <button type="button" onClick={() => setShoot(true)} className={buttonClass("primary", "min-h-10 normal-case")}>
@@ -369,15 +438,29 @@ export default function BriefRefTab({ panel }) {
         <p className="rounded-[12px] bg-card-inset py-8 text-center text-sm text-fg-muted">กำลังเปิด Full Screen</p>
       ) : (
         <>
-          <TimecodePanel {...shared} fileId={fileId} setFileId={setFileId} draft={draft} setDraft={setDraft} />
-          <ExtraNotesPanel {...shared} filter={filter} setFilter={setNoteFilter} composer={composer} setComposer={setComposer} />
+          <TimecodePanel {...shared} compact={mobile} fileId={fileId} setFileId={setFileId} draft={draft} setDraft={setDraft} />
+          <ExtraNotesPanel {...shared} compact={mobile} filter={filter} setFilter={setNoteFilter} composer={composer} setComposer={setComposer} />
         </>
       )}
 
       {briefOpen && <BriefModal open onClose={() => setBriefOpen(false)} data={data} run={run} taskId={taskId} />}
 
       {shoot && (
-        <ShootMode onClose={() => setShoot(false)} data={data} saving={saving}>
+        <ShootMode onClose={() => setShoot(false)} data={data} saving={saving} mobile={mobile}>
+          {mobile ? (
+            <ShootMobileBody
+              shared={shared}
+              data={data}
+              fileId={fileId}
+              setFileId={setFileId}
+              draft={draft}
+              setDraft={setDraft}
+              filter={filter}
+              setFilter={setNoteFilter}
+              composer={composer}
+              setComposer={setComposer}
+            />
+          ) : (
           <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_minmax(0,1fr)] lg:grid-cols-[minmax(0,4fr)_minmax(0,3fr)] lg:grid-rows-1">
             <div className="flex min-h-0 flex-col border-b border-line p-4 sm:p-7 lg:border-b-0 lg:border-r">
               <TimecodePanel {...shared} large fileId={fileId} setFileId={setFileId} draft={draft} setDraft={setDraft} />
@@ -386,6 +469,7 @@ export default function BriefRefTab({ panel }) {
               <ExtraNotesPanel {...shared} large filter={filter} setFilter={setNoteFilter} composer={composer} setComposer={setComposer} />
             </div>
           </div>
+          )}
         </ShootMode>
       )}
     </div>

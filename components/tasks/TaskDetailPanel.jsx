@@ -34,6 +34,8 @@ import {
   CalendarClock,
   CalendarDays,
   Check,
+  ChevronDown,
+  ChevronLeft,
   CircleCheck,
   Clapperboard,
   Clock,
@@ -106,6 +108,9 @@ import { toast } from "@/components/ui/Toast";
 import { getTaskType } from "@/lib/tasks/types";
 import { tagsText } from "@/lib/tasks/postWording";
 import LightboxImage from "@/components/ui/LightboxImage";
+import { useIsMobile } from "@/components/ui/useMediaQuery";
+import { ActionButton } from "@/components/tasks/TypeStatusCard";
+import { statusInfo as groupInfo } from "@/lib/projects/status";
 
 const TITLE_ID = "task-detail-title";
 
@@ -159,6 +164,8 @@ export default function TaskDetailPanel() {
   const fresh = result.id === taskId && !result.error ? { panel: result.panel } : null;
   const shown = taskId ? (fresh ?? getCachedPanel(taskId)) : { panel: null };
   const panel = shown?.panel ?? null;
+  // Round 88: below lg a loaded task brings its own compact header (MobileTaskDetail).
+  const mobile = useIsMobile();
   let body;
   if (shown) body = panel ? <PanelBody key={panel.id} panel={panel} /> : <NotFound />;
   else if (result.id === taskId && result.error) body = <NotFound failed />;
@@ -175,7 +182,7 @@ export default function TaskDetailPanel() {
     <Drawer open={open} size="wide" closeOnBackdrop labelledBy={TITLE_ID} onClose={closeTaskPanel}>
       {/* The header stays mounted across skeleton → data → another task, so the
           close button (initial focus) never loses focus. */}
-      <Header closeRef={closeRef}>{panel && <HeaderActions key={panel.id} panel={panel} />}</Header>
+      {!(mobile && panel) && <Header closeRef={closeRef}>{panel && <HeaderActions key={panel.id} panel={panel} />}</Header>}
       {body}
     </Drawer>
   );
@@ -301,6 +308,8 @@ function HeaderActions({ panel }) {
 }
 
 function PanelBody({ panel }) {
+  const mobile = useIsMobile();
+  if (mobile) return <MobileTaskDetail panel={panel} />;
   return (
     <>
       {panel.readOnly && (
@@ -504,13 +513,10 @@ function RelatedBlock({ related }) {
 const INFO_CARD =
   "rounded-[16px] border border-line bg-card p-4 sm:p-5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:pr-3 app-scrollbar [&::-webkit-scrollbar-track]:my-3";
 
-function InfoColumn({ panel }) {
-  if (panel.clip) return <ClipInfoColumn panel={panel} />;
-  return (
-    <section aria-label="Task information" className={INFO_CARD}>
-      <InfoHead panel={panel} />
-
-      <dl className="mt-4 divide-y divide-line-subtle border-t border-line-subtle">
+function InfoColumn({ panel, mobile = false }) {
+  if (panel.clip) return <ClipInfoColumn panel={panel} mobile={mobile} />;
+  const rows1 = (
+    <>
         <Row icon={FolderKanban} label="Project">
           <ProjectValue project={panel.project} />
         </Row>
@@ -562,41 +568,10 @@ function InfoColumn({ panel }) {
             {panel.photoType}
           </Row>
         )}
-      </dl>
-
-      {panel.related && <RelatedBlock related={panel.related} />}
-
-      {panel.relatedAssets && (
-        <div className="mt-4 border-t border-line-subtle pt-4">
-          <p className="flex items-center gap-2.5 text-sm font-semibold text-fg">
-            <Images className="size-4 text-fg-muted" aria-hidden="true" />
-            Related Assets ({panel.relatedAssets.length})
-          </p>
-          {panel.relatedAssets.length === 0 ? (
-            <p className="mt-2 text-sm text-fg-muted">No assets linked.</p>
-          ) : (
-            <ul className="mt-2 flex flex-col gap-2">
-              {panel.relatedAssets.map((a) => (
-                <li key={a.id}>
-                  {/* Swaps this panel to the asset in place (replace: Back still closes). */}
-                  <TaskOpenLink
-                    taskId={a.id}
-                    href={assetHref(a.id)}
-                    replace
-                    className="flex items-center gap-3 rounded-[12px] border border-line px-3 py-2 transition-colors hover:bg-card-inset focus-visible:outline-2 focus-visible:outline-brand-500"
-                    aria-label={`Open ${a.typeLabel}: ${a.title}`}
-                  >
-                    <AssetRow a={a} />
-                    <ExternalLink className="size-4 shrink-0 text-fg-muted" aria-hidden="true" />
-                  </TaskOpenLink>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
-
-      <dl className="mt-4 divide-y divide-line-subtle border-t border-line-subtle">
+    </>
+  );
+  const rows2 = (
+    <>
         {panel.videographers ? (
           // Production (round 38): the first Videographer is the task's assignee.
           <>
@@ -712,10 +687,83 @@ function InfoColumn({ panel }) {
           {panel.updated.atLabel}
           {panel.updated.by && <span className="text-fg-muted"> by {panel.updated.by}</span>}
         </Row>
-      </dl>
+    </>
+  );
+  // Round 87.x / 88 (mobile): the same blocks, each as its own card (MobileInfo).
+  if (mobile) {
+    return (
+      <MobileInfo
+        panel={panel}
+        rows={
+          <>
+            {rows1}
+            {rows2}
+          </>
+        }
+        blocks={[
+          panel.related && <RelatedBlock key="related" related={panel.related} />,
+          panel.relatedAssets && <AssetsBlock key="assets" assets={panel.relatedAssets} mobile />,
+        ]}
+        wording={panel.wording}
+      />
+    );
+  }
+  return (
+    <section aria-label="Task information" className={INFO_CARD}>
+      <InfoHead panel={panel} />
+
+      <dl className="mt-4 divide-y divide-line-subtle border-t border-line-subtle">{rows1}</dl>
+
+      {panel.related && <RelatedBlock related={panel.related} />}
+
+      {panel.relatedAssets && <AssetsBlock assets={panel.relatedAssets} />}
+
+      <dl className="mt-4 divide-y divide-line-subtle border-t border-line-subtle">{rows2}</dl>
 
       {panel.wording && <WordingCard wording={panel.wording} />}
     </section>
+  );
+}
+
+/**
+ * Post / Article Related Assets. Round 88 (`mobile`): a green "x/y พร้อม" chip —
+ * an asset counts as ready when its status is in the completed group.
+ */
+function AssetsBlock({ assets, mobile = false }) {
+  const ready = assets.filter((a) => a.group === "completed").length;
+  return (
+    <div className="mt-4 border-t border-line-subtle pt-4">
+          <p className="flex items-center gap-2.5 text-sm font-semibold text-fg">
+            <Images className="size-4 text-fg-muted" aria-hidden="true" />
+            Related Assets ({assets.length})
+            {mobile && assets.length > 0 && (
+              <span className={`ml-auto rounded-full px-2 py-0.5 text-caption font-semibold ${ready === assets.length ? "bg-success/15 text-success" : "bg-warning/15 text-warning"}`}>
+                {ready}/{assets.length} พร้อม
+              </span>
+            )}
+          </p>
+          {assets.length === 0 ? (
+            <p className="mt-2 text-sm text-fg-muted">No assets linked.</p>
+          ) : (
+            <ul className="mt-2 flex flex-col gap-2">
+              {assets.map((a) => (
+                <li key={a.id}>
+                  {/* Swaps this panel to the asset in place (replace: Back still closes). */}
+                  <TaskOpenLink
+                    taskId={a.id}
+                    href={assetHref(a.id)}
+                    replace
+                    className="flex items-center gap-3 rounded-[12px] border border-line px-3 py-2 transition-colors hover:bg-card-inset focus-visible:outline-2 focus-visible:outline-brand-500"
+                    aria-label={`Open ${a.typeLabel}: ${a.title}`}
+                  >
+                    <AssetRow a={a} />
+                    <ExternalLink className="size-4 shrink-0 text-fg-muted" aria-hidden="true" />
+                  </TaskOpenLink>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
   );
 }
 
@@ -905,13 +953,10 @@ function ProductionIdeaBlock({ rp }) {
 }
 
 /** Clip left column (Figma 341:*, round 45). */
-function ClipInfoColumn({ panel }) {
+function ClipInfoColumn({ panel, mobile = false }) {
   const { clip } = panel;
-  return (
-    <section aria-label="Task information" className={INFO_CARD}>
-      <InfoHead panel={panel} />
-
-      <dl className="mt-4 divide-y divide-line-subtle border-t border-line-subtle">
+  const rows1 = (
+    <>
         <Row icon={FolderKanban} label="Project">
           <ProjectValue project={panel.project} />
         </Row>
@@ -938,13 +983,10 @@ function ClipInfoColumn({ panel }) {
             </span>
           </Row>
         )}
-      </dl>
-
-      {panel.related && <RelatedBlock related={panel.related} />}
-      <RelatedProductionBlock clip={clip} />
-      <ProductionIdeaBlock rp={clip.relatedProduction} />
-
-      <dl className="mt-4 divide-y divide-line-subtle border-t border-line-subtle">
+    </>
+  );
+  const rows2 = (
+    <>
         <Row icon={UserRound} label="Assignee">
           <PersonValue person={panel.assignee.person} />
         </Row>
@@ -993,7 +1035,37 @@ function ClipInfoColumn({ panel }) {
           {panel.updated.atLabel}
           {panel.updated.by && <span className="text-fg-muted"> · by {panel.updated.by}</span>}
         </Row>
-      </dl>
+    </>
+  );
+  if (mobile) {
+    return (
+      <MobileInfo
+        panel={panel}
+        rows={
+          <>
+            {rows1}
+            {rows2}
+          </>
+        }
+        blocks={[
+          panel.related && <RelatedBlock key="related" related={panel.related} />,
+          <RelatedProductionBlock key="production" clip={clip} />,
+          clip.relatedProduction?.ideaUrl && <ProductionIdeaBlock key="idea" rp={clip.relatedProduction} />,
+        ]}
+      />
+    );
+  }
+  return (
+    <section aria-label="Task information" className={INFO_CARD}>
+      <InfoHead panel={panel} />
+
+      <dl className="mt-4 divide-y divide-line-subtle border-t border-line-subtle">{rows1}</dl>
+
+      {panel.related && <RelatedBlock related={panel.related} />}
+      <RelatedProductionBlock clip={clip} />
+      <ProductionIdeaBlock rp={clip.relatedProduction} />
+
+      <dl className="mt-4 divide-y divide-line-subtle border-t border-line-subtle">{rows2}</dl>
     </section>
   );
 }
@@ -1399,6 +1471,380 @@ function TaskTabs({ panel, tab, setTab, focus }) {
           </p>
         )}
       </div>
+    </>
+  );
+}
+
+// ── Round 88: mobile / tablet Task Detail (< lg; Figma 593:1256 / 593:1553) ────
+// The same drawer goes full screen (Drawer "wide" is w-full below xl). A compact
+// header (back · "TASK 01 · project" + title · ⋯; type + content; the status card
+// that opens the Status sheet; people / Due / Platform chips; tabs) stays put,
+// the tab panel scrolls, and the bottom bar holds Edit + the ONE main action (the
+// same action objects the desktop cards use: clip.primaryAction / statusView.action).
+
+const M_CARD = "rounded-[16px] border border-line bg-card p-4 [&>div]:mt-0 [&>div]:border-t-0 [&>div]:pt-0";
+
+/** The ข้อมูล tab: image · description · key–value card · each block as a card. */
+function MobileInfo({ panel, rows, blocks, wording = null }) {
+  return (
+    <div className="flex flex-col gap-3">
+      {panel.images?.length > 0 && (
+        <LightboxImage images={panel.images} caption={panel.title} className="w-full rounded-[16px] border border-line" imgClassName="max-h-60 w-auto max-w-full" />
+      )}
+      {panel.description && (
+        <div className="rounded-[16px] border border-line bg-card px-4 pb-3 pt-1">
+          <Description text={panel.description} />
+        </div>
+      )}
+      <section aria-label="Task information" className="rounded-[16px] border border-line bg-card px-4 py-1">
+        <dl className="divide-y divide-line-subtle">{rows}</dl>
+      </section>
+      {blocks.filter(Boolean).map((b) => (
+        <div key={b.key} className={M_CARD}>
+          {b}
+        </div>
+      ))}
+      {wording && (
+        <div className="[&>div]:mt-0 [&>div]:bg-card">
+          <WordingCard wording={wording} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The task's ONE main action (what the desktop status card shows), or null. */
+function mainActionOf(panel) {
+  if (panel.clip) {
+    const a = panel.clip.primaryAction;
+    return a?.button ? { kind: "clip", button: a.button, hint: a.helper ?? "" } : null;
+  }
+  const a = panel.statusView?.action;
+  if (a && a.kind !== "info" && a.button) return { kind: "flow", button: a.button, outline: a.kind === "outline", hint: a.hint ?? "" };
+  return null;
+}
+
+function MainActionButton({ panel, action, onReview }) {
+  return action.kind === "clip" ? (
+    <PrimaryActionButton panel={panel} button={action.button} onReview={onReview} />
+  ) : (
+    <ActionButton panel={panel} button={action.button} outline={action.outline} onReview={onReview} />
+  );
+}
+
+/** "ขั้นที่ x จาก n" (all done → n of n). */
+function stepPosition(stepper) {
+  const n = stepper.steps.length;
+  if (stepper.steps.length && stepper.steps.every((s) => s.state === "complete")) return { at: n, n };
+  const i = stepper.steps.findIndex((s) => s.state === "current" || s.state === "warning");
+  return { at: i + 1, n };
+}
+
+function StatusIcon({ panel }) {
+  const cls = "size-4 shrink-0";
+  if (panel.stepper.terminal) return panel.stepper.terminal.kind === "cancelled" ? <XCircle className={cls} aria-hidden="true" /> : <PauseCircle className={cls} aria-hidden="true" />;
+  if (panel.group === "completed") return <CircleCheck className={cls} aria-hidden="true" />;
+  if (panel.status === "revising") return <TriangleAlert className={cls} aria-hidden="true" />;
+  if (panel.status === "waiting_review") return <Eye className={cls} aria-hidden="true" />;
+  return <Hourglass className={cls} aria-hidden="true" />;
+}
+
+/** The current status's context line (who / when), from the desktop cards' data. */
+const currentSubline = (panel) =>
+  panel.statusView?.box?.sub || reviewContextLine(panel) || statusContextLine(panel.clip?.statusContext) || "";
+
+function MobileStatusCard({ panel, onOpen }) {
+  const g = groupInfo(panel.group);
+  const { stepper } = panel;
+  const pos = stepPosition(stepper);
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-haspopup="dialog"
+      aria-label={`สถานะ ${panel.statusLabel} — เปิด Status & Progress`}
+      className={`w-full rounded-[14px] px-3 py-2.5 text-left focus-visible:outline-2 focus-visible:outline-brand-500 ${g.chip}`}
+    >
+      <span className="flex items-center gap-2">
+        <StatusIcon panel={panel} />
+        <span className="min-w-0 truncate text-sm">
+          <span className="font-bold text-fg">{panel.statusLabel}</span>
+          <span className="text-fg-muted">{stepper.terminal ? ` · ${stepper.terminal.banner}` : pos.at ? ` · ขั้นที่ ${pos.at} จาก ${pos.n}` : ""}</span>
+        </span>
+        {panel.assetStatusLabel && <AssetStatusChip status={panel.assetStatus} label={panel.assetStatusLabel} />}
+        <ChevronDown className="ml-auto size-4 shrink-0 text-fg-muted" aria-hidden="true" />
+      </span>
+      <span aria-hidden="true" className="mt-2 flex gap-1">
+        {stepper.steps.map((st) => (
+          <span
+            key={st.key}
+            className={`h-1 flex-1 rounded-full ${
+              st.state === "complete" ? "bg-success" : st.state === "current" ? g.dot : st.state === "warning" ? "bg-warning" : "bg-fg/15"
+            }`}
+          />
+        ))}
+      </span>
+    </button>
+  );
+}
+
+/** Status sheet (Figma 593:1553): the vertical step list + the main action + change status. */
+function StatusSheet({ open, onClose, panel, action, onReview }) {
+  const [change, setChange] = useState(false);
+  const { stepper } = panel;
+  const task = panel.menuTask;
+  const canChange = panel.canChangeStatus && !!task && (task.statusMoves?.length ?? 0) > 0;
+  const sub = currentSubline(panel);
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      handle
+      closeOnBackdrop
+      size="md"
+      title={
+        <span className="flex flex-wrap items-baseline justify-between gap-x-3">
+          <span className="text-h3">Status &amp; Progress</span>
+          {panel.updatedRelative && <span className="text-meta font-normal text-fg-muted">Updated {panel.updatedRelative}</span>}
+        </span>
+      }
+    >
+      {open && (
+        <div className="flex flex-col gap-4">
+          {stepper.terminal && (
+            <p role="status" className={`rounded-[10px] px-3 py-2 text-sm font-semibold ${stepper.terminal.kind === "cancelled" ? "bg-danger/10 text-danger" : "bg-warning/15 text-warning"}`}>
+              {stepper.terminal.banner} · {stepper.terminal.label}
+            </p>
+          )}
+          <ol aria-label="Status steps" className={stepper.terminal ? "opacity-60" : ""}>
+            {stepper.steps.map((st, i) => {
+              const cur = st.state === "current" || st.state === "warning";
+              const last = i === stepper.steps.length - 1;
+              return (
+                <li key={st.key} className="relative flex gap-3 pb-4 last:pb-0">
+                  {!last && <span aria-hidden="true" className={`absolute bottom-0 left-[15px] top-8 w-0.5 ${st.state === "complete" ? "bg-success" : "bg-line"}`} />}
+                  <span
+                    className={`relative z-[1] flex size-8 shrink-0 items-center justify-center rounded-full border-2 text-xs font-bold ${
+                      st.state === "complete"
+                        ? "border-success bg-success text-white"
+                        : st.state === "warning"
+                          ? "border-warning bg-card text-warning"
+                          : cur
+                            ? "border-brand-500 bg-card text-accent-fg"
+                            : "border-line bg-card text-fg-muted"
+                    }`}
+                  >
+                    {st.state === "complete" ? <Check className="size-4" aria-hidden="true" /> : i + 1}
+                  </span>
+                  <span className="min-w-0 flex-1 pt-1">
+                    {/* The catalog has Thai names only, so a step shows its Thai name (no English line). */}
+                    <span className={`block text-sm ${cur ? "font-bold text-fg" : st.state === "complete" ? "font-semibold text-fg" : "text-fg-muted"}`}>
+                      {st.label}
+                      <span className="sr-only">{STEP_SR[st.state] ?? ""}</span>
+                    </span>
+                    {cur && (
+                      <span className={`mt-0.5 block text-meta ${st.state === "warning" ? "text-warning" : "text-accent-fg"}`}>
+                        {[panel.statusLabel !== st.label ? panel.statusLabel : "", sub].filter(Boolean).join(" · ") || st.note}
+                      </span>
+                    )}
+                  </span>
+                  {cur && <span className="mt-1 shrink-0 self-start rounded-full bg-accent-soft px-2 py-0.5 text-caption font-semibold text-accent-fg">ปัจจุบัน</span>}
+                </li>
+              );
+            })}
+          </ol>
+          {(action || canChange) && (
+            <div className="flex flex-col gap-2 border-t border-line-subtle pt-4">
+              {action && <MainActionButton panel={panel} action={action} onReview={onReview} />}
+              {action?.hint && <p className="truncate text-meta text-fg-muted" title={action.hint}>{action.hint}</p>}
+              {canChange && (
+                <button type="button" onClick={() => setChange(true)} className={buttonClass("secondary", "w-full")}>
+                  <ArrowRightLeft className="size-4" aria-hidden="true" />
+                  Change status
+                </button>
+              )}
+            </div>
+          )}
+          {canChange && (
+            <Modal open={change} onClose={() => setChange(false)} title="Change status" description={`${panel.idChip} · ${panel.title}`} size="md">
+              <StatusMoveForm task={task} onDone={() => setChange(false)} onSaved={() => toast("Status updated")} />
+            </Modal>
+          )}
+        </div>
+      )}
+    </Modal>
+  );
+}
+
+/** "10 Dec 2026 · 18:00" → "10 Dec" (this year) / "10 Dec 2027". */
+function shortDay(label) {
+  const day = String(label ?? "").split(" · ")[0];
+  return day.replace(new RegExp(` ${new Date().getFullYear()}$`), "");
+}
+
+const M_CHIP = "inline-flex min-h-8 max-w-[14rem] shrink-0 items-center gap-1.5 rounded-full border border-line bg-card px-2.5 text-meta text-fg";
+
+function MobileTaskDetail({ panel }) {
+  const close = useDrawerClose();
+  const editHref = useEditHref(panel);
+  const startTab = useSearchParams().get("taskTab");
+  const [tab, setTab] = useState(() => (startTab === "work_plan" && panel.workPlan ? "work_plan" : "info"));
+  const [focus, setFocus] = useState(null);
+  const [sheet, setSheet] = useState(false);
+  const [reschedule, setReschedule] = useState(false);
+  const canReschedule = !!panel.statusView?.canReschedule && panel.canChangeStatus;
+  const action = mainActionOf(panel);
+  const onReview = (key) => {
+    setSheet(false);
+    setTab("reviews");
+    setFocus({ key, n: Date.now() });
+  };
+  const scrollRef = useRef(null);
+  useLayoutEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+  }, [tab]);
+  const backRef = useRef(null);
+  useEffect(() => {
+    backRef.current?.focus({ preventScroll: true });
+  }, [panel.id]);
+
+  const reviewCount = panel.review?.mine.length ?? 0;
+  const tabs = [
+    { key: "info", label: "ข้อมูล" },
+    ...(panel.briefRef ? [{ key: "brief", label: "Brief" }] : []),
+    ...(panel.workPlan ? [{ key: "work_plan", label: "Work Plan" }] : []),
+    ...(panel.review ? [{ key: "reviews", label: reviewCount ? `Reviews (${reviewCount})` : "Reviews" }] : []),
+    { key: "activity", label: "Activity" },
+  ];
+  const people = panel.videographers ?? (panel.assignee?.person ? [panel.assignee.person] : []);
+  const platforms = panel.platform ? [panel.platform] : (panel.platforms ?? []);
+  const showBar = !!editHref || !!action;
+
+  return (
+    <>
+      <header className="flex shrink-0 flex-col gap-2 border-b border-line bg-card px-4 pt-2">
+        <div className="flex items-center gap-2.5">
+          <button
+            ref={backRef}
+            type="button"
+            onClick={close}
+            aria-label="Close task detail"
+            className="flex size-10 shrink-0 items-center justify-center rounded-[12px] border border-line text-fg hover:bg-card-inset focus-visible:outline-2 focus-visible:outline-brand-500"
+          >
+            <ChevronLeft className="size-5" aria-hidden="true" />
+          </button>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-meta text-fg-muted">
+              {panel.idChip} · {panel.project.name}
+            </p>
+            <h2 id={TITLE_ID} className="truncate text-h3 text-fg">
+              {panel.title}
+            </h2>
+          </div>
+          {panel.menuTask && (
+            <span className="flex size-10 shrink-0 items-center justify-center">
+              <TaskMenu task={panel.menuTask} onDeleted={close} onReschedule={canReschedule ? () => setReschedule(true) : undefined} />
+            </span>
+          )}
+        </div>
+        <p className="flex min-w-0 items-center gap-2">
+          <TypeCapsule type={panel.type} label={panel.typeLabel} size="sm" />
+          {!panel.standalone && panel.content?.name && <span className="min-w-0 truncate text-meta text-fg-muted">{panel.content.name}</span>}
+        </p>
+        <MobileStatusCard panel={panel} onOpen={() => setSheet(true)} />
+        {(people.length > 0 || panel.due?.label || platforms.length > 0) && (
+          <ul aria-label="สรุปงาน" className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4">
+            {people.length > 0 && (
+              <li className={M_CHIP}>
+                <UserRound className="size-3.5 shrink-0 text-fg-muted" aria-hidden="true" />
+                <span className="truncate">{people[0].name}</span>
+                {people.length > 1 && <span className="shrink-0 font-semibold text-fg-muted">+{people.length - 1}</span>}
+              </li>
+            )}
+            {panel.due?.label && (
+              <li className={M_CHIP}>
+                <CalendarClock className="size-3.5 shrink-0 text-fg-muted" aria-hidden="true" />
+                <span className="truncate">Due {shortDay(panel.due.label)}</span>
+              </li>
+            )}
+            {platforms.length > 0 && (
+              <li className={M_CHIP}>
+                <PlatformIcon icon={platforms[0].icon} size={14} />
+                <span className="truncate">{platforms[0].label}</span>
+                {platforms.length > 1 && <span className="shrink-0 font-semibold text-fg-muted">+{platforms.length - 1}</span>}
+              </li>
+            )}
+          </ul>
+        )}
+        <div role="tablist" aria-label="Task sections" className="no-scrollbar -mx-4 flex gap-1 overflow-x-auto px-3">
+          {tabs.map((t) => {
+            const on = t.key === tab;
+            return (
+              <button
+                key={t.key}
+                type="button"
+                role="tab"
+                id={`task-mtab-${t.key}`}
+                aria-selected={on}
+                aria-controls="task-mpanel"
+                onClick={() => setTab(t.key)}
+                className={`min-h-10 shrink-0 border-b-2 px-3 text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-500 ${
+                  on ? "border-brand-500 font-semibold text-accent-fg" : "border-transparent text-fg-muted"
+                }`}
+              >
+                {t.label}
+              </button>
+            );
+          })}
+        </div>
+      </header>
+
+      <div ref={scrollRef} id="task-mpanel" role="tabpanel" aria-labelledby={`task-mtab-${tab}`} className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-card-inset/40 p-3 pb-6">
+        {panel.readOnly && (
+          <p className="mb-3 flex items-center gap-2 text-xs text-fg-muted">
+            <Eye className="size-3.5 shrink-0" aria-hidden="true" />
+            ดูอย่างเดียว · คุณไม่ได้อยู่ในโปรเจกต์นี้
+          </p>
+        )}
+        {tab === "info" ? (
+          <InfoColumn panel={panel} mobile />
+        ) : (
+          <div className="rounded-[16px] border border-line bg-card p-4">
+            {tab === "activity" ? (
+              <ActivityTimeline key={`${panel.id}:${panel.activity.entries[0]?.id ?? "none"}`} taskId={panel.id} initial={panel.activity} />
+            ) : tab === "work_plan" && panel.workPlan ? (
+              <WorkPlanTab key={panel.id} panel={panel} />
+            ) : tab === "reviews" && panel.review ? (
+              <ReviewsTab panel={panel} focus={focus} />
+            ) : tab === "brief" && panel.briefRef ? (
+              <BriefRefTab key={panel.id} panel={panel} mobile />
+            ) : null}
+          </div>
+        )}
+      </div>
+
+      {showBar && (
+        <div className="flex shrink-0 items-center gap-2 border-t border-line bg-card px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3">
+          {editHref && (
+            <Link
+              href={editHref}
+              scroll={false}
+              aria-label="Edit Task"
+              className={`flex size-11 shrink-0 items-center justify-center rounded-[12px] border border-line text-fg hover:bg-card-inset focus-visible:outline-2 focus-visible:outline-brand-500 ${action ? "" : "mr-auto"}`}
+            >
+              <Pencil className="size-5" aria-hidden="true" />
+            </Link>
+          )}
+          {action && (
+            <div className="min-w-0 flex-1">
+              <MainActionButton panel={panel} action={action} onReview={onReview} />
+            </div>
+          )}
+        </div>
+      )}
+
+      <StatusSheet open={sheet} onClose={() => setSheet(false)} panel={panel} action={action} onReview={onReview} />
+      {canReschedule && reschedule && <ShootDialog panel={panel} open onClose={() => setReschedule(false)} />}
     </>
   );
 }

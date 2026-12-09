@@ -7,8 +7,8 @@
 // owned by the tab so the tab and Shoot Mode share them. A poll replaces the lists
 // only — a row / note being edited keeps its own draft.
 
-import { useRef, useState } from "react";
-import { Loader2, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ChevronDown, Loader2, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
 import Avatar from "@/components/ui/Avatar";
 import Modal from "@/components/ui/Modal";
 import { buttonClass } from "@/components/ui/Button";
@@ -319,7 +319,7 @@ function TimecodeEditRow({ row, run, taskId, large, onDone }) {
 }
 
 /** The pinned input row: [mm:ss] [รายการ…] [บันทึก ↵]. Enter = save; ↑ in an empty time box = edit my last row. */
-function TimecodeInput({ data, file, run, taskId, large, draft, setDraft, onEditRow }) {
+function TimecodeInput({ data, file, run, taskId, large, draft, setDraft, onEditRow, mobile = false }) {
   const timeRef = useRef(null);
   const textRef = useRef(null);
   const [error, setError] = useState("");
@@ -348,7 +348,8 @@ function TimecodeInput({ data, file, run, taskId, large, draft, setDraft, onEdit
   const preview = draft.time.trim() ? parseTimecode(draft.time) : null;
   return (
     <div className={`rounded-[14px] border border-brand-500/70 bg-card ${large ? "p-4" : "p-2.5"}`}>
-      <div className="flex items-stretch gap-2">
+      {/* Round 88 (mobile Shoot Mode dock): time + text side by side, the button full width below. */}
+      <div className={`flex items-stretch gap-2 ${mobile ? "flex-wrap" : ""}`}>
         <input
           ref={timeRef}
           value={draft.time}
@@ -371,7 +372,8 @@ function TimecodeInput({ data, file, run, taskId, large, draft, setDraft, onEdit
           aria-label="เวลา (mm:ss)"
           inputMode="numeric"
           autoComplete="off"
-          className={`${input} w-28 shrink-0 font-mono sm:w-32 ${large ? "min-h-14 text-lg" : ""}`}
+          enterKeyHint="next"
+          className={`${input} shrink-0 font-mono ${mobile ? "w-24!" : "w-28 sm:w-32"} ${large ? "min-h-14 text-lg" : ""}`}
           aria-invalid={!!error || undefined}
           aria-describedby="brief-tc-help"
         />
@@ -386,12 +388,13 @@ function TimecodeInput({ data, file, run, taskId, large, draft, setDraft, onEdit
               save();
             }
           }}
+          enterKeyHint="send"
           placeholder="รายการ / สิ่งที่เกิดขึ้น…"
           aria-label="รายการ / สิ่งที่เกิดขึ้น"
           autoComplete="off"
           className={`${input} min-w-0 flex-1 ${large ? "min-h-14 text-lg" : ""}`}
         />
-        <button type="button" onClick={save} disabled={pending} className={buttonClass("primary", `shrink-0 normal-case ${large ? "min-h-14" : "min-h-11"}`)}>
+        <button type="button" onClick={save} disabled={pending} className={buttonClass("primary", `shrink-0 normal-case ${large ? "min-h-14" : "min-h-11"} ${mobile ? "basis-full" : ""}`)}>
           {pending ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
           บันทึก ↵
         </button>
@@ -411,17 +414,36 @@ function TimecodeInput({ data, file, run, taskId, large, draft, setDraft, onEdit
   );
 }
 
-export function TimecodePanel({ data, run, taskId, large = false, fileId, setFileId, draft, setDraft }) {
+/**
+ * Round 88: `compact` (mobile tab) = the first 5 rows + "ดูทั้งหมด N รายการ ⌄";
+ * `mobile` (mobile Shoot Mode) = the author stacked over "แก้ไข" and the dock
+ * layout. In Shoot Mode (`large`) a newly added row is scrolled into view.
+ */
+export function TimecodePanel({ data, run, taskId, large = false, fileId, setFileId, draft, setDraft, compact = false, mobile = false }) {
   const [editingId, setEditingId] = useState("");
+  const [all, setAll] = useState(false);
   const active = data.files.find((f) => f.id === fileId) ?? data.files[0] ?? null;
   const rows = active ? data.timecodes.filter((r) => r.file === active.id) : [];
   const counts = data.fileCounts;
   const canAdd = data.rights.canAdd;
+  const shownRows = compact && !all ? rows.slice(0, 5) : rows;
+  const listRef = useRef(null);
+  const seen = useRef(null);
+  const rowKey = rows.map((r) => r.id).join(",");
+  useEffect(() => {
+    if (!large) return;
+    const ids = rowKey ? rowKey.split(",") : [];
+    const prev = seen.current;
+    seen.current = new Set(ids);
+    if (!prev) return;
+    const fresh = ids.find((id) => !prev.has(id));
+    if (fresh) listRef.current?.querySelector(`[data-row="${fresh}"]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [rowKey, large]);
 
   return (
-    <section aria-labelledby="brief-tc-title" className={`flex min-h-0 flex-col ${large ? "h-full" : ""}`}>
+    <section aria-labelledby="brief-tc-title" className={`flex min-h-0 flex-col ${large ? (mobile ? "flex-1" : "h-full") : ""}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 id="brief-tc-title" className={`font-bold text-fg ${large ? "text-lg" : "text-base"}`}>
+        <h4 id="brief-tc-title" className={`font-bold text-fg ${large ? "text-lg" : compact ? "text-h2" : "text-base"}`}>
           Timecode notes
         </h4>
         {data.files.length > 0 && <FileTabs data={data} active={active} setFileId={setFileId} run={run} taskId={taskId} large={large} counts={counts} />}
@@ -440,7 +462,7 @@ export function TimecodePanel({ data, run, taskId, large = false, fileId, setFil
         </div>
       ) : (
         <>
-          <div className={`mt-3 min-h-0 ${large ? "flex-1 overflow-y-auto overscroll-contain app-scrollbar" : ""}`}>
+          <div ref={listRef} className={`mt-3 min-h-0 ${large ? "flex-1 overflow-y-auto overscroll-contain app-scrollbar" : ""} ${compact ? "rounded-[12px] border border-line" : ""}`}>
             <div className={`grid grid-cols-[7.5rem_minmax(0,1fr)_auto] gap-3 border-b border-line-subtle px-2 pb-2 text-xs text-fg-muted ${large ? "sm:grid-cols-[9rem_minmax(0,1fr)_auto]" : ""}`}>
               <span>เวลา</span>
               <span>รายการ</span>
@@ -450,17 +472,18 @@ export function TimecodePanel({ data, run, taskId, large = false, fileId, setFil
               <p className="py-6 text-center text-sm text-fg-muted">ยังไม่มี timecode ในไฟล์นี้</p>
             ) : (
               <ul aria-label={`Timecode · ${fileTitle(active)}`}>
-                {rows.map((r) =>
+                {shownRows.map((r) =>
                   editingId === r.id ? (
                     <TimecodeEditRow key={r.id} row={r} run={run} taskId={taskId} large={large} onDone={() => setEditingId("")} />
                   ) : (
                     <li
                       key={r.id}
-                      className={`grid grid-cols-[7.5rem_minmax(0,1fr)_auto] items-center gap-3 border-b border-line-subtle px-2 ${large ? "py-4 sm:grid-cols-[9rem_minmax(0,1fr)_auto]" : "py-2.5"}`}
+                      data-row={r.id}
+                      className={`grid items-center gap-3 border-b border-line-subtle px-2 ${mobile ? "grid-cols-[5.5rem_minmax(0,1fr)_auto]" : "grid-cols-[7.5rem_minmax(0,1fr)_auto]"} ${large ? `py-4 ${mobile ? "" : "sm:grid-cols-[9rem_minmax(0,1fr)_auto]"}` : "py-2.5"}`}
                     >
                       <span className={`font-mono font-semibold tabular-nums ${large ? "text-xl text-accent-fg" : "text-sm text-fg"}`}>{timecodeLabel(r.start, r.end)}</span>
-                      <span className={`min-w-0 break-words text-fg ${large ? "text-lg" : "text-sm"}`}>{r.text}</span>
-                      <span className="flex items-center gap-1 justify-self-end">
+                      <span className={`min-w-0 break-words text-fg ${large ? "text-lg" : "text-sm"} ${mobile ? "font-semibold" : ""}`}>{r.text}</span>
+                      <span className={mobile ? "flex flex-col items-end gap-0.5 justify-self-end" : "flex items-center gap-1 justify-self-end"}>
                         <span className="max-w-24 truncate text-xs text-fg-muted" title={r.authorName}>
                           {r.authorName}
                         </span>
@@ -475,10 +498,21 @@ export function TimecodePanel({ data, run, taskId, large = false, fileId, setFil
                 )}
               </ul>
             )}
+            {compact && rows.length > 5 && (
+              <button
+                type="button"
+                onClick={() => setAll((v) => !v)}
+                aria-expanded={all}
+                className="flex min-h-11 w-full items-center justify-center gap-1 text-sm font-semibold text-accent-fg focus-visible:outline-2 focus-visible:outline-brand-500"
+              >
+                {all ? "แสดงน้อยลง" : `ดูทั้งหมด ${rows.length} รายการ`}
+                <ChevronDown className={`size-4 transition-transform ${all ? "rotate-180" : ""}`} aria-hidden="true" />
+              </button>
+            )}
           </div>
           {canAdd && (
             <div className={large ? "mt-4 shrink-0" : "mt-3"}>
-              <TimecodeInput data={data} file={active} run={run} taskId={taskId} large={large} draft={draft} setDraft={setDraft} onEditRow={setEditingId} />
+              <TimecodeInput data={data} file={active} run={run} taskId={taskId} large={large} draft={draft} setDraft={setDraft} onEditRow={setEditingId} mobile={mobile} />
             </div>
           )}
         </>
@@ -579,8 +613,14 @@ function NoteCard({ note, data, run, taskId, large }) {
   );
 }
 
-export function ExtraNotesPanel({ data, run, taskId, large = false, filter, setFilter, composer, setComposer }) {
+/**
+ * Round 88 `compact` (mobile tab): H2 + count + "+ เพิ่มโน้ต" (the composer opens in a
+ * bottom sheet), the latest note only + "ดูทั้งหมด N โน้ต". The file filter stays.
+ */
+export function ExtraNotesPanel({ data, run, taskId, large = false, filter, setFilter, composer, setComposer, compact = false }) {
   const [pending, setPending] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [allNotes, setAllNotes] = useState(false);
   const shown = filterNotes(data.notes, filter);
   const counts = data.noteCounts;
   // A picked file deleted meanwhile (another person / a poll) → ไม่ระบุ.
@@ -591,8 +631,13 @@ export function ExtraNotesPanel({ data, run, taskId, large = false, filter, setF
     setPending(true);
     const res = await run(() => addNoteAction(taskId, { html: composer.html, file: composerFile }));
     setPending(false);
-    if (res?.ok) setComposer((c) => ({ html: "", file: c.file, key: c.key + 1 }));
+    if (res?.ok) {
+      setComposer((c) => ({ html: "", file: c.file, key: c.key + 1 }));
+      setAdding(false);
+    }
   };
+  const newestFirst = [...shown].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  const listed = compact && !allNotes ? newestFirst.slice(0, 1) : shown;
   const pickFilter = (key) => {
     setFilter(key);
     // A file filter pre-picks that file for the next note.
@@ -601,9 +646,16 @@ export function ExtraNotesPanel({ data, run, taskId, large = false, filter, setF
   return (
     <section aria-labelledby="brief-notes-title" className={`flex min-h-0 flex-col ${large ? "h-full" : ""}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 id="brief-notes-title" className={`font-bold text-fg ${large ? "text-lg" : "text-base"}`}>
+        <h4 id="brief-notes-title" className={`flex items-center gap-2 font-bold text-fg ${large ? "text-lg" : compact ? "text-h2" : "text-base"}`}>
           โน้ตเพิ่มเติม
+          {compact && <span className="rounded-full bg-track px-2 py-0.5 text-caption font-semibold text-fg-muted">{counts.all}</span>}
         </h4>
+        {compact && data.rights.canAdd && (
+          <button type="button" onClick={() => setAdding(true)} className="ml-auto inline-flex min-h-9 items-center gap-1 rounded-[10px] border border-brand-500 px-3 text-sm font-semibold text-accent-fg hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-brand-500">
+            <Plus className="size-4" aria-hidden="true" />
+            เพิ่มโน้ต
+          </button>
+        )}
         <div role="group" aria-label="กรองโน้ตตามไฟล์" className="flex max-w-full flex-wrap gap-0.5 rounded-[10px] border border-line bg-card-inset p-0.5">
           {tabs.map((t) => (
             <button
@@ -624,14 +676,44 @@ export function ExtraNotesPanel({ data, run, taskId, large = false, filter, setF
           <p className="rounded-[12px] bg-card-inset py-6 text-center text-sm text-fg-muted">{filter === "all" ? "ยังไม่มีโน้ต" : "ยังไม่มีโน้ตที่ผูกกับไฟล์นี้"}</p>
         ) : (
           <ul className="flex flex-col gap-2.5">
-            {shown.map((n) => (
+            {listed.map((n) => (
               <NoteCard key={n.id} note={n} data={data} run={run} taskId={taskId} large={large} />
             ))}
           </ul>
         )}
+        {compact && shown.length > 1 && (
+          <button
+            type="button"
+            onClick={() => setAllNotes((v) => !v)}
+            aria-expanded={allNotes}
+            className="mt-1 flex min-h-11 w-full items-center justify-center gap-1 text-sm font-semibold text-accent-fg focus-visible:outline-2 focus-visible:outline-brand-500"
+          >
+            {allNotes ? "แสดงเฉพาะล่าสุด" : `ดูทั้งหมด ${shown.length} โน้ต`}
+            <ChevronDown className={`size-4 transition-transform ${allNotes ? "rotate-180" : ""}`} aria-hidden="true" />
+          </button>
+        )}
       </div>
 
-      {data.rights.canAdd && (
+      {compact && data.rights.canAdd && (
+        <Modal open={adding} onClose={() => setAdding(false)} title="เพิ่มโน้ต" handle>
+          {adding && (
+            <div className="flex flex-col gap-3">
+              <div className="overflow-hidden rounded-[14px] border border-line bg-card focus-within:border-brand-500">
+                <NoteEditor key={composer.key} id="brief-note-composer-sheet" value={composer.html} onChange={(html) => setComposer((c) => ({ ...c, html }))} onSubmit={send} label="เขียนโน้ตเพิ่มเติม" autoFocus />
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <FileSelect id="brief-note-file-sheet" files={data.files} value={composerFile} onChange={(file) => setComposer((c) => ({ ...c, file }))} />
+                <button type="button" onClick={send} disabled={pending || !composer.html} className={buttonClass("primary", "normal-case")}>
+                  {pending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+                  ส่งโน้ต
+                </button>
+              </div>
+            </div>
+          )}
+        </Modal>
+      )}
+
+      {!compact && data.rights.canAdd && (
         <div className={`overflow-hidden rounded-[14px] border border-line bg-card focus-within:border-brand-500 ${large ? "mt-4 shrink-0" : "mt-3"}`}>
           <NoteEditor
             key={composer.key}

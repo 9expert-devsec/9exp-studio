@@ -33,7 +33,8 @@ const noSubscribe = () => () => {};
 /** true on the client after hydration (the server / hydration render keeps the dialog in place, closed). */
 const useMounted = () => useSyncExternalStore(noSubscribe, () => true, () => false);
 
-export default function Modal({ open, onClose, title, description, closeOnBackdrop = false, size = "sm", children }) {
+// Round 88: `handle` draws the bottom sheet's grab bar on top (< md, decorative).
+export default function Modal({ open, onClose, title, description, closeOnBackdrop = false, size = "sm", handle = false, children }) {
   const ref = useRef(null);
   const mounted = useMounted();
   const silentRef = useCloseWhenHidden(ref, mounted);
@@ -77,6 +78,7 @@ export default function Modal({ open, onClose, title, description, closeOnBackdr
     >
       {open && (
         <div className="p-6">
+          {handle && <span aria-hidden="true" className="mx-auto -mt-3 mb-4 block h-1 w-10 rounded-full bg-line md:hidden" />}
           <div className="mb-5 flex items-start justify-between gap-4">
             <div className="min-w-0">
               <h2 id={titleId} className="text-lg font-semibold">
