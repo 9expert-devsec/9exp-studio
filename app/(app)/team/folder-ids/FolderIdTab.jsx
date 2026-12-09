@@ -224,7 +224,7 @@ export default function FolderIdTab({ data, months, kinds }) {
         <p className="rounded-[16px] bg-card-inset py-10 text-center text-sm text-fg-muted">ยังไม่มี Folder ID ในเดือนนี้</p>
       ) : (
         <div className="overflow-x-auto rounded-[14px] border border-line">
-          <table className="w-full min-w-[820px] text-left text-sm">
+          <table className="w-full min-w-[820px] text-left text-sm max-lg:[&_tr>*:first-child]:sticky max-lg:[&_tr>*:first-child]:left-0 max-lg:[&_tr>*:first-child]:z-[1] max-lg:[&_tr>*:first-child]:bg-card relative">
             <thead className="bg-card-inset text-xs text-fg-muted">
               <tr>
                 {["Folder ID", "Project", "Tasks using it", "Issued by / when", "Status", ""].map((h, i) => (

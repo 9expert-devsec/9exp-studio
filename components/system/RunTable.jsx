@@ -14,7 +14,7 @@ export default function RunTable({ rows }) {
   if (!rows.length) return <p className="py-8 text-center text-sm text-fg-muted">ยังไม่มีประวัติการ Sync</p>;
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[640px] text-sm">
+      <table className="w-full min-w-[640px] text-sm max-lg:[&_tr>*:first-child]:sticky max-lg:[&_tr>*:first-child]:left-0 max-lg:[&_tr>*:first-child]:z-[1] max-lg:[&_tr>*:first-child]:bg-card relative">
         <thead>
           <tr className="border-b border-line text-left text-xs text-fg-muted">
             <th scope="col" className="py-2 pr-3 font-medium">เวลา</th>

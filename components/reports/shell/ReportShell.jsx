@@ -95,7 +95,8 @@ export function KpiCard({ label, value, unit, compare, hint }) {
 }
 
 export function KpiRow({ children }) {
-  return <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{children}</div>;
+  // Round 90: two columns on a phone too.
+  return <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">{children}</div>;
 }
 
 /** A chart / table card: title, sub-line, optional right-side slot. */

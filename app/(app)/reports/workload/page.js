@@ -76,7 +76,7 @@ async function Workload({ searchParams }) {
           <p className="py-8 text-center text-sm text-fg-muted">ไม่มีคนที่มีงานค้างหรือแผนงานในช่วงนี้</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[820px] border-separate border-spacing-1.5 text-sm">
+            <table className="w-full min-w-[820px] border-separate border-spacing-1.5 text-sm max-lg:[&_tr>*:first-child]:sticky max-lg:[&_tr>*:first-child]:left-0 max-lg:[&_tr>*:first-child]:z-[1] max-lg:[&_tr>*:first-child]:bg-card relative">
               <thead>
                 <tr className="text-xs text-fg-muted">
                   <th scope="col" className="w-56 text-left font-semibold">
@@ -109,7 +109,7 @@ async function Workload({ searchParams }) {
         )}
       </Panel>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Panel title="งานค้างต่อคน แยกตามประเภท" sub="รวมงานที่เป็นผู้รับผิดชอบหลัก, Videographer/ผู้ดำเนินรายการ และ Camera Man">
           <StackedRows rows={d.openRows} series={d.typeSeries} labelWidth="w-28 truncate text-fg" empty="ไม่มีงานค้าง" />
         </Panel>
@@ -123,7 +123,7 @@ async function Workload({ searchParams }) {
           <p className="py-8 text-center text-sm text-fg-muted">ไม่มีข้อมูล</p>
         ) : (
           <div className="overflow-x-auto rounded-[14px] border border-line">
-            <table className="w-full min-w-[900px] text-left text-sm">
+            <table className="w-full min-w-[900px] text-left text-sm max-lg:[&_tr>*:first-child]:sticky max-lg:[&_tr>*:first-child]:left-0 max-lg:[&_tr>*:first-child]:z-[1] max-lg:[&_tr>*:first-child]:bg-card relative">
               <thead className="bg-card-inset text-xs text-fg-muted">
                 <tr>
                   {["สมาชิก", "งานค้าง", "เลยกำหนด", "Due ใน 7 วัน", "ต้องตรวจ", "ชม.แผนสัปดาห์นี้ / ชม.ทำงาน"].map((h) => (

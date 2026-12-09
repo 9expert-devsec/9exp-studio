@@ -97,7 +97,7 @@ async function Inventory({ searchParams }) {
         ))}
       </KpiRow>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Panel
           title="ใช้แล้ว vs ยังไม่ใช้ แยกตามประเภท"
           sub={`จำนวนชิ้น · ตัวเลข = ยังไม่ใช้ / ทั้งหมด · Article ในคลัง ${d.articles.total} ชิ้น (เผยแพร่แล้วทุกชิ้น; ถูกผูกใช้แล้ว ${d.articles.used})`}
@@ -155,7 +155,7 @@ async function Inventory({ searchParams }) {
           <p className="py-8 text-center text-sm text-fg-muted">ไม่มีชิ้นงานที่ยังไม่ถูกใช้</p>
         ) : (
           <div className="overflow-x-auto rounded-[14px] border border-line">
-            <table className="w-full min-w-[980px] text-left text-sm">
+            <table className="w-full min-w-[980px] text-left text-sm max-lg:[&_tr>*:first-child]:sticky max-lg:[&_tr>*:first-child]:left-0 max-lg:[&_tr>*:first-child]:z-[1] max-lg:[&_tr>*:first-child]:bg-card relative">
               <thead className="bg-card-inset text-xs text-fg-muted">
                 <tr>
                   {["ชิ้นงาน", "Type", "Folder ID", "Course / Program / Skill", "เสร็จเมื่อ", "ค้างมา", ""].map((h, i) => (

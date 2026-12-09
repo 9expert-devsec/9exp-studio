@@ -54,7 +54,7 @@ export default function ExternalPresentersManager({ tabs, current, people }) {
         </div>
       ) : (
         <div className={`${card} overflow-x-auto`}>
-          <table className="w-full min-w-[640px]">
+          <table className="w-full min-w-[640px] max-lg:[&_tr>*:first-child]:sticky max-lg:[&_tr>*:first-child]:left-0 max-lg:[&_tr>*:first-child]:z-[1] max-lg:[&_tr>*:first-child]:bg-card relative">
             <thead className="border-b border-line">
               <tr>
                 <th scope="col" className={th}>Name</th>

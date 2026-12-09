@@ -139,7 +139,7 @@ async function Report({ searchParams }) {
       <Suspense key={`kpi|${k}`} fallback={<KpiSkeleton />}>
         <KpiRow p={p} subscribers={ctx.subscribers} />
       </Suspense>
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Suspense key={`chart|${k}`} fallback={<CardSkeleton h="h-[440px]" />}>
           <ChartCard p={p} />
         </Suspense>

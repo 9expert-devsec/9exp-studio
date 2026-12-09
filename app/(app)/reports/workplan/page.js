@@ -60,7 +60,7 @@ async function Workplan({ searchParams }) {
         ))}
       </KpiRow>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Panel title="Planned vs Actual (ชั่วโมง/สัปดาห์)" sub="ตัวเลขสีส้ม = ชั่วโมงที่เกินแผนของสัปดาห์นั้น">
           <WeeklyChart
             mode="grouped"
@@ -106,7 +106,7 @@ async function Workplan({ searchParams }) {
         </Panel>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Panel title="Task ตามผลเทียบแผน" sub="เฉพาะ task ที่มีทั้งแผนและเวลาจริงในช่วงนี้">
           <p className="flex items-baseline gap-2">
             <span className="text-[28px] font-bold leading-none text-fg tabular-nums">{d.buckets.total}</span>
@@ -156,7 +156,7 @@ async function Workplan({ searchParams }) {
           <p className="py-8 text-center text-sm text-fg-muted">ยังไม่มีแผนหรือบันทึกเวลาในช่วงนี้</p>
         ) : (
           <div className="overflow-x-auto rounded-[14px] border border-line">
-            <table className="w-full min-w-[820px] text-left text-sm">
+            <table className="w-full min-w-[820px] text-left text-sm max-lg:[&_tr>*:first-child]:sticky max-lg:[&_tr>*:first-child]:left-0 max-lg:[&_tr>*:first-child]:z-[1] max-lg:[&_tr>*:first-child]:bg-card relative">
               <thead className="bg-card-inset text-xs text-fg-muted">
                 <tr>
                   {["สมาชิก", "แผน", "จริง", "OT", "ส่วนต่าง", "จริงเทียบแผน"].map((h) => (
@@ -205,7 +205,7 @@ async function Workplan({ searchParams }) {
           <p className="py-8 text-center text-sm text-fg-muted">ไม่มี task ที่เกินแผนในช่วงนี้</p>
         ) : (
           <div className="overflow-x-auto rounded-[14px] border border-line">
-            <table className="w-full min-w-[760px] text-left text-sm">
+            <table className="w-full min-w-[760px] text-left text-sm max-lg:[&_tr>*:first-child]:sticky max-lg:[&_tr>*:first-child]:left-0 max-lg:[&_tr>*:first-child]:z-[1] max-lg:[&_tr>*:first-child]:bg-card relative">
               <thead className="bg-card-inset text-xs text-fg-muted">
                 <tr>
                   {["Task", "ประเภท", "ผู้ทำ", "แผน", "จริง", "เกิน"].map((h) => (

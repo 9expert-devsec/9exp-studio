@@ -30,7 +30,7 @@ export const useDrawerClose = () => use(DrawerClose);
 // Widths: "default" = the task form drawer (520px); "wide" = Task Detail (75% of
 // the viewport from xl, full screen below). Static classes (no interpolation).
 const SIZE = {
-  default: "w-full sm:max-w-[520px]",
+  default: "w-full md:max-w-[520px]", // round 90: full screen below md
   wide: "w-full xl:w-[75vw]",
 };
 

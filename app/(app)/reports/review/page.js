@@ -87,7 +87,7 @@ async function Review({ searchParams }) {
         ))}
       </KpiRow>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Panel title="ผลรีวิวรายสัปดาห์" sub="จำนวนครั้งที่ตรวจ (ผลของแต่ละส่วน)">
           <WeeklyChart
             mode="stacked"
@@ -103,7 +103,7 @@ async function Review({ searchParams }) {
         </Panel>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Panel title="ราย reviewer">
           {d.reviewerRows.length === 0 ? (
             <Empty text="ยังไม่มีการตรวจในช่วงนี้" />
@@ -155,7 +155,7 @@ async function Review({ searchParams }) {
         </Panel>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Panel title="ราย ผู้ส่งงาน">
           {d.submitterRows.length === 0 ? (
             <Empty text="ยังไม่มีการส่งตรวจในช่วงนี้" />

@@ -63,7 +63,7 @@ async function Overview({ searchParams }) {
         ))}
       </KpiRow>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <Panel title="โปรเจกต์ตามสถานะ" sub={`ทั้งหมด ${d.projectTotal} โปรเจกต์`}>
           <BarList rows={d.statusRows} max={Math.max(d.projectTotal, 1)} labelWidth="w-24" empty="ยังไม่มีโปรเจกต์" />
         </Panel>
@@ -91,7 +91,7 @@ async function Overview({ searchParams }) {
           <p className="py-8 text-center text-sm text-fg-muted">ไม่มีโปรเจกต์ที่ตรงกับตัวกรองนี้</p>
         ) : (
           <div className="overflow-x-auto rounded-[14px] border border-line">
-            <table className="w-full min-w-[1000px] text-left text-sm">
+            <table className="w-full min-w-[1000px] text-left text-sm max-lg:[&_tr>*:first-child]:sticky max-lg:[&_tr>*:first-child]:left-0 max-lg:[&_tr>*:first-child]:z-[1] max-lg:[&_tr>*:first-child]:bg-card relative">
               <thead className="bg-card-inset text-xs text-fg-muted">
                 <tr>
                   {["โปรเจกต์", "เจ้าของ", "สถานะ", "Content", "Task เสร็จ/ทั้งหมด", "เลยกำหนด", "รอตรวจ", "Start–End", "อัปเดต"].map((h) => (

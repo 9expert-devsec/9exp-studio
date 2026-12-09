@@ -68,7 +68,7 @@ async function Publishing({ searchParams }) {
         ))}
       </KpiRow>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Panel title="แผน vs เผยแพร่จริง" sub="รายสัปดาห์">
           <PlanVsPublishedChart weeks={d.weeks} />
         </Panel>
@@ -77,7 +77,7 @@ async function Publishing({ searchParams }) {
         </Panel>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <Panel title="ยังไม่เผยแพร่ แยกตามสถานะ" sub={`${d.notPublishedTotal} โพสต์ที่ Due อยู่ในช่วงนี้`}>
           <BarList rows={d.statusRows} max={Math.max(d.notPublishedTotal, 1)} empty="ทุกโพสต์ในช่วงนี้เผยแพร่แล้ว" />
         </Panel>
@@ -100,7 +100,7 @@ async function Publishing({ searchParams }) {
             <p className="py-8 text-center text-sm text-fg-muted">ไม่มีโพสต์ที่เลยกำหนดในช่วงนี้</p>
           ) : (
             <div className="overflow-x-auto rounded-[14px] border border-line">
-              <table className="w-full min-w-[640px] text-left text-sm">
+              <table className="w-full min-w-[640px] text-left text-sm max-lg:[&_tr>*:first-child]:sticky max-lg:[&_tr>*:first-child]:left-0 max-lg:[&_tr>*:first-child]:z-[1] max-lg:[&_tr>*:first-child]:bg-card relative">
                 <thead className="bg-card-inset text-xs text-fg-muted">
                   <tr>
                     <th scope="col" className="px-3 py-2.5 font-semibold">โพสต์</th>

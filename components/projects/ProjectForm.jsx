@@ -230,7 +230,8 @@ export default function ProjectForm({ mode, initial, cancelHref }) {
 
       <p role="alert" className={formError ? "text-sm text-danger" : "sr-only"}>{formError}</p>
 
-      <div className="flex flex-col-reverse gap-2 border-t border-line-subtle pt-5 sm:flex-row sm:justify-end">
+      {/* Round 90: below lg the actions stick to the bottom (Cancel | Save side by side). */}
+      <div className="flex flex-col-reverse gap-2 border-t border-line-subtle pt-5 max-sm:grid max-sm:grid-cols-2 sm:flex-row sm:justify-end max-lg:sticky max-lg:bottom-0 max-lg:z-10 max-lg:-mx-4 max-lg:border-t max-lg:bg-card max-lg:px-4 max-lg:pb-[calc(0.75rem+env(safe-area-inset-bottom))] max-lg:pt-3 sm:max-lg:-mx-5 sm:max-lg:px-5">
         <Link href={cancelHref} className={buttonClass("secondary")}>Cancel</Link>
         <button type="submit" disabled={pending} className={buttonClass("primary")}>
           {pending ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : !isEdit && <Plus className="size-4" aria-hidden="true" />}
