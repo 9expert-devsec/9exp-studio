@@ -7,9 +7,10 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test lib/**/*.test.mjs",
+    "test": "node --test lib/**/*.test.mjs scripts/**/*.test.mjs",
     "create-user": "node --env-file=.env.local scripts/create-user.mjs",
-    "seed-roles": "node --env-file=.env.local scripts/seed-roles.mjs"
+    "seed-roles": "node --env-file=.env.local scripts/seed-roles.mjs",
+    "appsheet-import": "node --env-file=.env.local scripts/appsheet-import/index.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
