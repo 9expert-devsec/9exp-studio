@@ -160,6 +160,9 @@ const STATUS = {
   post: { สำเร็จ: "published", รอโพสต์: "scheduled", ตั้งเวลา: "scheduled", เลื่อน: "drafting", edit: "drafting", ยกเลิก: "cancelled" },
 };
 
+/** D10 (2026-12-10): per-ID status for rows whose AppSheet status is blank. */
+export const STATUS_OVERRIDES = { "2606-011G": "done" };
+
 /**
  * AppSheet status → { status, inferred } or { status: null } (report it).
  * Blank Graphic (2023–2024, no Completed Date, no editor) → done (inferred);
@@ -173,6 +176,7 @@ export function mapStatus(type, raw, ctx = {}) {
     return s ? { status: s, inferred: false } : { status: null, unknown: v };
   }
   if (type === "post") return { status: "drafting", inferred: true };
+  if (ctx.id && STATUS_OVERRIDES[ctx.id]) return { status: STATUS_OVERRIDES[ctx.id], inferred: true };
   if (type === "graphic" && (ctx.year === 2023 || ctx.year === 2024) && !ctx.completed && !ctx.editor) return { status: "done", inferred: true };
   if (type === "photo" && (ctx.year === 2024 || ctx.year === 2025)) return { status: "ready", inferred: true };
   return { status: null, unknown: "(blank)" };
@@ -320,10 +324,16 @@ export function transformStockRow(def, row, { refs = [], people = () => null } =
   const editor = def.type === "photo" ? people(row["Edit1"]) : null;
   const assigneeCell = def.type === "photo" ? row["Camera man"] : def.type === "article" ? (text(row.Author) ? row.Author : row["Edit1"]) : row["Edit1"];
   const assignee = people(assigneeCell);
-  if (text(assigneeCell) && !assignee?.user) note("person_unmatched", `assignee "${text(assigneeCell)}"`);
-  if (editor && !editor.user) note("person_unmatched", `editor "${text(row["Edit1"])}"`);
+  const unmatchedPeople = [];
+  for (const [who, cell] of [[assignee, assigneeCell], [editor, row["Edit1"]]]) {
+    if (!who) continue;
+    if (!who.email) {
+      unmatchedPeople.push(text(cell));
+      note("person_unmatched", `"${text(cell)}" (name only — kept in legacy)`);
+    } else if (!who.user) note("person_new_account", who.email);
+  }
 
-  const st = mapStatus(def.type, row.StatusLabel, { year, completed: endDay, editor: text(row["Edit1"]) });
+  const st = mapStatus(def.type, row.StatusLabel, { id, year, completed: endDay, editor: text(row["Edit1"]) });
   if (!st.status) note("status_unmapped", `StatusLabel "${st.unknown}"`);
   if (st.inferred) note("status_inferred", `blank status → ${st.status}`);
 
@@ -337,8 +347,7 @@ export function transformStockRow(def, row, { refs = [], people = () => null } =
     options.platforms = def.key === "short" ? shortPlatforms(row) : ["YouTube"];
     if (!options.platforms.length) note("platform_none", "no platform ticked");
     details.fileLocation = text(row["ที่อยู่ไฟล์VDO"]);
-    details.workLevel = level;
-    if (text(row["VDO Type"])) options.clip_purpose = text(row["VDO Type"]);
+    details.workLevel = level; // D4: VDO Type stays in legacy.raw only (no option list)
   } else if (def.type === "graphic") {
     options.work_type = graphicWorkType(row["Graphic Type"]);
     options.platform = graphicPlatform(row["Graphic Type"]);
@@ -397,16 +406,27 @@ export function transformStockRow(def, row, { refs = [], people = () => null } =
       relatedText: rel.text,
       fileLocation,
       articleUrl: def.type === "article" ? text(row.Path) : null,
-      flow,
+      flow: def.type === "article" && text(row.Path) ? { ...flow, publishedUrl: text(row.Path) } : flow,
       images,
-      legacy: { source: SOURCE, sheet: def.sheet, id, raw: rawOf(row) },
+      archive: true,
+      // One Content per imported item (Content name = item title).
+      contentKey: `${def.key}:${id}`,
+      legacy: { source: SOURCE, sheet: def.sheet, id, raw: rawOf(row), ...(unmatchedPeople.length ? { unmatchedPeople } : {}) },
     },
     issues,
   };
 }
 
+/**
+ * D12: a post is LIVE (normal Post Management, no project) when it is NOT published
+ * and scheduled for `todayKey` (Bangkok) or later; every other post is archive.
+ */
+export const isLivePost = (status, day, todayKey) => status !== "published" && !!day && !!todayKey && day >= todayKey;
+/** D3: archive posts → one Content per month inside "Archive · Posts <year>". */
+export const postsContentName = (day) => `Posts ${day.slice(0, 7)}`;
+
 /** One PublishingPlan row → { key, record | null, issues }. */
-export function transformPostRow(row, { refs = [], people = () => null } = {}) {
+export function transformPostRow(row, { refs = [], people = () => null, todayKey = null } = {}) {
   const issues = [];
   const note = (kind, detail) => issues.push({ kind, detail });
   const id = text(row.ID);
@@ -421,7 +441,12 @@ export function transformPostRow(row, { refs = [], people = () => null } = {}) {
   const kind = postKind(row["ประเภทโพส"]);
   if (!kind.postType) note("post_type_none", "ประเภทโพส blank");
   const assignee = people(row["ผู้โพสโดย"]);
-  if (text(row["ผู้โพสโดย"]) && !assignee?.user) note("person_unmatched", `ผู้โพสโดย "${text(row["ผู้โพสโดย"])}"`);
+  const unmatchedPeople = [];
+  if (assignee && !assignee.email) {
+    unmatchedPeople.push(text(row["ผู้โพสโดย"]));
+    note("person_unmatched", `"${text(row["ผู้โพสโดย"])}" (name only — kept in legacy)`);
+  } else if (assignee && !assignee.user) note("person_new_account", assignee.email);
+  const live = isLivePost(st.status, day, todayKey);
   const rel = matchRelated(row["เกี่ยวกับ"], refs);
   const link = text(row["ลิงก์ยืนยันโพสสำเร็จ✅"]);
   const isUrl = /^https?:\/\//i.test(link);
@@ -440,9 +465,13 @@ export function transformPostRow(row, { refs = [], people = () => null } = {}) {
       row: row.__row,
       type: "post",
       year,
-      archiveProject: year ? archiveProjectName(POSTS_LABEL, year) : null,
+      // D12: live posts are standalone (no project / content); archive ones go to
+      // "Archive · Posts <year>" › "Posts YYYY-MM" (D3).
+      archive: !live,
+      archiveProject: !live && year ? archiveProjectName(POSTS_LABEL, year) : null,
       title,
-      contentName: clipTitle(title, CONTENT_NAME_MAX),
+      contentKey: !live && day ? `post-month:${day.slice(0, 7)}` : null,
+      contentName: !live && day ? postsContentName(day) : null,
       status: st.status,
       statusInferred: !!st.inferred,
       assignee,
@@ -458,7 +487,7 @@ export function transformPostRow(row, { refs = [], people = () => null } = {}) {
       youtube,
       assetCell,
       assetIds,
-      legacy: { source: SOURCE, sheet: "PublishingPlan", id, raw: rawOf(row) },
+      legacy: { source: SOURCE, sheet: "PublishingPlan", id, raw: rawOf(row), ...(unmatchedPeople.length ? { unmatchedPeople } : {}) },
     },
     issues,
   };

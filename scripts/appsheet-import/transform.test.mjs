@@ -109,7 +109,9 @@ test("VDO YouTube row → clip in Archive · VDO YouTube 2024", () => {
   assert.equal(record.details.workLevel, "hard");
   assert.equal(record.details.related.refId, "p-pbi");
   assert.equal(record.assignee.user.id, "u1");
-  assert.deepEqual(record.options, { video_type: "Long Video", platforms: ["YouTube"], clip_purpose: "Production" });
+  assert.deepEqual(record.options, { video_type: "Long Video", platforms: ["YouTube"] }); // D4: VDO Type → legacy only
+  assert.equal(record.archive, true);
+  assert.equal(record.contentKey, "youtube:2401-013Y");
   assert.equal(record.startAt.toISOString(), bkk("2024-01-18", "09:00").toISOString());
   assert.equal(record.flow.doneAt.toISOString(), "2024-02-28T11:00:00.000Z"); // 18:00 Bangkok
   assert.equal(record.legacy.source, "appsheet");
@@ -164,7 +166,7 @@ test("PublishingPlan row → post with schedule, link, YouTube id, asset IDs", (
     "รหัสคลิป[ID]": "2507-002S", "เนื้อหา 📑🖼️": "สูตรลับ Excel\n#9Expert", "เวลาโพส 🕗": T("18:30"), "ผู้โพสโดย": "pavin.k@9expert.co.th",
     "ลิงก์ยืนยันโพสสำเร็จ✅": "https://youtube.com/shorts/abcdefghijk?si=x", "หมายเหตุ ": "note",
   };
-  const { key, record } = transformPostRow(row, ctx());
+  const { key, record } = transformPostRow(row, { ...ctx(), todayKey: "2026-12-10" });
   assert.equal(key, "post:206909d7");
   assert.equal(record.archiveProject, "Archive · Posts 2025");
   assert.equal(record.status, "published");
@@ -174,6 +176,37 @@ test("PublishingPlan row → post with schedule, link, YouTube id, asset IDs", (
   assert.deepEqual(record.assetIds, ["2507-002S"]);
   assert.equal(record.title, "สูตรลับ Excel");
   assert.equal(record.description, "note");
+  // D3: archive posts → one Content per month.
+  assert.equal(record.archive, true);
+  assert.equal(record.contentName, "Posts 2025-09");
+  assert.equal(record.contentKey, "post-month:2025-09");
+});
+
+test("D12: not published + scheduled today or later → LIVE standalone post", () => {
+  const base = { __row: 9, ID: "abc", "ประเภทโพส": "FB Image", "เนื้อหา 📑🖼️": "x", "เวลาโพส 🕗": T("10:00") };
+  const live = transformPostRow({ ...base, "สถานะ": "รอโพสต์", "Start Date": D("2026-12-10") }, { ...ctx(), todayKey: "2026-12-10" }).record;
+  assert.equal(live.archive, false);
+  assert.equal(live.archiveProject, null);
+  assert.equal(live.contentName, null);
+  const past = transformPostRow({ ...base, "สถานะ": "รอโพสต์", "Start Date": D("2026-12-09") }, { ...ctx(), todayKey: "2026-12-10" }).record;
+  assert.equal(past.archive, true);
+  const published = transformPostRow({ ...base, "สถานะ": "สำเร็จ", "Start Date": D("2026-12-20") }, { ...ctx(), todayKey: "2026-12-10" }).record;
+  assert.equal(published.archive, true);
+  assert.equal(published.archiveProject, "Archive · Posts 2026");
+});
+
+test("D10: Graphic 2606-011G with a blank status → done (inferred)", () => {
+  const { record } = transformStockRow(def("graphic"), { __row: 738, "Clip ID": "2606-011G", "ชื่อกราฟฟิก": "x" }, ctx());
+  assert.equal(record.status, "done");
+  assert.equal(record.statusInferred, true);
+});
+
+test("D1: an email without a Studio account is planned as an account; a bare name stays in legacy", () => {
+  const a = transformStockRow(def("article"), { __row: 3, "Clip ID": "1511-007A", "ชื่อบทความ": "x", Edit1: "panupong", StatusLabel: "Publish" }, ctx());
+  assert.deepEqual(a.record.legacy.unmatchedPeople, ["panupong"]);
+  const b = transformStockRow(def("article"), { __row: 4, "Clip ID": "1511-008A", "ชื่อบทความ": "y", Edit1: "nampumaya", StatusLabel: "Publish" }, ctx());
+  assert.equal(b.record.legacy.unmatchedPeople, undefined);
+  assert.ok(b.issues.some((i) => i.kind === "person_new_account" && i.detail === "nampumaya@9expert.co.th"));
 });
 
 test("--apply refuses to run", async () => {

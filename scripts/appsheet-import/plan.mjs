@@ -86,7 +86,8 @@ function optionPlan(records, studioOptions) {
 export function buildPlan({ sheets, studio, files, today = new Date() }) {
   const refs = studio.refs.filter((r) => r.active !== false);
   const people = peopleResolver(sheets.Users ?? [], studio.users);
-  const ctx = { refs, people: people.resolve };
+  const todayKey = bkkDay(today);
+  const ctx = { refs, people: people.resolve, todayKey };
 
   const studioIds = new Map(); // folderId → { title, type, project, source }
   for (const t of studio.tasks) if (!studioIds.has(t.folderId)) studioIds.set(t.folderId, { title: t.title, type: t.type, project: String(t.project ?? ""), source: "task" });
@@ -220,15 +221,22 @@ export function buildPlan({ sheets, studio, files, today = new Date() }) {
 
   // ── archive projects ──────────────────────────────────────────────────────
   const archive = new Map();
-  for (const r of [...records, ...posts]) {
-    const a = archive.get(r.archiveProject) ?? { name: r.archiveProject, type: r.type, year: r.year, items: 0, contents: 0 };
+  const livePosts = posts.filter((p) => !p.archive);
+  const archivePosts = posts.filter((p) => p.archive);
+  for (const r of [...records, ...archivePosts]) {
+    const a = archive.get(r.archiveProject) ?? { name: r.archiveProject, type: r.type, year: r.year, items: 0, contentKeys: new Set(), kind: r.sheetKey };
     a.items++;
-    a.contents++; // one Content per item (posts too — a task in a project needs a Content)
+    a.contentKeys.add(r.contentKey); // stock: one per item · posts: one per month (D3)
     archive.set(r.archiveProject, a);
   }
   const existingNames = new Set(studio.projects.map((p) => fold(p.name)));
   const archiveProjects = [...archive.values()]
-    .map((a) => ({ ...a, nameTaken: existingNames.has(fold(a.name)) }))
+    .map(({ contentKeys, ...a }) => ({
+      ...a,
+      contents: contentKeys.size,
+      nameTaken: existingNames.has(fold(a.name)),
+      legacy: { source: "appsheet", archive: { kind: a.kind, year: a.year } },
+    }))
     .sort((a, b) => a.name.localeCompare(b.name));
 
   // ── options ───────────────────────────────────────────────────────────────
@@ -298,6 +306,13 @@ export function buildPlan({ sheets, studio, files, today = new Date() }) {
   });
   const usersInSheet = new Set(users.map((u) => u.email));
   const peopleRows = [...people.seen.values()].map(({ res, count }) => ({ ...res, count, inUsersSheet: usersInSheet.has(res.email) }));
+  // D1: every AppSheet person with an email and no Studio account → an INACTIVE
+  // account (isActive: false, a random unusable password): the Users sheet rows not
+  // in Studio + any email used in the data but missing from the sheet.
+  const toCreate = new Map();
+  for (const u of users) if (u.email && !u.inStudio) toCreate.set(u.email, { email: u.email, name: u.name || u.nick || u.email, from: "Users sheet", appsheetActive: u.active });
+  for (const p of peopleRows) if (p.email && !p.user && !toCreate.has(p.email)) toCreate.set(p.email, { email: p.email, name: p.name || p.email, from: "data only", appsheetActive: false });
+  const accountsToCreate = [...toCreate.values()].map((a) => ({ ...a, isActive: false, legacy: { source: "appsheet", sheet: "Users", id: a.email } }));
 
   // ── ฟลุ๊คArticle vs Article ───────────────────────────────────────────────
   const article = new Map((sheets.Article ?? []).map((r) => [text(r["Clip ID"]).toUpperCase(), r]));
@@ -334,6 +349,10 @@ export function buildPlan({ sheets, studio, files, today = new Date() }) {
     images,
     users,
     peopleRows,
+    accountsToCreate,
+    livePosts,
+    archivePosts,
+    todayKey,
     postAssets: { ...assetStats, unresolvedValues: [...assetUnresolved].sort((a, b) => b[1] - a[1]), noTokenValues: [...assetNoToken].sort((a, b) => b[1] - a[1]) },
     youtube: yt,
     flook: fl,

@@ -64,7 +64,19 @@ export function writeReport(outDir, plan, meta) {
       all.map((s) => [s.sheet, s.type, s.rows, s.create, s.skip, s.inferred])
     )
   );
-  push("", `Total would create: **${P.records.length} stock tasks + ${P.posts.length} posts = ${P.records.length + P.posts.length} tasks**, ${P.records.length + P.posts.length} contents, ${P.archiveProjects.length} archive projects.`, "");
+  const contents = P.archiveProjects.reduce((n, a) => n + a.contents, 0);
+  push(
+    "",
+    `Total would create: **${P.records.length} stock tasks + ${P.posts.length} posts = ${P.records.length + P.posts.length} tasks** in ${P.archiveProjects.length} archive projects with ${contents} contents.`,
+    `- Posts (D12, today = ${P.todayKey} Bangkok): **${P.archivePosts.length} archive** (in "Archive · Posts <year>", one Content per month — D3) · **${P.livePosts.length} live** (not published and scheduled ${P.todayKey} or later → normal standalone posts in Post Management, \`archive: false\`).`,
+    `- Every archive Project / Content / Task gets \`archive: true\` + \`legacy\`; live posts get \`legacy\` only.`,
+    ""
+  );
+  if (P.livePosts.length) {
+    push(`### Live posts (D12)`, "");
+    push(table(["AppSheet ID", "Due (Bangkok)", "Status", "Post type", "Title"], P.livePosts.map((x) => [x.legacy.id, day(x.dueAt), x.status, x.postTypeRaw, x.title])));
+    push("");
+  }
 
   push(`### Skip reasons`, "");
   for (const s of all) if (s.skip) push(`- **${s.sheet}**: ${mapRows(s.skipReasons).map(([k, n]) => `${k} ×${n}`).join("; ")}`);
@@ -76,8 +88,8 @@ export function writeReport(outDir, plan, meta) {
 
   // ── archive projects ──────────────────────────────────────────────────────
   push(`## 2. Archive projects that would be created`, "");
-  push(table(["Project", "Type", "Year", "Items (= Contents)", "Name already used?"], P.archiveProjects.map((a) => [a.name, a.type, a.year, a.items, a.nameTaken ? "YES" : "no"])));
-  push("", "One Content per imported item (Content name = item title). Posts get one Content each too: the Task model requires a Content whenever a task has a project (lib/tasks/standalone.js — \"a project → a content is REQUIRED\"). Alternative (decision D3): one Content per month, e.g. \"Posts 2025-09\".", "");
+  push(table(["Project", "Type", "Year", "Items", "Contents", "Name already used?"], P.archiveProjects.map((a) => [a.name, a.type, a.year, a.items, a.contents, a.nameTaken ? "YES" : "no"])));
+  push("", "Stock items: one Content per item (Content name = item title). Archive posts: one Content per month, \"Posts YYYY-MM\" (D3). Each project: `archive: true`, `legacy: { source: \"appsheet\", archive: { kind, year } }`.", "");
 
   // ── options ───────────────────────────────────────────────────────────────
   push(`## 3. Task Options`, "");
@@ -85,7 +97,7 @@ export function writeReport(outDir, plan, meta) {
   const cnt = (kind) => P.issues.filter((i) => i.kind === kind).length;
   push(
     "",
-    `- Clip \`VDO Type\` has no Studio field: listed above as list \`clip_purpose\` (would be a NEW option list) — decision D4. Its value is kept in legacy.raw either way.`,
+    `- Clip \`VDO Type\` (Production / Promote Course / Edit Live / …): kept in legacy.raw only (D4) and shown in Task Detail "ข้อมูลเดิมจาก AppSheet".`,
     `- Clip platforms: VDO YouTube / Online Course → YouTube; VDO Short → its TikTok / Reels / Reels A. (→ Facebook) / YouTube / Shopee tick-boxes. Clips with NO platform: **${P.issues.filter((i) => i.kind === "platform_none" && i.sheet !== "Graphic").length}** (Studio requires ≥ 1 on Edit).`,
     `- Graphic: Work Type = \`Graphic Type\` (aliases: ปกคลิป YouTube → Thumbnail, Catalog → Catalog, Print → Printing; "LINE" = "Line"). Graphic Type blank: **${cnt("work_type_none")}**. Platform derived per the brief; graphics with NO platform: **${P.issues.filter((i) => i.kind === "platform_none" && i.sheet === "Graphic").length}** (Studio requires one on Edit).`,
     `- Photo Type aliases (proposed): บรรยากาศอบรม → บรรยากาศ, กิจกรรมภายใน → ภายใน, กิจกรรมนอกสถานที่ → Event. Photo Type blank: **${cnt("photo_type_none")}**.`,
@@ -110,13 +122,14 @@ export function writeReport(outDir, plan, meta) {
     ""
   );
   push(table(["Email", "Name", "AppSheet active", "In Studio"], P.users.map((u) => [u.email || u.rawEmail, u.name, u.active ? "yes" : "no", u.inStudio ? "yes" : "NO"])));
-  const refsNoUser = P.peopleRows.filter((p) => !p.user);
-  const itemsNoUser = refsNoUser.reduce((n, p) => n + p.count, 0);
+  const nameOnly = P.peopleRows.filter((p) => !p.email);
   push(
     "",
-    `People cells that resolve to NO Studio account: ${refsNoUser.length} distinct values on ${itemsNoUser} cells (\`people.csv\`).`,
-    `- Option A — create INACTIVE Studio accounts for the ${notIn.length} AppSheet users not in Studio (+ ${refsNoUser.filter((p) => !p.inUsersSheet && p.email).length} emails used in data but absent from Users): every task keeps a real assignee; they can't log in.`,
-    `- Option B — name-only: assignee null, the person's name/email kept in legacy.raw (and shown as "AppSheet: <name>"). ${itemsNoUser} cells would show no assignee.`,
+    `D1 — INACTIVE accounts that would be created: **${P.accountsToCreate.length}** (\`isActive: false\` + a password hash of a random 32-byte secret; \`legacy: { source: "appsheet", sheet: "Users", id: <email> }\`). auth.js refuses inactive accounts before comparing passwords, so they can never sign in.`,
+    "",
+    table(["Email", "Name", "From", "AppSheet active"], P.accountsToCreate.map((a) => [a.email, a.name, a.from, a.appsheetActive ? "yes" : "no"])),
+    "",
+    `Names that resolve to no email (no account possible → kept in legacy.unmatchedPeople, shown in "ข้อมูลเดิมจาก AppSheet"): ${nameOnly.map((p) => `${p.cell} ×${p.count}`).join("; ") || "none"}.`,
     `- Non-email names in Article \`Edit1\` / \`Author\`: ${P.peopleRows.filter((p) => p.source !== "email").map((p) => `${p.cell} → ${p.email || "?"} (${p.source}, ×${p.count})`).join("; ")}.`,
     ""
   );
@@ -207,7 +220,7 @@ export function writeReport(outDir, plan, meta) {
   push("");
 
   // ── decisions ─────────────────────────────────────────────────────────────
-  push(`## 13. Decisions still needed`, "");
+  push(`## 13. Decisions`, "");
   for (const d of meta.decisions) push(`- ${d}`);
 
   // ── CSVs ──────────────────────────────────────────────────────────────────
@@ -240,6 +253,8 @@ export function writeReport(outDir, plan, meta) {
         youtube_id: p.youtube?.id ?? "",
         asset_cell: p.assetCell,
         assets: p.assetResolution.map((a) => `${a.id}:${a.to}`).join(" "),
+        mode: p.archive ? "archive" : "LIVE (D12)",
+        content: p.contentName ?? "",
       })),
     ],
     "skipped.csv": [P.skipped],
@@ -250,6 +265,7 @@ export function writeReport(outDir, plan, meta) {
     "related_values.csv": [P.relatedValues],
     "people.csv": [P.peopleRows.map((p) => ({ cell: p.cell, email: p.email, source: p.source, studio_user: p.user?.email ?? "", in_users_sheet: p.inUsersSheet, count: p.count }))],
     "users.csv": [P.users],
+    "accounts_to_create.csv": [P.accountsToCreate.map(({ legacy, ...a }) => a)],
     "post_assets_unresolved.csv": [[...A.unresolvedValues.map(([v, n]) => ({ kind: "id not found", value: v, count: n })), ...A.noTokenValues.map(([v, n]) => ({ kind: "no ID in cell", value: v, count: n }))], ["kind", "value", "count"]],
     "images.csv": [P.images.rows],
     "oddities.csv": [P.issues.filter((i) => oddKinds.includes(i.kind) || i.kind === "status_inferred" || i.kind === "person_unmatched" || i.kind === "platform_none")],

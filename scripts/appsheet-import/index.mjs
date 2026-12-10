@@ -1,6 +1,9 @@
 // Round 96 — AppSheet → Studio importer (one-time snapshot; AppSheet stops 2026-12-10).
 //
-//   npm run appsheet-import -- --dry-run [--xlsx <file>] [--files <dir>] [--out <dir>]
+//   npm run appsheet-import -- --dry-run [--db <name>] [--xlsx <file>] [--files <dir>] [--out <dir>]
+//
+// --db <name>: the database on the .env.local cluster to read (round 98 targets a
+// staging copy first); default MONGODB_DB_NAME.
 //
 // --dry-run (the default): reads the xlsx + the Drive folder, reads Studio
 // READ-ONLY (find / countDocuments), writes summary.md + CSVs to
@@ -19,16 +22,10 @@ import { writeReport } from "./report.mjs";
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const DATA = "D:\\workspace\\data\\appsheet";
 
+// Approved 2026-12-10 — scripts/appsheet-import/DECISIONS.md has the full list.
 export const DECISIONS = [
-  "D1 — Users not in Studio: create INACTIVE accounts (keeps assignees) vs name-only (assignee empty, name in legacy). See §5.",
-  "D2 — Folder ID collisions: the brief says Studio wins; check §7 — where titles differ the AppSheet item is a DIFFERENT work and would be lost. Import it under a suffixed ID (e.g. 2612-001G-A) or skip?",
-  "D3 — Posts: one Content per post (3k Contents) vs one Content per month (\"Posts 2025-09\") inside each Archive · Posts project.",
-  "D4 — Clip `VDO Type` (Production / Promote Course / Edit Live / …): a new option list \"Clip Purpose\", or keep it in legacy only.",
-  "D5 — Required fields Studio enforces on Edit (Graphic Work Type + Platform, Clip platforms, Photo Type): create one \"ไม่ระบุ (AppSheet)\" option per list for blanks, or leave them empty (archive items are read-only anyway).",
-  "D6 — Videos (VDO Short `Video`, ~GBs): upload to Cloudinary or keep only the file location? Thumbnails/images: Cloudinary per the brief.",
-  "D7 — Repaired IDs (§8): accept the proposed fixes (pad 2-digit sequences, add the sheet's letter, take the sheet's ID from a two-ID cell, drop _V-1)?",
-  "D8 — Article legacy code: keep the Clip ID (…A) in legacy.id + an \"AppSheet 1511-006A\" badge (recommended) rather than a title prefix.",
-  "D9 — The Drive download is missing zip part -001: re-download it before the upload round.",
+  "All of D1–D12 are approved (DECISIONS.md); the plan above applies them.",
+  "Open: none for the import itself. Before round 98: build the new indexes deliberately (round 97 report) and re-download Drive zip part -001 (D9) before round 99.",
 ];
 
 function args(argv) {
@@ -37,7 +34,11 @@ function args(argv) {
     const a = argv[i];
     if (a === "--apply") out.mode = "apply";
     else if (a === "--dry-run") out.mode = "dry-run";
-    else if (a === "--xlsx" || a === "--files" || a === "--out") out[a.slice(2)] = argv[++i];
+    else if (a === "--xlsx" || a === "--files" || a === "--out" || a === "--db") {
+      const v = argv[++i];
+      if (!v || v.startsWith("--")) throw new Error(`${a} needs a value`);
+      out[a.slice(2)] = v;
+    }
     else throw new Error(`Unknown argument ${a}`);
   }
   return out;
@@ -55,22 +56,24 @@ const bkkStamp = (d) => new Date(d.getTime() + 7 * 3600e3).toISOString().replace
 
 export async function main(argv = process.argv.slice(2)) {
   const opt = args(argv);
-  if (opt.mode === "apply") throw new Error("--apply is not enabled yet (round 96 is dry-run only).");
+  if (opt.mode === "apply") throw new Error("--apply is not enabled yet (rounds 96–97 are dry-run only; the write comes in round 98).");
 
   const now = new Date();
   const xlsx = opt.xlsx ?? defaultXlsx();
   const filesDir = opt.files ?? path.join(DATA, "files");
   const outDir = path.resolve(opt.out ?? path.join(DATA, "reports", bkkStamp(now)));
   if (outDir.toLowerCase().startsWith(REPO.toLowerCase())) throw new Error(`Refusing to write the report inside the repo (${outDir}).`);
-  if (!process.env.MONGODB_URI || !process.env.MONGODB_DB_NAME) throw new Error("MONGODB_URI / MONGODB_DB_NAME not set (run with --env-file=.env.local).");
+  const dbName = opt.db ?? process.env.MONGODB_DB_NAME;
+  if (!process.env.MONGODB_URI || !dbName) throw new Error("MONGODB_URI / MONGODB_DB_NAME not set (run with --env-file=.env.local, or pass --db).");
+  if (opt.db && !/^[A-Za-z0-9_-]{1,63}$/.test(opt.db)) throw new Error(`--db: invalid database name "${opt.db}"`);
 
-  const db = describeUri(process.env.MONGODB_URI, process.env.MONGODB_DB_NAME);
+  const db = describeUri(process.env.MONGODB_URI, dbName);
   console.log(`dry-run · Studio DB ${db.host} / ${db.db} (read-only)`);
   const wb = readWorkbook(xlsx);
   const sheets = Object.fromEntries(wb.sheets.map((s) => [s.name, sheetObjects(s)]));
   const files = indexFiles(filesDir);
   console.log(`xlsx: ${wb.sheets.length} sheets · files: ${files.provided ? `${files.files.size} files in ${files.parts.length} parts` : "not provided"}`);
-  const studio = await loadStudioSnapshot({ uri: process.env.MONGODB_URI, dbName: process.env.MONGODB_DB_NAME });
+  const studio = await loadStudioSnapshot({ uri: process.env.MONGODB_URI, dbName });
   const plan = buildPlan({ sheets, studio, files, today: now });
   const { summary, csvs } = writeReport(outDir, plan, {
     generatedAt: now.toISOString(),
@@ -81,7 +84,9 @@ export async function main(argv = process.argv.slice(2)) {
     studioCounts: studio.counts,
     decisions: DECISIONS,
   });
-  console.log(`would create ${plan.records.length} stock tasks + ${plan.posts.length} posts in ${plan.archiveProjects.length} archive projects`);
+  console.log(
+    `would create ${plan.records.length} stock tasks + ${plan.posts.length} posts (${plan.archivePosts.length} archive, ${plan.livePosts.length} live) in ${plan.archiveProjects.length} archive projects; ${plan.accountsToCreate.length} inactive accounts`
+  );
   console.log(`report: ${summary} (+ ${csvs.length} CSVs)`);
   return plan;
 }
