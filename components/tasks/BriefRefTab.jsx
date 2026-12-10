@@ -241,9 +241,12 @@ const useMounted = () => useSyncExternalStore(noSubscribe, () => true, () => fal
  * nested-dialog rules as Modal (round 58.1): only its OWN close counts.
  */
 //
-// Round 88 `mobile` (< lg): dark in both themes (the `dark` class on the dialog
-// re-points every colour token), the title wraps, and the dialog follows the
-// VISUAL viewport (height + offset) so the on-screen keyboard never covers the dock.
+// Round 88 `mobile` (< lg): the title wraps, and the CONTENT follows the VISUAL
+// viewport (height + offset) so the on-screen keyboard never covers the dock.
+// Round 94: it follows the theme toggle at every width (round 88's forced dark is
+// reversed), and the dialog itself always covers the whole screen over an opaque
+// backdrop — sizing the dialog to the visual viewport let the Task Detail action
+// bar (a grey band with the pencil) show below it on a tablet.
 function ShootMode({ onClose, data, saving, mobile = false, children }) {
   const ref = useRef(null);
   const mounted = useMounted();
@@ -286,10 +289,9 @@ function ShootMode({ onClose, data, saving, mobile = false, children }) {
       }}
       onSubmit={(e) => e.stopPropagation()}
       aria-labelledby={titleId}
-      style={mobile && vv ? { height: vv.height, top: vv.top } : undefined}
-      className={`m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden bg-page p-0 text-fg backdrop:bg-black/60 ${mobile ? "dark" : ""}`}
+      className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden bg-page p-0 text-fg backdrop:bg-page"
     >
-      <div className="flex h-full flex-col">
+      <div className="flex h-full flex-col" style={mobile && vv ? { height: vv.height, transform: `translateY(${vv.top}px)` } : undefined}>
         <header className="flex shrink-0 items-start gap-4 border-b border-line px-4 py-3 sm:px-7 sm:py-4">
           <div className="min-w-0 flex-1">
             <h2 id={titleId} className={`text-h2 sm:text-xl ${mobile ? "break-words" : "truncate"}`}>
