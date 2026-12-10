@@ -16,7 +16,7 @@ import {
 } from "./transform.mjs";
 import { peopleResolver, titleLegacyId } from "./plan.mjs";
 import { main } from "./index.mjs";
-import { assertWritableTarget, roleForAppsheet, rollupStatus, textToHtml } from "./apply.mjs";
+import { assertWritableTarget, roleForAppsheet, rollupStatus, textToHtml, uriHostOf } from "./apply.mjs";
 
 const D = (s) => new Date(`${s}T00:00:00.000Z`); // how the xlsx reader returns a date cell
 const T = (hhmm) => new Date(`1899-12-30T${hhmm}:00.000Z`); // a time-of-day cell
@@ -210,11 +210,28 @@ test("D1: an email without a Studio account is planned as an account; a bare nam
   assert.ok(b.issues.some((i) => i.kind === "person_new_account" && i.detail === "nampumaya@9expert.co.th"));
 });
 
-test("--apply never targets the production database", async () => {
-  await assert.rejects(() => main(["--apply", "--db", "9exp_studio_db"]), /Refusing to --apply to the production database/);
-  await assert.rejects(() => main(["--apply", "--db", "9exp_studio_db", "--i-mean-production"]), /not enabled yet|Refusing/);
-  assert.throws(() => assertWritableTarget("9exp_studio_db"), /Refusing/);
-  assert.doesNotThrow(() => assertWritableTarget("9exp_studio_db_importtest"));
+test("production guard: --i-mean-production AND the production host, nothing else", async () => {
+  const PROD = "cluster0.qylk3eo.mongodb.net";
+  // No flag → refused, whatever the host.
+  assert.throws(() => assertWritableTarget("9exp_studio_db"), /without --i-mean-production/);
+  assert.throws(() => assertWritableTarget("9exp_studio_db", { uriHost: PROD }), /without --i-mean-production/);
+  // Flag but another host (local copy, another cluster, no URI) → refused.
+  assert.throws(() => assertWritableTarget("9exp_studio_db", { iMeanProduction: true, uriHost: "127.0.0.1" }), /needs the production host/);
+  assert.throws(() => assertWritableTarget("9exp_studio_db", { iMeanProduction: true, uriHost: "cluster0.other.mongodb.net" }), /needs the production host/);
+  assert.throws(() => assertWritableTarget("9exp_studio_db", { iMeanProduction: true }), /needs the production host/);
+  // Flag + production host → allowed.
+  assert.equal(assertWritableTarget("9exp_studio_db", { iMeanProduction: true, uriHost: PROD }), "production");
+  // The flag is refused for any other database; without it a test DB is fine.
+  assert.throws(() => assertWritableTarget("9exp_studio_db_importtest", { iMeanProduction: true, uriHost: PROD }), /only for "9exp_studio_db"/);
+  assert.equal(assertWritableTarget("9exp_studio_db_importtest"), "non-production");
+  // The host is the SRV name written in the URI (credentials never matter).
+  assert.equal(uriHostOf("mongodb+srv://u:p@Cluster0.qylk3eo.mongodb.net/x?retryWrites=true"), PROD);
+  assert.equal(uriHostOf("mongodb://127.0.0.1:27117/"), "127.0.0.1");
+  // CLI: refused before connecting; --i-mean-production only with --apply.
+  await assert.rejects(() => main(["--apply", "--db", "9exp_studio_db"]), /without --i-mean-production/);
+  await assert.rejects(() => main(["--apply", "--db", "9exp_studio_db", "--i-mean-production"]), /needs the production host/);
+  await assert.rejects(() => main(["--dry-run", "--i-mean-production"]), /only valid together with --apply/);
+  await assert.rejects(() => main(["--check", "--i-mean-production"]), /only valid together with --apply/);
 });
 
 test("apply helpers: roles for inactive accounts, wording HTML, roll-up status", () => {
