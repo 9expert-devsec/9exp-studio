@@ -269,13 +269,6 @@ function ShootMode({ onClose, data, saving, mobile = false, children }) {
     const d = ref.current;
     if (d && !d.open) d.showModal();
   }, [mounted]);
-  // Round 62.2: every รายการ (else the project name, as on the card).
-  const programmes = data.brief.programmes.length ? data.brief.programmes : [data.brief.fallback].filter(Boolean);
-  const sub = [
-    programmes.length ? `รายการ ${programmes.join(", ")}` : "",
-    data.people.videographers.length ? `Videographer: ${data.people.videographers.join(", ")}` : "",
-    data.people.presenters.length ? `ผู้ดำเนินรายการ: ${data.people.presenters.join(", ")}` : "",
-  ].filter(Boolean);
   const dialog = (
     <dialog
       ref={ref}
@@ -292,14 +285,14 @@ function ShootMode({ onClose, data, saving, mobile = false, children }) {
       className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden bg-page p-0 text-fg backdrop:bg-page"
     >
       <div className="flex h-full flex-col" style={mobile && vv ? { height: vv.height, transform: `translateY(${vv.top}px)` } : undefined}>
-        <header className="flex shrink-0 items-start gap-4 border-b border-line px-4 py-3 sm:px-7 sm:py-4">
-          <div className="min-w-0 flex-1">
-            <h2 id={titleId} className={`text-h2 sm:text-xl ${mobile ? "break-words" : "truncate"}`}>
-              {[data.title, data.brief.clipTitle].filter(Boolean).join(" · ")}
-            </h2>
-            {sub.length > 0 && <p className={`mt-0.5 text-xs text-fg-muted sm:text-sm ${mobile ? "break-words" : "truncate"}`}>{sub.join(" · ")}</p>}
-          </div>
-          <p className="mt-2 flex shrink-0 items-center gap-1.5 text-xs" aria-live="polite">
+        {/* Round 95: title + save state + × only — the รายการ / Videographer / ผู้ดำเนินรายการ
+            line is gone (it wrapped to 3 lines on a phone); the Brief & Reference tab and
+            the Task Detail ข้อมูล tab still show it. */}
+        <header className="flex shrink-0 items-center gap-4 border-b border-line px-4 py-3 sm:px-7 sm:py-4">
+          <h2 id={titleId} className={`min-w-0 flex-1 text-h2 sm:text-xl ${mobile ? "break-words" : "truncate"}`}>
+            {[data.title, data.brief.clipTitle].filter(Boolean).join(" · ")}
+          </h2>
+          <p className="flex shrink-0 items-center gap-1.5 text-xs" aria-live="polite">
             {data.linked ? (
               <span className="text-fg-muted">ดูอย่างเดียว</span>
             ) : saving ? (
