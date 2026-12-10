@@ -293,7 +293,8 @@ export default function ProjectMenu({
           Open
         </Link>
       )}
-      {showPin && (
+      {/* Round 97: archive projects can't be pinned (the action refuses too). */}
+      {showPin && !project.archive && (
         <button role="menuitem" type="button" className={itemClass} disabled={pending} onClick={() => run(togglePinAction)}>
           {project.pinned ? (
             <PinOff className="size-4 text-fg-muted" aria-hidden="true" />

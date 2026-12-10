@@ -23,6 +23,7 @@
 // card with ONE primary action (lib/tasks/clipFlow.js clipPrimaryAction).
 // Each column scrolls on its own (≥ lg); below that the body scrolls as one.
 
+import { ArchiveBanner, LegacyBadge } from "@/components/archive/ArchiveBits";
 import useLiveRefresh from "@/components/live/useLiveRefresh";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import Link from "next/link";
@@ -312,6 +313,7 @@ function PanelBody({ panel }) {
   if (mobile) return <MobileTaskDetail panel={panel} />;
   return (
     <>
+      {panel.archive && <ArchiveBanner className="mx-4 mt-2 shrink-0 sm:mx-6" />}
       {panel.readOnly && (
         // Round 76.1: any task of a project the viewer isn't a member of.
         <p className="flex shrink-0 items-center gap-2 border-b border-line-subtle px-4 py-2 text-xs text-fg-muted sm:px-6">
@@ -477,6 +479,8 @@ function InfoHead({ panel }) {
         <span className="inline-flex items-center rounded-full bg-track px-3 py-1 font-mono text-xs font-semibold text-fg-muted">
           {panel.idChip}
         </span>
+        {/* Round 97 (D8): an imported item's original AppSheet code. */}
+        {panel.archive && <LegacyBadge text={panel.archive.badge} />}
       </div>
       <h3 className="mt-3 break-words text-2xl font-bold leading-tight text-fg">{panel.title}</h3>
       {/* Round 85: the task's uploaded image(s) — whole image; click → lightbox. None → nothing. */}
@@ -484,7 +488,28 @@ function InfoHead({ panel }) {
         <LightboxImage images={panel.images} caption={panel.title} className="mt-3 w-full rounded-[14px]" imgClassName="max-h-60 w-auto max-w-full" />
       )}
       {panel.description && <Description text={panel.description} />}
+      {panel.archive?.fields?.length > 0 && <LegacyDetails fields={panel.archive.fields} />}
     </>
+  );
+}
+
+/** Round 97: "ข้อมูลเดิมจาก AppSheet" — the useful raw fields of an archive item (collapsed). */
+function LegacyDetails({ fields }) {
+  return (
+    <details className="group mt-3 rounded-[12px] border border-line-subtle bg-card-inset/60 px-3 py-2">
+      <summary className="flex min-h-9 cursor-pointer list-none items-center gap-2 text-sm font-semibold text-fg focus-visible:outline-2 focus-visible:outline-brand-500 [&::-webkit-details-marker]:hidden">
+        <ChevronDown className="size-4 text-fg-muted transition-transform group-open:rotate-180" aria-hidden="true" />
+        ข้อมูลเดิมจาก AppSheet
+      </summary>
+      <dl className="mt-1 grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] gap-x-3 gap-y-1.5 pb-1 text-xs">
+        {fields.map((f) => (
+          <div key={f.label} className="contents">
+            <dt className="text-fg-muted">{f.label}</dt>
+            <dd className="min-w-0 break-words text-fg">{f.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </details>
   );
 }
 
@@ -1800,6 +1825,7 @@ function MobileTaskDetail({ panel }) {
       </header>
 
       <div ref={scrollRef} id="task-mpanel" role="tabpanel" aria-labelledby={`task-mtab-${tab}`} className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-card-inset/40 p-3 pb-6">
+        {panel.archive && <ArchiveBanner className="mb-3" />}
         {panel.readOnly && (
           <p className="mb-3 flex items-center gap-2 text-xs text-fg-muted">
             <Eye className="size-3.5 shrink-0" aria-hidden="true" />

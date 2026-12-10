@@ -6,6 +6,7 @@
 // "แก้ไข" renames an ID for every task that shares it (the fix for a number that
 // should have been re-used). The server actions re-check access and every rule.
 
+import { ArchiveBadge } from "@/components/archive/ArchiveBits";
 import { useState, useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { FolderOpen, Loader2 } from "lucide-react";
@@ -239,7 +240,12 @@ export default function FolderIdTab({ data, months, kinds }) {
                 const shown = r.tasks.slice(0, 2);
                 return (
                   <tr key={r.id} className="border-t border-line-subtle">
-                    <td className="px-4 py-3 font-mono font-semibold text-fg">{r.id}</td>
+                    <td className="px-4 py-3 font-mono font-semibold text-fg">
+                      <span className="flex items-center gap-2">
+                        {r.id}
+                        {r.archive && <ArchiveBadge />}
+                      </span>
+                    </td>
                     <td className="px-4 py-3 text-fg">{r.project ?? "–"}</td>
                     <td className="px-4 py-3">
                       {r.tasks.length === 0 ? (
@@ -263,7 +269,7 @@ export default function FolderIdTab({ data, months, kinds }) {
                       </span>
                     </td>
                     <td className="px-4 py-3 text-right">
-                      {r.status === "used" && (
+                      {r.status === "used" && !r.archive && (
                         <button type="button" onClick={() => setEditing(r)} className="text-sm font-semibold text-[#ff5100] hover:underline focus-visible:outline-2 focus-visible:outline-brand-500">
                           แก้ไข
                         </button>

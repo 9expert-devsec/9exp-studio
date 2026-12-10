@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import ProjectBreadcrumb, { ProjectCrumbProvider } from "@/components/projects/ProjectBreadcrumb";
 import HideOnContent from "@/components/projects/HideOnContent";
 import ProjectHeaderCard from "@/components/projects/ProjectHeaderCard";
+import { ArchiveBanner } from "@/components/archive/ArchiveBits";
 import ProjectMenu from "@/components/projects/ProjectMenu";
 import { ProjectTabs } from "@/components/projects/ProjectSectionNav";
 import { PROJECT_SCROLL_ID } from "@/components/projects/projectTopStyles";
@@ -85,6 +86,8 @@ async function ProjectTop({ params }) {
       <HideOnContent>
         <ProjectHeaderCard project={project} />
       </HideOnContent>
+      {/* Round 97: archive projects are read-only (every write control is already off). */}
+      {project.archive && <ArchiveBanner />}
       <ProjectTabs href={project.href} />
       {/* Round 75: Content / Timeline / Overview / Content detail follow other people's
           changes in this project within ~12 s (components/live). */}

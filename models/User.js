@@ -26,6 +26,12 @@ const UserSchema = new mongoose.Schema(
     avatar: { url: String, publicId: String, updatedAt: Date },
     // Round 80: ชั่วโมงทำงานต่อสัปดาห์ (integer 1–80). Missing = 40 (lib/weeklyHours.js).
     weeklyHours: { type: Number, min: 1, max: 80 },
+    // Round 97: accounts created by the AppSheet import for people with no Studio
+    // account (D1): { source: "appsheet", sheet: "Users", id: <email> }. Such
+    // accounts are isActive: false AND get a passwordHash of a random 32-byte
+    // secret nobody knows (scripts/appsheet-import) — auth.js refuses inactive
+    // accounts before it even compares the password, so they can never sign in.
+    legacy: { type: mongoose.Schema.Types.Mixed, default: undefined },
   },
   { timestamps: true, collection: "users" }
 );

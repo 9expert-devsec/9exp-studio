@@ -4,6 +4,7 @@
 // export ONLY the actions below. Rules: lib/tasks/comments.js. No Activity entries.
 
 import mongoose from "mongoose";
+import { ARCHIVE_READ_ONLY, isArchived } from "@/lib/archive/scope";
 import { DENIED, WRITE_FORBIDDEN, WRITE_NOT_FOUND, getProjectViewer, taskReadAccess } from "@/lib/projects/access";
 import { canDeleteComment, canEditComment } from "@/lib/tasks/comments";
 import Task from "@/models/Task";
@@ -29,8 +30,9 @@ async function writableTask(taskId) {
   if (!viewer) return { error: SIGNED_OUT };
   const id = str(taskId);
   if (!mongoose.isValidObjectId(id)) return { error: NOT_FOUND };
-  const task = await Task.findById(id).select("type project").lean();
+  const task = await Task.findById(id).select("type project archive").lean();
   if (!task) return { error: NOT_FOUND };
+  if (isArchived(task)) return { error: ARCHIVE_READ_ONLY }; // round 97: archive is read-only
   const access = await taskReadAccess(viewer, task);
   if (access.mode === "none") return { error: NOT_FOUND };
   if (access.mode !== "full") return { error: WRITE_FORBIDDEN };

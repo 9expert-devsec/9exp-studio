@@ -7,6 +7,7 @@
 // (lib/tasks/assets.js validateRelatedAssets: ≤ 20, unique, allowed types, not
 // itself). `showAssetStatus` adds the derived Status Asset chip (Post only).
 
+import { ArchiveBadge } from "@/components/archive/ArchiveBits";
 import { useEffect, useState } from "react";
 import { Check, Loader2, Plus, Search, X } from "lucide-react";
 import { searchRelatedAssetsAction } from "@/app/(app)/projects/task-actions";
@@ -38,9 +39,12 @@ export function AssetRow({ a }) {
           {a.folderId && <span className="mr-1.5 font-mono">{a.folderId}</span>}
           {a.title}
         </span>
-        <span className="block truncate text-xs text-fg-muted">
-          <span className="sr-only">{a.typeLabel} · </span>
-          {a.projectName} · {a.assigneeName}
+        <span className="flex min-w-0 items-center gap-1.5 text-xs text-fg-muted">
+          {a.archive && <ArchiveBadge />}
+          <span className="min-w-0 truncate">
+            <span className="sr-only">{a.typeLabel} · </span>
+            {a.projectName} · {a.assigneeName}
+          </span>
         </span>
       </span>
       <StatusChip status={a.group} label={a.statusLabel} />

@@ -988,10 +988,11 @@ export async function searchRelatedAssetsAction(q, type, projectId = "") {
     const re = new RegExp(escapeRegex(term), "i");
     filter.$or = [{ title: re }, { folderId: re }];
   }
+  // Round 97: archive Clip / Graphic / Photo / Article are selectable too (badge), after live ones.
   const tasks = await Task.find(filter)
-    .sort({ createdAt: -1 })
+    .sort({ archive: 1, createdAt: -1 })
     .limit(30)
-    .select("type status title folderId project assignee")
+    .select("type status title folderId project assignee archive")
     .lean();
   return { ok: true, results: await assetRows(tasks) };
 }

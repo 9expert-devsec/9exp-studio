@@ -26,11 +26,21 @@ const ContentSchema = new mongoose.Schema(
     // Manual display order within the project (drag to reorder; lib/projects/order.js).
     // Absent until the project's first reorder/duplicate → ordered by number.
     sortOrder: { type: Number },
+    // Round 97 — Archive mode: a denormalised copy of its project's flag (lib/archive/scope.js).
+    archive: { type: Boolean, default: false, index: true },
+    // { source: "appsheet", sheet, id, raw } — one Content per imported item, or
+    // per month for archive posts ({ sheet: "PublishingPlan", id: "posts-2025-09" }).
+    legacy: { type: mongoose.Schema.Types.Mixed, default: undefined },
   },
   { timestamps: true, collection: "contents" }
 );
 
 ContentSchema.index({ project: 1, number: 1 }, { unique: true });
+// Round 97: the import's idempotency key (imported docs only).
+ContentSchema.index(
+  { "legacy.source": 1, "legacy.sheet": 1, "legacy.id": 1 },
+  { unique: true, partialFilterExpression: { "legacy.id": { $exists: true } }, name: "legacy_key" }
+);
 
 const Content = mongoose.models.Content || mongoose.model("Content", ContentSchema);
 

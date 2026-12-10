@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { FolderKanban, Plus } from "lucide-react";
+import { Archive, FolderKanban, Plus } from "lucide-react";
+import { ArchiveBanner } from "@/components/archive/ArchiveBits";
 import ProjectsToolbar from "@/components/projects/ProjectsToolbar";
 import { CARD_GRID, FEATURED_GRID, FeaturedCard, MobileProjectCard, MobileProjectList, PROJECTS_PAGE, ProjectCard, ProjectsTable } from "@/components/projects/ProjectViews";
 import Fab from "@/components/ui/Fab";
@@ -44,7 +45,10 @@ async function ProjectsData({ searchParams }) {
   if (!viewer) redirect("/login");
 
   const filters = parseProjectFilters(await searchParams);
-  const { total, projects, featured } = await loadProjectsView(viewer, filters);
+  const { total, projects, featured, groups } = await loadProjectsView(viewer, filters);
+
+  // Round 97: the Archive tab — archive projects only, grouped by year or type; read-only.
+  if (filters.archive) return <ArchiveProjects total={total} groups={groups} view={filters.view} />;
 
   if (total === 0) {
     return (
@@ -124,6 +128,58 @@ async function ProjectsData({ searchParams }) {
           Showing {projects.length} of {total} {total === 1 ? "project" : "projects"}
         </p>
       </section>
+    </>
+  );
+}
+
+function ArchiveProjects({ total, groups, view }) {
+  if (total === 0) {
+    return (
+      <Card className="flex flex-col items-center gap-3 py-16 text-center">
+        <span className="flex size-12 items-center justify-center rounded-[18px] bg-accent-soft text-brand-500">
+          <Archive className="size-6" aria-hidden="true" />
+        </span>
+        <h2 className="text-lg text-fg">ยังไม่มีข้อมูล Archive</h2>
+        <p className="text-sm text-fg-muted">ข้อมูลเก่าจาก AppSheet จะแสดงที่นี่หลังนำเข้า</p>
+      </Card>
+    );
+  }
+  return (
+    <>
+      <ArchiveBanner />
+      {groups.map((g) => (
+        <section key={g.key} aria-labelledby={`archive-${g.key}`} className="flex flex-col gap-4">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 id={`archive-${g.key}`} className="text-h2 text-fg">{g.label}</h2>
+            <p className="text-sm text-fg-muted">
+              {g.projects.length} {g.projects.length === 1 ? "project" : "projects"}
+            </p>
+          </div>
+          {view === "list" ? (
+            <>
+              <div className="lg:hidden">
+                <MobileProjectList projects={g.projects} />
+              </div>
+              <div className="max-lg:hidden">
+                <ProjectsTable projects={g.projects} />
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="flex flex-col gap-3 lg:hidden">
+                {g.projects.map((p) => (
+                  <MobileProjectCard key={p.id} project={p} />
+                ))}
+              </div>
+              <div className={`${CARD_GRID} max-lg:hidden`}>
+                {g.projects.map((p) => (
+                  <ProjectCard key={p.id} project={p} />
+                ))}
+              </div>
+            </>
+          )}
+        </section>
+      ))}
     </>
   );
 }

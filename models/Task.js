@@ -74,6 +74,14 @@ const TaskSchema = new mongoose.Schema(
     // Who made the last write (create / edit / status change / duplicate), from
     // round 33 on; older tasks have none (Task Detail shows only the time).
     updatedBy: { type: ObjectId, ref: "User", default: null },
+    // Round 97 — Archive mode (lib/archive/scope.js): a denormalised copy of the
+    // project's flag, set by the AppSheet import; archive tasks are read-only and
+    // hidden from every work-tracking view. Missing on older docs = live, so
+    // queries use { archive: { $ne: true } }.
+    archive: { type: Boolean, default: false, index: true },
+    // Imported tasks: { source: "appsheet", sheet, id, raw } (raw = the original
+    // row). Undefined on everything made in Studio.
+    legacy: { type: mongoose.Schema.Types.Mixed, default: undefined },
   },
   { timestamps: true, collection: "tasks", minimize: false }
 );
@@ -89,6 +97,12 @@ TaskSchema.index({ project: 1, updatedAt: -1 });
 TaskSchema.index({ folderId: 1 }, { sparse: true });
 // Round 78 Reports: tasks of a type whose Due falls in a period (Publishing Report).
 TaskSchema.index({ type: 1, dueAt: 1 });
+// Round 97: the import's idempotency key — re-running it upserts. Partial (only
+// imported docs), so Studio-made tasks never take part.
+TaskSchema.index(
+  { "legacy.source": 1, "legacy.sheet": 1, "legacy.id": 1 },
+  { unique: true, partialFilterExpression: { "legacy.id": { $exists: true } }, name: "legacy_key" }
+);
 
 const Task = mongoose.models.Task || mongoose.model("Task", TaskSchema);
 

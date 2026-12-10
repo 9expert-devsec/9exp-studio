@@ -39,6 +39,12 @@ const ProjectSchema = new mongoose.Schema(
     // on purpose: when missing it is initialised from the project's current max
     // content number first, so numbers are never reused.
     contentSeq: { type: Number },
+    // Round 97 — Archive mode (lib/archive/scope.js): an AppSheet archive project
+    // ("Archive · Graphic 2023"), read-only and listed only under the Projects
+    // "Archive" tab. Missing on older docs = live.
+    archive: { type: Boolean, default: false, index: true },
+    // { source: "appsheet", archive: { kind, year } } on archive projects.
+    legacy: { type: mongoose.Schema.Types.Mixed, default: undefined },
   },
   { timestamps: true, collection: "projects" }
 );

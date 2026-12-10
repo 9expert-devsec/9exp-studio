@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Filter, LayoutGrid, List, Plus } from "lucide-react";
+import { Archive, Filter, LayoutGrid, List, Plus } from "lucide-react";
 import { buttonClass } from "@/components/ui/Button";
 import IconButton from "@/components/ui/IconButton";
 import { hasActiveFilters, parseProjectFilters, projectFiltersQuery } from "@/lib/projects/filters";
@@ -80,6 +80,39 @@ export default function ProjectsToolbar() {
           <List className="size-[15px]" aria-hidden="true" />
         </Link>
       </div>
+
+      {/* Round 97: the Archive tab — archive projects only (never in the default list). */}
+      <Link
+        href={`${pathname}${projectFiltersQuery({ ...filters, archive: !filters.archive, statuses: [] })}`}
+        scroll={false}
+        aria-current={filters.archive ? "page" : undefined}
+        className={`inline-flex h-[33px] items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 ${
+          filters.archive ? "border-brand-500 bg-accent-soft text-accent-fg" : "border-control-line bg-control text-fg hover:text-fg"
+        }`}
+      >
+        <Archive className="size-[15px]" aria-hidden="true" />
+        Archive
+      </Link>
+      {filters.archive && (
+        <div role="group" aria-label="จัดกลุ่ม Archive" className="inline-flex gap-0.5 rounded-full border border-control-line bg-control p-0.5 text-xs font-medium">
+          {[
+            ["year", "ตามปี"],
+            ["type", "ตามประเภท"],
+          ].map(([g, label]) => (
+            <Link
+              key={g}
+              href={`${pathname}${projectFiltersQuery({ ...filters, group: g })}`}
+              scroll={false}
+              aria-current={filters.group === g ? "true" : undefined}
+              className={`inline-flex h-[29px] items-center rounded-full px-3 transition-colors focus-visible:outline-2 focus-visible:outline-brand-500 ${
+                filters.group === g ? "bg-brand-500 text-navy" : "text-fg-muted hover:text-fg"
+              }`}
+            >
+              {label}
+            </Link>
+          ))}
+        </div>
+      )}
 
       <div ref={rootRef} className="relative">
         <IconButton

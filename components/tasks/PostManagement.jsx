@@ -26,6 +26,7 @@
 // follow the measured row height (lib/tasks/postFilters.js itemsPerCell, min 2;
 // a ResizeObserver, delivered before paint, so no jump).
 
+import { ArchiveToggle } from "@/components/archive/ArchiveBits";
 import { useLayoutEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { DndContext, DragOverlay, PointerSensor, useDraggable, useDroppable, useSensor, useSensors } from "@dnd-kit/core";
@@ -157,6 +158,7 @@ function CalendarControls({ f, go, hrefWith, options, todayKey }) {
         <FilterPill label="โปรเจกต์" value={f.project} options={options.projects} onChange={(project) => go({ project })} />
         <StatusFilter value={f.statuses} onChange={(status) => go({ status })} />
         <MineToggle on={f.mine} onToggle={() => go({ mine: !f.mine })} />
+        <ArchiveToggle on={f.archive} onToggle={() => go({ archive: !f.archive, project: "" })} pillClass={pill} onClass={pillOn} idleClass={pillIdle} />
         <PostViewToggle todayKey={todayKey} />
       </div>
     </div>
@@ -598,6 +600,7 @@ function MobilePostCalendar({ f, go, hrefWith, data, rowHref }) {
         <FilterPill label="โปรเจกต์" value={f.project} options={data.options.projects} onChange={(project) => go({ project })} />
         <StatusFilter value={f.statuses} onChange={(status) => go({ status })} />
         <MineToggle on={f.mine} onToggle={() => go({ mine: !f.mine })} />
+        <ArchiveToggle on={f.archive} onToggle={() => go({ archive: !f.archive, project: "" })} pillClass={pill} onClass={pillOn} idleClass={pillIdle} />
       </div>
 
       {week ? (
@@ -784,6 +787,7 @@ function TableToolbar({ f, go, options, todayKey }) {
         <FilterPill label="โปรเจกต์" value={f.project} options={options.projects} onChange={(project) => go({ project })} />
         <FilterPill label="เดือนที่โพสต์" value={f.month} options={options.months} onChange={(month) => go({ month })} />
         <MineToggle on={f.mine} onToggle={() => go({ mine: !f.mine })} />
+        <ArchiveToggle on={f.archive} onToggle={() => go({ archive: !f.archive, project: "" })} pillClass={pill} onClass={pillOn} idleClass={pillIdle} />
       </div>
       <div className="ml-auto">
         <PostViewToggle todayKey={todayKey} />

@@ -18,6 +18,7 @@
 //               is not in a field
 // Months / years come from the server (lib/projects/format.js: English, ค.ศ.).
 
+import { ArchiveBadge } from "@/components/archive/ArchiveBits";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { Archive, ArrowLeft, BookOpen, CornerDownLeft, Eye, FileText, Folder, Loader2, Moon, Plus, Search, SquareCheck, Sun, X } from "lucide-react";
@@ -450,7 +451,13 @@ export default function GlobalSearch() {
                           <Tile row={row} />
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-sm text-fg">{searching ? <Highlight text={row.title} q={query} /> : row.title}</span>
-                            {row.subtitle && <span className="block truncate text-xs text-fg-muted">{row.subtitle}</span>}
+                            {(row.subtitle || row.archive) && (
+                              <span className="flex min-w-0 items-center gap-1.5 text-xs text-fg-muted">
+                                {/* Round 97: archive results (ranked after live ones by the server). */}
+                                {row.archive && <ArchiveBadge />}
+                                {row.subtitle && <span className="min-w-0 truncate">{row.subtitle}</span>}
+                              </span>
+                            )}
                           </span>
                           {row.kind === "task" && searching && (
                             <span className="flex shrink-0 items-center gap-1.5">

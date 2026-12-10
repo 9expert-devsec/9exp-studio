@@ -3,6 +3,7 @@
 // (lib/library/rules.js libraryQuery). A row / card opens the panel (?item=);
 // "เปิด Task" opens Task Detail (?task=, components/tasks/TaskDetailPanel).
 
+import { ArchiveBadge, LegacyBadge } from "@/components/archive/ArchiveBits";
 import Link from "next/link";
 import { ArrowDown, ArrowUp, ChevronLeft, ExternalLink, FileText, X } from "lucide-react";
 import PlatformIcon from "@/components/tasks/PlatformIcon";
@@ -138,6 +139,7 @@ function MobileLibraryCard({ p, i }) {
           <span className="mt-1 flex flex-wrap items-center gap-1.5 text-meta text-fg-muted">
             <TypeChip type={i.type} />
             {i.folderId && <span className="font-mono">{i.folderId}</span>}
+            {i.archive && <ArchiveBadge />}
             <UsedChip n={i.usedCount} />
           </span>
         </div>
@@ -204,6 +206,7 @@ export function LibraryTable({ p, data }) {
                         <span className="mt-0.5 flex items-center gap-1.5 text-xs text-fg-muted">
                           <TypeChip type={i.type} />
                           {i.folderId && <span className="font-mono">{i.folderId}</span>}
+                          {i.archive && <ArchiveBadge />}
                           <UsedChip n={i.usedCount} />
                         </span>
                       </div>
@@ -260,6 +263,7 @@ export function LibraryGrid({ p, data }) {
                   {i.title}
                 </Link>
                 <span className="line-clamp-2 text-xs text-fg-muted lg:line-clamp-none lg:truncate">
+                  {i.archive && <ArchiveBadge className="mr-1.5 align-middle" />}
                   {i.projectName} · {relatedText(i.related)}
                 </span>
               </div>
@@ -326,6 +330,12 @@ export function LibraryDetail({ p, item }) {
         <Cover item={item} variant="preview" className="aspect-video w-full rounded-[14px]" />
       )}
       <h2 className="text-lg leading-snug font-bold text-fg">{item.title}</h2>
+      {item.archive && (
+        <span className="-mt-2 flex flex-wrap items-center gap-1.5">
+          <ArchiveBadge />
+          <LegacyBadge text={item.legacyCode ? `AppSheet ${item.legacyCode}` : null} />
+        </span>
+      )}
       <dl className="divide-y divide-line-subtle">
         <Row label="โปรเจกต์">{item.projectId ? `${item.projectName}${item.contentName ? ` › ${item.contentName}` : ""}` : item.projectName}</Row>
         <Row label="เกี่ยวข้อง">{relatedText(item.related)}</Row>

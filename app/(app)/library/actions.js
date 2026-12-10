@@ -17,6 +17,7 @@
 import mongoose from "mongoose";
 import { refresh } from "next/cache";
 import dbConnect from "@/lib/db";
+import { ARCHIVE_READ_ONLY, isArchived } from "@/lib/archive/scope";
 import { canAppendAsset, isLibraryItem } from "@/lib/library/rules";
 import { STANDALONE_PROJECT, canEditTask, getProjectViewer, visibleProjectsFilter } from "@/lib/projects/access";
 import { logActivity, editEntries } from "@/lib/tasks/activity";
@@ -51,6 +52,7 @@ export async function searchAssetTargetsAction(assetId, query) {
   const tasks = await Task.find({
     type: { $in: TARGET_TYPES },
     status: { $nin: STOP },
+    archive: { $ne: true }, // round 97: archive posts / articles are read-only
     $or: [{ project: { $in: projects.map((p) => p._id) } }, { project: null }],
     "details.relatedAssets": { $ne: asset._id },
     [`details.relatedAssets.${RELATED_ASSETS_MAX - 1}`]: { $exists: false },
@@ -84,6 +86,7 @@ export async function addRelatedAssetAction(assetId, targetId) {
   if (!mongoose.isValidObjectId(String(targetId ?? ""))) return fail("ไม่พบงานที่เลือก");
   const target = await Task.findById(targetId).lean();
   if (!target) return fail("ไม่พบงานที่เลือก");
+  if (isArchived(target)) return fail(ARCHIVE_READ_ONLY); // round 97
   const project = target.project ? await Project.findById(target.project).lean() : STANDALONE_PROJECT;
   const canEdit = !!project && canEditTask(viewer, project, target);
   const rule = canAppendAsset(target, asset, { canEdit });

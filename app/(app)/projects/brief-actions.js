@@ -12,6 +12,7 @@
 // file added / deleted only (notes are not logged).
 
 import mongoose from "mongoose";
+import { ARCHIVE_READ_ONLY, archivedMessage } from "@/lib/archive/scope";
 import { DENIED, WRITE_FORBIDDEN, WRITE_NOT_FOUND, getProjectViewer } from "@/lib/projects/access";
 import { logActivity } from "@/lib/tasks/activity";
 import {
@@ -51,6 +52,7 @@ async function scopeFor(taskId, { write = true } = {}) {
   if (!viewer) return { error: SIGNED_OUT };
   const src = await briefSource(viewer, str(taskId));
   if (!src) return { error: NOT_FOUND };
+  if (write && archivedMessage(src.source, src.project)) return { error: ARCHIVE_READ_ONLY }; // round 97
   if (write && !src.rights.canAdd) return { error: src.linked ? READ_ONLY : WRITE_FORBIDDEN };
   return { viewer, ...src };
 }

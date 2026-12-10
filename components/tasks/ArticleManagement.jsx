@@ -11,6 +11,7 @@
 // (collapsible; round 92: every group starts expanded; ยกเลิก is never
 // listed). A row opens the Task Detail panel here (?task=<id>, every other param kept).
 
+import { ArchiveToggle } from "@/components/archive/ArchiveBits";
 import { ARTICLE_GROUPS, hasArticleFilters, parseArticleFilters } from "@/lib/tasks/articleFilters";
 import { TASK_STAGES, statusStage } from "@/lib/tasks/types";
 import TaskOpenLink from "@/components/tasks/TaskOpenLink";
@@ -20,6 +21,9 @@ import {
   FilterPill,
   GroupedTable,
   MineToggle,
+  pill,
+  pillIdle,
+  pillOn,
   NewTaskButton,
   PersonCell,
   RowShell,
@@ -52,6 +56,7 @@ export function ArticleToolbar({ options }) {
         <FilterPill label="โปรเจกต์" value={f.project} options={options.projects} onChange={(project) => go({ project })} />
         <FilterPill label="เดือนที่เผยแพร่" value={f.month} options={options.months} onChange={(month) => go({ month })} />
         <MineToggle on={f.mine} onToggle={() => go({ mine: !f.mine })} />
+        <ArchiveToggle on={f.archive} onToggle={() => go({ archive: !f.archive, project: "" })} pillClass={pill} onClass={pillOn} idleClass={pillIdle} />
       </div>
     </div>
   );
