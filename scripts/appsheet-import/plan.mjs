@@ -16,6 +16,12 @@ import {
 } from "./transform.mjs";
 import { resolveFile } from "./files.mjs";
 
+/** The AppSheet ID a Studio task title starts with ("2611-007Y Claude …" → "2611-007Y"), or null. */
+export function titleLegacyId(title) {
+  const m = /^\s*(\d{4})-?(\d{3,})([A-Za-z]{1,2})\b/.exec(String(title ?? ""));
+  return m ? `${m[1]}-${m[2]}${m[3].toUpperCase()}` : null;
+}
+
 const inc = (m, k, n = 1) => m.set(k, (m.get(k) ?? 0) + n);
 const iso = (d) => (d instanceof Date && !Number.isNaN(d.getTime()) ? d.toISOString() : "");
 const bkkDay = (d) => (d instanceof Date ? new Date(d.getTime() + 7 * 3600e3).toISOString().slice(0, 10) : "");
@@ -90,8 +96,19 @@ export function buildPlan({ sheets, studio, files, today = new Date() }) {
   const ctx = { refs, people: people.resolve, todayKey };
 
   const studioIds = new Map(); // folderId → { title, type, project, source }
-  for (const t of studio.tasks) if (!studioIds.has(t.folderId)) studioIds.set(t.folderId, { title: t.title, type: t.type, project: String(t.project ?? ""), source: "task" });
+  for (const t of studio.tasks) if (!studioIds.has(t.folderId)) studioIds.set(t.folderId, { id: String(t._id), title: t.title, type: t.type, project: String(t.project ?? ""), source: "task" });
   for (const f of studio.folders) if (!studioIds.has(f.folderId)) studioIds.set(f.folderId, { title: "", type: "", project: String(f.project ?? ""), source: "folder" });
+  // Round 98A: live tasks whose TITLE starts with an AppSheet ID (Studio clips have
+  // no Folder ID) — "already in Studio" only for a task of the SAME type (D2).
+  const titleIds = new Map(); // id → [{ id, type, title }]
+  for (const t of studio.titled ?? []) {
+    const id = titleLegacyId(t.title);
+    if (!id) continue;
+    if (!titleIds.has(id)) titleIds.set(id, []);
+    titleIds.get(id).push({ id: String(t._id), type: t.type, title: t.title, project: String(t.project ?? ""), source: "title" });
+  }
+  const inStudioAs = (id, type) => studioIds.get(id) ?? titleIds.get(id)?.find((x) => x.type === type) ?? null;
+  const studioTaskFor = (id) => (studioIds.get(id)?.id ? studioIds.get(id) : titleIds.get(id)?.find((x) => x.type !== "post") ?? null);
 
   // ── stock sheets ──────────────────────────────────────────────────────────
   const perSheet = {};
@@ -125,7 +142,7 @@ export function buildPlan({ sheets, studio, files, today = new Date() }) {
         skipIt(`duplicate of ${dup.sheet} row ${dup.row}`);
         continue;
       }
-      const inStudio = studioIds.get(record.folderId);
+      const inStudio = inStudioAs(record.folderId, record.type);
       if (inStudio) {
         collisions.push({ id: record.folderId, sheet: s.sheet, row: row.__row, appsheetTitle: record.title, studioTitle: inStudio.title, studioType: inStudio.type, sameTitle: fold(inStudio.title) === fold(record.title) });
         skipIt("already in Studio (Studio wins)");
@@ -191,9 +208,10 @@ export function buildPlan({ sheets, studio, files, today = new Date() }) {
         assetStats.imported++;
         return { id: aid, to: "imported" };
       }
-      if (studioIds.has(aid)) {
+      const st = studioTaskFor(aid);
+      if (st) {
         assetStats.existing++;
-        return { id: aid, to: "studio" };
+        return { id: aid, to: "studio", taskId: st.id ?? null };
       }
       if (firstById.has(aid)) {
         assetStats.skippedButKnown++;

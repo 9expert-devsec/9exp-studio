@@ -8,9 +8,11 @@
 // --dry-run (the default): reads the xlsx + the Drive folder, reads Studio
 // READ-ONLY (find / countDocuments), writes summary.md + CSVs to
 // D:\workspace\data\appsheet\reports\<timestamp>\. No database writes, no uploads.
-// --apply: the same plan, then the writes — NOT enabled yet (throws).
+// --apply (round 98A): the same plan, then the writes (apply.mjs) — NEVER to the
+// production database name (hard guard; round 98B adds --i-mean-production).
+// --build-indexes: create the unique legacy_key indexes if missing (else refuse).
 
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { readWorkbook, sheetObjects } from "./xlsx.mjs";
@@ -18,6 +20,7 @@ import { indexFiles } from "./files.mjs";
 import { describeUri, loadStudioSnapshot } from "./studio.mjs";
 import { buildPlan } from "./plan.mjs";
 import { writeReport } from "./report.mjs";
+import { applyPlan, assertWritableTarget, resultLine } from "./apply.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const DATA = "D:\\workspace\\data\\appsheet";
@@ -34,6 +37,8 @@ function args(argv) {
     const a = argv[i];
     if (a === "--apply") out.mode = "apply";
     else if (a === "--dry-run") out.mode = "dry-run";
+    else if (a === "--build-indexes") out.buildIndexes = true;
+    else if (a === "--i-mean-production") throw new Error("--i-mean-production is not enabled yet (round 98B).");
     else if (a === "--xlsx" || a === "--files" || a === "--out" || a === "--db") {
       const v = argv[++i];
       if (!v || v.startsWith("--")) throw new Error(`${a} needs a value`);
@@ -56,7 +61,9 @@ const bkkStamp = (d) => new Date(d.getTime() + 7 * 3600e3).toISOString().replace
 
 export async function main(argv = process.argv.slice(2)) {
   const opt = args(argv);
-  if (opt.mode === "apply") throw new Error("--apply is not enabled yet (rounds 96–97 are dry-run only; the write comes in round 98).");
+  const apply = opt.mode === "apply";
+  // Round 98A: the hard production guard runs before anything connects.
+  if (apply) assertWritableTarget(opt.db ?? process.env.MONGODB_DB_NAME);
 
   const now = new Date();
   const xlsx = opt.xlsx ?? defaultXlsx();
@@ -68,7 +75,7 @@ export async function main(argv = process.argv.slice(2)) {
   if (opt.db && !/^[A-Za-z0-9_-]{1,63}$/.test(opt.db)) throw new Error(`--db: invalid database name "${opt.db}"`);
 
   const db = describeUri(process.env.MONGODB_URI, dbName);
-  console.log(`dry-run · Studio DB ${db.host} / ${db.db} (read-only)`);
+  console.log(apply ? `APPLY · target ${db.host} / ${db.db}` : `dry-run · Studio DB ${db.host} / ${db.db} (read-only)`);
   const wb = readWorkbook(xlsx);
   const sheets = Object.fromEntries(wb.sheets.map((s) => [s.name, sheetObjects(s)]));
   const files = indexFiles(filesDir);
@@ -88,7 +95,14 @@ export async function main(argv = process.argv.slice(2)) {
     `would create ${plan.records.length} stock tasks + ${plan.posts.length} posts (${plan.archivePosts.length} archive, ${plan.livePosts.length} live) in ${plan.archiveProjects.length} archive projects; ${plan.accountsToCreate.length} inactive accounts`
   );
   console.log(`report: ${summary} (+ ${csvs.length} CSVs)`);
-  return plan;
+  if (!apply) return plan;
+
+  const results = await applyPlan(plan, { uri: process.env.MONGODB_URI, dbName, buildIndexes: !!opt.buildIndexes, usersSheet: sheets.Users ?? [] });
+  for (const [k, r] of Object.entries(results)) console.log(resultLine(k, r));
+  const file = path.join(outDir, "apply-results.json");
+  writeFileSync(file, JSON.stringify({ target: db, at: new Date().toISOString(), results: Object.fromEntries(Object.entries(results).map(([k, r]) => [k, typeof r === "object" ? { inserted: r.inserted, updated: r.updated, unchanged: r.unchanged } : r])) }, null, 2));
+  console.log(`apply results: ${file}`);
+  return { plan, results };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

@@ -7,7 +7,7 @@ first, then production). Image upload: round 99.
 | # | Decision | Where it lives |
 |---|---|---|
 | D1 | AppSheet people with no Studio account (13) → INACTIVE Studio accounts at import (`isActive: false`, random unusable password, `legacy: { source: "appsheet", sheet: "Users", id: <email> }`). They can't sign in; tasks keep a real assignee. A bare name with no email stays in `legacy.unmatchedPeople`. | `plan.mjs` (`accountsToCreate`), `transform.mjs` |
-| D2 | Folder ID collisions → Studio wins: the AppSheet row is not imported; posts that reference the ID link to the Studio task. (0 collisions at the round-96/97 dry runs.) | `plan.mjs` |
+| D2 | Folder ID collisions → Studio wins: the AppSheet row is not imported; posts that reference the ID link to the Studio task. Round 98A: a live Studio task of the SAME type whose TITLE starts with the ID (Studio clips have no Folder ID, e.g. "2611-007Y Claude Code …") counts too — 2 clips at the 10 Dec 2026 backup. | `plan.mjs` (`titleLegacyId`) |
 | D3 | Archive posts → ONE Content per month ("Posts 2025-09") inside each "Archive · Posts <year>" project. | `transform.mjs` (`postsContentName`) |
 | D4 | Clip `VDO Type` → kept in `legacy.raw` only (no new option list); shown in Task Detail "ข้อมูลเดิมจาก AppSheet". | `transform.mjs`, `lib/archive/legacyView.js` |
 | D5 | Required fields left blank on archive items (archive is read-only, so edit validation never runs). | — |

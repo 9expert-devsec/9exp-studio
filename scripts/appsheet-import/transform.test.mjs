@@ -14,8 +14,9 @@ import {
   transformStockRow,
   workLevel,
 } from "./transform.mjs";
-import { peopleResolver } from "./plan.mjs";
+import { peopleResolver, titleLegacyId } from "./plan.mjs";
 import { main } from "./index.mjs";
+import { assertWritableTarget, roleForAppsheet, rollupStatus, textToHtml } from "./apply.mjs";
 
 const D = (s) => new Date(`${s}T00:00:00.000Z`); // how the xlsx reader returns a date cell
 const T = (hhmm) => new Date(`1899-12-30T${hhmm}:00.000Z`); // a time-of-day cell
@@ -209,6 +210,28 @@ test("D1: an email without a Studio account is planned as an account; a bare nam
   assert.ok(b.issues.some((i) => i.kind === "person_new_account" && i.detail === "nampumaya@9expert.co.th"));
 });
 
-test("--apply refuses to run", async () => {
-  await assert.rejects(() => main(["--apply"]), /not enabled yet/);
+test("--apply never targets the production database", async () => {
+  await assert.rejects(() => main(["--apply", "--db", "9exp_studio_db"]), /Refusing to --apply to the production database/);
+  await assert.rejects(() => main(["--apply", "--db", "9exp_studio_db", "--i-mean-production"]), /not enabled yet|Refusing/);
+  assert.throws(() => assertWritableTarget("9exp_studio_db"), /Refusing/);
+  assert.doesNotThrow(() => assertWritableTarget("9exp_studio_db_importtest"));
+});
+
+test("apply helpers: roles for inactive accounts, wording HTML, roll-up status", () => {
+  assert.equal(roleForAppsheet("Manager"), "manager");
+  assert.equal(roleForAppsheet("Creator,Planner"), "publisher");
+  assert.equal(roleForAppsheet(null), "writer");
+  assert.equal(textToHtml("สูตร <Excel>\n#9Expert"), "<p>สูตร &lt;Excel&gt;</p><p>#9Expert</p>");
+  assert.equal(textToHtml(""), "");
+  assert.equal(rollupStatus([{ type: "graphic", status: "done" }, { type: "graphic", status: "cancelled" }]), "completed");
+  assert.equal(rollupStatus([{ type: "post", status: "published" }, { type: "post", status: "drafting" }]), "in_progress");
+  assert.equal(rollupStatus([{ type: "post", status: "drafting" }]), "open");
+  assert.equal(rollupStatus([]), "open");
+});
+
+test("D2 by title: a Studio task named with the AppSheet ID", () => {
+  assert.equal(titleLegacyId("2611-007Y Claude Code สร้างแอป 102"), "2611-007Y");
+  assert.equal(titleLegacyId("  2611-031s คลิปสั้น"), "2611-031S");
+  assert.equal(titleLegacyId("Claude Code 2611-007Y"), null);
+  assert.equal(titleLegacyId("2611-007YXZ"), null); // suffix is 1–2 letters (Y, S, CO…)
 });
