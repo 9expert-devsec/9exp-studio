@@ -1,6 +1,7 @@
 // Round 96 — AppSheet → Studio importer (one-time snapshot; AppSheet stops 2026-12-10).
 //
 //   npm run appsheet-import -- --dry-run [--db <name>] [--xlsx <file>] [--files <dir>] [--out <dir>]
+//   npm run appsheet-import -- images [--upload] [--apply] …   (round 99 — images.mjs)
 //
 // --db <name>: the database on the .env.local cluster to read (round 98 targets a
 // staging copy first); default MONGODB_DB_NAME.
@@ -26,6 +27,7 @@ import { describeUri, loadStudioSnapshot } from "./studio.mjs";
 import { buildPlan } from "./plan.mjs";
 import { writeReport } from "./report.mjs";
 import { applyPlan, assertWritableTarget, resultLine, uriHostOf } from "./apply.mjs";
+import { imagesMain } from "./images.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const DATA = "D:\\workspace\\data\\appsheet";
@@ -97,6 +99,8 @@ function defaultXlsx() {
 const bkkStamp = (d) => new Date(d.getTime() + 7 * 3600e3).toISOString().replace(/[-:]/g, "").replace("T", "-").slice(0, 15);
 
 export async function main(argv = process.argv.slice(2)) {
+  // Round 99: `images` — the archive images to Cloudinary (images.mjs).
+  if (argv[0] === "images") return imagesMain(argv.slice(1));
   const opt = args(argv);
   const apply = opt.mode === "apply";
   const check = opt.mode === "check";
