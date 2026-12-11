@@ -2,6 +2,7 @@
 //
 //   node --env-file=.env.local scripts/appsheet-import/index.mjs images [--upload] [--apply]
 //        [--db <name>] [--i-mean-production] [--files <dir>] [--out <dir>] [--limit N]
+//        [--images-dir <dir>]…   (round 99B: repeatable; the image roots are merged in order)
 //
 // dry-run (default): reads the archive tasks (read-only), matches each task's legacy
 //   image path (legacy.raw.Thumbnail, or an image path in legacy.raw.Video) to a
@@ -61,6 +62,17 @@ export function caseInsensitiveIndex(files) {
   for (const [rel, f] of files) if (!m.has(rel.toLowerCase())) m.set(rel.toLowerCase(), { rel, ...f });
   return m;
 }
+/** Several Drive download roots (round 99B) → one { parts, files } index; an earlier root wins a path. */
+export function mergeIndexes(indexes) {
+  const files = new Map();
+  const parts = [];
+  for (const ix of indexes) {
+    parts.push(...ix.parts);
+    for (const [rel, f] of ix.files) if (!files.has(rel)) files.set(rel, f);
+  }
+  return { provided: indexes.some((ix) => ix.provided), parts, files };
+}
+
 export const matchFile = (index, ref) => index.get(String(ref).toLowerCase()) ?? null;
 
 /** Deterministic public_id: studio/legacy/<type>/<FolderID or legacy id>/<file stem>. */
@@ -98,6 +110,10 @@ function args(argv) {
     else if (a === "--limit") {
       out.limit = Number(argv[++i]);
       if (!Number.isInteger(out.limit) || out.limit < 1) throw new Error("--limit needs a positive whole number");
+    } else if (a === "--images-dir") {
+      const v = argv[++i];
+      if (!v || v.startsWith("--")) throw new Error("--images-dir needs a value");
+      (out.imagesDirs ??= []).push(v);
     } else if (a === "--db" || a === "--files" || a === "--out") {
       const v = argv[++i];
       if (!v || v.startsWith("--")) throw new Error(`${a} needs a value`);
@@ -124,7 +140,9 @@ export async function imagesMain(argv) {
   const mode = [opt.upload && "UPLOAD", opt.apply && "APPLY"].filter(Boolean).join(" + ") || "dry-run";
   console.log(`images ${mode} · ${uriHostOf(uri)} / ${dbName}${target === "production" ? " — PRODUCTION" : ""}`);
 
-  const files = indexFiles(opt.files ?? path.join(DATA, "files"));
+  const roots = [...(opt.files ? [opt.files] : []), ...(opt.imagesDirs ?? [])];
+  const files = mergeIndexes((roots.length ? roots : [path.join(DATA, "files")]).map((r) => indexFiles(r)));
+  console.log(`image roots: ${roots.length ? roots.join(" · ") : path.join(DATA, "files")}`);
   console.log(`files: ${files.files.size} in ${files.parts.length} zip parts (${files.parts.map((p) => p.slice(-3)).join(", ")}); part -001 ${files.parts.some((p) => p.endsWith("-001")) ? "present" : "MISSING"}`);
   const index = caseInsensitiveIndex(files.files);
 

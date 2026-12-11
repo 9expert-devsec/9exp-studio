@@ -1,7 +1,7 @@
 // Round 99 — archive images: path matching, public ids, images only, production guard.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { caseInsensitiveIndex, imageRefs, imagesMain, matchFile, normalizeRef, publicIdFor } from "./images.mjs";
+import { caseInsensitiveIndex, imageRefs, imagesMain, matchFile, mergeIndexes, normalizeRef, publicIdFor } from "./images.mjs";
 
 test("normalizeRef: AppSheet paths only", () => {
   assert.equal(normalizeRef("Graphic_Images/2608-001G.Thumbnail.070513.png"), "Graphic_Images/2608-001G.Thumbnail.070513.png");
@@ -53,4 +53,20 @@ test("production guard: --apply needs --upload; production needs the flag and th
     if (saved.uri === undefined) delete process.env.MONGODB_URI;
     if (saved.db === undefined) delete process.env.MONGODB_DB_NAME;
   }
+});
+
+test("mergeIndexes (round 99B): several image roots, the first root wins a path", () => {
+  const a = { provided: true, parts: ["P-002"], files: new Map([["Graphic_Images/a.png", { size: 1, full: "D:/old/a.png" }]]) };
+  const b = { provided: true, parts: ["N-001"], files: new Map([["Graphic_Images/a.png", { size: 2, full: "D:/new/a.png" }], ["Photos_Images/b.jpg", { size: 3, full: "D:/new/b.jpg" }]]) };
+  const m = mergeIndexes([a, b]);
+  assert.deepEqual(m.parts, ["P-002", "N-001"]);
+  assert.equal(m.files.size, 2);
+  assert.equal(m.files.get("Graphic_Images/a.png").full, "D:/old/a.png");
+  assert.equal(matchFile(caseInsensitiveIndex(m.files), "photos_images/B.JPG").full, "D:/new/b.jpg");
+  assert.equal(mergeIndexes([{ provided: false, parts: [], files: new Map() }]).provided, false);
+});
+
+test("--images-dir needs a value", async () => {
+  await assert.rejects(() => imagesMain(["--images-dir"]), /--images-dir needs a value/);
+  await assert.rejects(() => imagesMain(["--images-dir", "--upload"]), /--images-dir needs a value/);
 });
