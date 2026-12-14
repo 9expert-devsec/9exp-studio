@@ -5,7 +5,9 @@
 //   Related Type  Course · Program · Skill (segmented; switching clears the pick)
 //   Select        one searchable list of that type from the MSDB mirror
 //                 (Course = public + online together, badged Public / Online /
-//                 In-house); the pick shows as the select's value with a ×.
+//                 In-house, then masterclass courses badged Masterclass — an
+//                 unpublished one also "ยังไม่เผยแพร่"); the pick shows as the
+//                 select's value with a ×.
 // `legacyNote`: the task came from the old multi-field shape with > 1 item.
 //
 // value: { kind, refId, code, name, iconUrl, isInhouse } | null (lib/tasks/related.js)
@@ -16,7 +18,7 @@ import { searchRelatedAction } from "@/app/(app)/projects/task-actions";
 import Combobox from "@/components/ui/Combobox";
 import MsdbIcon from "@/components/tasks/MsdbIcon";
 import { FieldError, label } from "@/components/projects/ProjectForm";
-import { RELATED_TYPES, relatedBadge, relatedTypeOf } from "@/lib/tasks/related";
+import { RELATED_TYPES, isAccentBadge, relatedBadge, relatedTypeOf } from "@/lib/tasks/related";
 
 export function RelatedBadge({ kind, isInhouse }) {
   const text = relatedBadge(kind, isInhouse);
@@ -24,7 +26,7 @@ export function RelatedBadge({ kind, isInhouse }) {
   return (
     <span
       className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
-        isInhouse ? "bg-accent-soft text-accent-fg" : "bg-track text-fg-muted"
+        isAccentBadge(kind, isInhouse) ? "bg-accent-soft text-accent-fg" : "bg-track text-fg-muted"
       }`}
     >
       {text}
@@ -38,6 +40,9 @@ function RelatedItem({ s }) {
       <MsdbIcon url={s.iconUrl} code={s.code} name={s.name} />
       <span className="min-w-0 truncate">{s.name}</span>
       <RelatedBadge kind={s.kind} isInhouse={s.isInhouse} />
+      {s.kind === "masterclass_course" && s.isPublished === false && (
+        <span className="shrink-0 rounded-full bg-track px-1.5 py-0.5 text-[10px] text-fg-muted">ยังไม่เผยแพร่</span>
+      )}
     </span>
   );
 }

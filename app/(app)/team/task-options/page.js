@@ -181,6 +181,7 @@ async function TagPresetsData() {
 const COUNT_LABELS = [
   ["public_course", "public courses"],
   ["online_course", "online courses"],
+  ["masterclass_course", "masterclass courses"],
   ["program", "programs"],
   ["skill", "skills"],
 ];

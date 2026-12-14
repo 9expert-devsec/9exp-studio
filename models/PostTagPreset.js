@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { RELATED_KINDS } from "../lib/tasks/related.js";
 
 const { ObjectId } = mongoose.Schema.Types;
 
@@ -10,7 +11,7 @@ const { ObjectId } = mongoose.Schema.Types;
 // Tag Presets. Not referenced by tasks (the tags are copied), so deleting is free.
 const RelatedItemSchema = new mongoose.Schema(
   {
-    kind: { type: String, enum: ["public_course", "online_course", "program", "skill"], required: true },
+    kind: { type: String, enum: RELATED_KINDS, required: true },
     refId: { type: String, required: true },
     snapshot: {
       code: { type: String, default: "" },
