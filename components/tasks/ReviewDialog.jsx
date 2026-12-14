@@ -12,7 +12,7 @@
 // No notification wording: none exist (Activity only).
 
 import { useEffect, useState, useTransition } from "react";
-import { Info, Link2, Loader2, Lock, Palette, Presentation, Video } from "lucide-react";
+import { FileText, Info, Link2, Loader2, Lock, Palette, Presentation, Video } from "lucide-react";
 import { loadReviewFormAction, submitReviewAction } from "@/app/(app)/projects/review-actions";
 import { invalidateTaskPanel } from "@/components/tasks/panelCache";
 import PersonPicker from "@/components/tasks/PersonPicker";
@@ -22,7 +22,7 @@ import Modal from "@/components/ui/Modal";
 import { toast } from "@/components/ui/Toast";
 import { FieldError, input, label } from "@/components/projects/ProjectForm";
 
-export const SECTION_ICON = { present: Presentation, video: Video, design: Palette };
+export const SECTION_ICON = { present: Presentation, content: FileText, video: Video, design: Palette };
 
 const TEXT = {
   submit: {
