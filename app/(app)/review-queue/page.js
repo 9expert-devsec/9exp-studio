@@ -4,6 +4,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ClipboardCheck, ExternalLink } from "lucide-react";
 import { CopyPathButton, FilterMenu, LibrarySearch } from "@/components/library/LibraryControls";
+import QueueSections from "@/components/review/QueueSections";
 import VerdictForm from "@/components/review/VerdictForm";
 import TaskDetailPanel from "@/components/tasks/TaskDetailPanel";
 import PageHeader from "@/components/ui/PageHeader";
@@ -18,8 +19,9 @@ export const metadata = {
 };
 
 // Review Queue (round 70, Figma 444:114 รอฉันตรวจ · 444:571 ฉันส่งตรวจ): an inbox of
-// review rounds on the left, the selected round with its verdict form on the
-// right. Built on the round-46 review cycles — tab rules in lib/tasks/reviewQueue.js,
+// review rounds on the left, the selected round on the right — its sections are the
+// Task Detail cards, verdict form included (mobile: a sticky bottom panel).
+// Built on the round-46 review cycles — tab rules in lib/tasks/reviewQueue.js,
 // verdicts through the existing recordVerdictAction (reviewer, or Manager /
 // superadmin on their behalf; ไม่ผ่าน needs a comment; Activity only, no
 // notifications). Tab, search, sort, filter and the selected item live in the URL;
@@ -266,29 +268,16 @@ function Detail({ p, d }) {
           </div>
         )}
 
-        <section className="flex flex-col gap-1">
+        <section className="flex flex-col gap-2">
           <h3 className="text-sm font-semibold text-fg">ผู้ตรวจในงานนี้</h3>
-          <ul className="divide-y divide-line-subtle">
-            {d.reviewers.map((r) => (
-              <li key={r.key} className="py-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="flex min-w-0 items-center gap-2 text-sm text-fg">
-                    <KindChip label={r.kind} />
-                    <span className="truncate">
-                      {r.name}
-                      {r.own && <span className="text-fg-muted"> (คุณ)</span>}
-                    </span>
-                  </span>
-                  <span className="flex shrink-0 items-center gap-2">
-                    {r.carriedOver && <span className="text-[11px] text-fg-muted">ผ่านจากรอบก่อน</span>}
-                    <Status verdict={r.verdict} />
-                  </span>
-                </div>
-                {r.feedback && <blockquote className="mt-1.5 border-l-2 border-line pl-2.5 text-sm whitespace-pre-line text-fg-muted">“{r.feedback}”</blockquote>}
-                {r.onBehalfBy && <p className="mt-1 text-[11px] text-fg-muted">บันทึกในนามโดย {r.onBehalfBy}</p>}
-              </li>
-            ))}
-          </ul>
+          <QueueSections
+            key={d.cycleId}
+            sections={d.sections}
+            ids={{ projectId: d.projectId, contentId: d.contentId, taskId: d.taskId, cycleId: d.cycleId }}
+            stayHref={href(p, { item: d.itemId })}
+            nextHref={href(p, { item: d.nextCycle?.itemId ?? "" })}
+            nextTitle={d.nextCycle?.title ?? null}
+          />
         </section>
 
         {d.history.length > 0 && (
@@ -320,19 +309,6 @@ function Detail({ p, d }) {
           </section>
         )}
       </div>
-
-      {d.options.length > 0 && (
-        <div className="shrink-0 px-5 pb-4">
-          <VerdictForm
-            key={d.itemId}
-            options={d.options}
-            ids={{ projectId: d.projectId, contentId: d.contentId, taskId: d.taskId, cycleId: d.cycleId }}
-            nextHref={href(p, { item: d.next?.itemId ?? "" })}
-            nextTitle={d.next?.title ?? null}
-            canPickReviewer={p.tab === "all"}
-          />
-        </div>
-      )}
 
       {d.overall && (
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-4">
@@ -560,12 +536,9 @@ function MobileDetail({ p, d }) {
       {form && (
         <VerdictForm
           key={`m-${d.itemId}`}
-          mobile
           options={d.options}
           ids={{ projectId: d.projectId, contentId: d.contentId, taskId: d.taskId, cycleId: d.cycleId }}
           nextHref={href(p, { item: d.next?.itemId ?? "" })}
-          nextTitle={d.next?.title ?? null}
-          canPickReviewer={p.tab === "all"}
         />
       )}
     </div>
