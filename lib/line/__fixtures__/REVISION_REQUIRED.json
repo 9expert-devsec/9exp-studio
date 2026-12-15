@@ -1,0 +1,199 @@
+{
+  "event": "REVISION_REQUIRED",
+  "data": {
+    "task": {
+      "id": "task-001",
+      "name": "ตัดต่อคลิปโปรโมท Powerverse",
+      "type": "VIDEO_EDITING",
+      "projectName": "Powerverse"
+    },
+    "version": 1,
+    "assignee": {
+      "id": "member-001",
+      "name": "Editor A",
+      "avatarUrl": null
+    },
+    "sections": [
+      {
+        "type": "PRESENT",
+        "reviewer": {
+          "id": "member-003",
+          "name": "Reviewer A",
+          "avatarUrl": null
+        },
+        "status": "PASSED"
+      },
+      {
+        "type": "VIDEO",
+        "reviewer": {
+          "id": "member-004",
+          "name": "Reviewer B",
+          "avatarUrl": null
+        },
+        "status": "REVISE"
+      }
+    ],
+    "actionUrl": "https://example.com/line-fixture"
+  },
+  "message": {
+    "type": "flex",
+    "altText": "Revision Required: ตัดต่อคลิปโปรโมท Powerverse (V.01) — Video",
+    "contents": {
+      "type": "bubble",
+      "size": "mega",
+      "header": {
+        "type": "box",
+        "layout": "vertical",
+        "backgroundColor": "#0D1B2A",
+        "paddingAll": "16px",
+        "contents": [
+          {
+            "type": "text",
+            "text": "Revision Required",
+            "color": "#FFFFFF",
+            "weight": "bold",
+            "size": "md",
+            "wrap": true,
+            "maxLines": 2
+          }
+        ]
+      },
+      "body": {
+        "type": "box",
+        "layout": "vertical",
+        "backgroundColor": "#FFFFFF",
+        "paddingAll": "16px",
+        "spacing": "lg",
+        "contents": [
+          {
+            "type": "box",
+            "layout": "vertical",
+            "backgroundColor": "#F8FAFC",
+            "cornerRadius": "8px",
+            "paddingAll": "12px",
+            "contents": [
+              {
+                "type": "text",
+                "text": "VIDEO EDITING • V.01",
+                "color": "#64748B",
+                "size": "xxs",
+                "wrap": true,
+                "maxLines": 1
+              },
+              {
+                "type": "text",
+                "text": "ตัดต่อคลิปโปรโมท Powerverse",
+                "color": "#0F172A",
+                "weight": "bold",
+                "size": "md",
+                "wrap": true,
+                "maxLines": 3,
+                "margin": "sm"
+              },
+              {
+                "type": "text",
+                "text": "Project: Powerverse",
+                "color": "#64748B",
+                "size": "xs",
+                "wrap": true,
+                "maxLines": 2,
+                "margin": "sm"
+              }
+            ]
+          },
+          {
+            "type": "box",
+            "layout": "vertical",
+            "spacing": "sm",
+            "contents": [
+              {
+                "type": "box",
+                "layout": "horizontal",
+                "contents": [
+                  {
+                    "type": "text",
+                    "text": "Present",
+                    "color": "#64748B",
+                    "size": "sm",
+                    "flex": 1
+                  },
+                  {
+                    "type": "text",
+                    "text": "Passed",
+                    "color": "#16A34A",
+                    "size": "sm",
+                    "weight": "bold",
+                    "align": "end",
+                    "flex": 1
+                  }
+                ]
+              },
+              {
+                "type": "box",
+                "layout": "horizontal",
+                "contents": [
+                  {
+                    "type": "text",
+                    "text": "Video",
+                    "color": "#64748B",
+                    "size": "sm",
+                    "flex": 1
+                  },
+                  {
+                    "type": "text",
+                    "text": "Revise",
+                    "color": "#DC2626",
+                    "size": "sm",
+                    "weight": "bold",
+                    "align": "end",
+                    "flex": 1
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "size": "sm",
+            "wrap": true,
+            "maxLines": 2,
+            "text": "Assignee: Editor A",
+            "contents": [
+              {
+                "type": "span",
+                "text": "Assignee: ",
+                "color": "#64748B"
+              },
+              {
+                "type": "span",
+                "text": "Editor A",
+                "weight": "bold",
+                "color": "#EA580C"
+              }
+            ]
+          }
+        ]
+      },
+      "footer": {
+        "type": "box",
+        "layout": "vertical",
+        "backgroundColor": "#FFFFFF",
+        "paddingAll": "16px",
+        "paddingTop": "0px",
+        "contents": [
+          {
+            "type": "button",
+            "style": "primary",
+            "color": "#EA580C",
+            "height": "sm",
+            "action": {
+              "type": "uri",
+              "label": "View Feedback",
+              "uri": "https://example.com/line-fixture"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

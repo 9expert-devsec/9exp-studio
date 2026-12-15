@@ -1,0 +1,1031 @@
+{
+  "event": "DAILY_WORK_PLAN",
+  "data": {
+    "date": "2026-12-09",
+    "plans": [
+      {
+        "memberId": "member-x1",
+        "memberName": "Member 1",
+        "taskName": "งานตัวอย่าง 1 (15:00)",
+        "startTime": "15:00",
+        "endTime": "17:00"
+      },
+      {
+        "memberId": "member-x1",
+        "memberName": "Member 1",
+        "taskName": "งานตัวอย่าง 1 (08:00)",
+        "startTime": "08:00",
+        "endTime": "09:30"
+      },
+      {
+        "memberId": "member-x1",
+        "memberName": "Member 1",
+        "taskName": "งานตัวอย่าง 1 (13:00)",
+        "startTime": "13:00",
+        "endTime": "14:30"
+      },
+      {
+        "memberId": "member-x1",
+        "memberName": "Member 1",
+        "taskName": "งานตัวอย่าง 1 (10:00)",
+        "startTime": "10:00",
+        "endTime": "12:00"
+      },
+      {
+        "memberId": "member-x2",
+        "memberName": "Member 2",
+        "taskName": "งานตัวอย่าง 2 (15:00)",
+        "startTime": "15:00",
+        "endTime": "17:00"
+      },
+      {
+        "memberId": "member-x2",
+        "memberName": "Member 2",
+        "taskName": "งานตัวอย่าง 2 (08:00)",
+        "startTime": "08:00",
+        "endTime": "09:30"
+      },
+      {
+        "memberId": "member-x2",
+        "memberName": "Member 2",
+        "taskName": "งานตัวอย่าง 2 (13:00)",
+        "startTime": "13:00",
+        "endTime": "14:30"
+      },
+      {
+        "memberId": "member-x2",
+        "memberName": "Member 2",
+        "taskName": "งานตัวอย่าง 2 (10:00)",
+        "startTime": "10:00",
+        "endTime": "12:00"
+      },
+      {
+        "memberId": "member-x3",
+        "memberName": "Member 3",
+        "taskName": "งานตัวอย่าง 3 (15:00)",
+        "startTime": "15:00",
+        "endTime": "17:00"
+      },
+      {
+        "memberId": "member-x3",
+        "memberName": "Member 3",
+        "taskName": "งานตัวอย่าง 3 (08:00)",
+        "startTime": "08:00",
+        "endTime": "09:30"
+      },
+      {
+        "memberId": "member-x3",
+        "memberName": "Member 3",
+        "taskName": "งานตัวอย่าง 3 (13:00)",
+        "startTime": "13:00",
+        "endTime": "14:30"
+      },
+      {
+        "memberId": "member-x3",
+        "memberName": "Member 3",
+        "taskName": "งานตัวอย่าง 3 (10:00)",
+        "startTime": "10:00",
+        "endTime": "12:00"
+      },
+      {
+        "memberId": "member-x4",
+        "memberName": "Member 4",
+        "taskName": "งานตัวอย่าง 4 (15:00)",
+        "startTime": "15:00",
+        "endTime": "17:00"
+      },
+      {
+        "memberId": "member-x4",
+        "memberName": "Member 4",
+        "taskName": "งานตัวอย่าง 4 (08:00)",
+        "startTime": "08:00",
+        "endTime": "09:30"
+      },
+      {
+        "memberId": "member-x4",
+        "memberName": "Member 4",
+        "taskName": "งานตัวอย่าง 4 (13:00)",
+        "startTime": "13:00",
+        "endTime": "14:30"
+      },
+      {
+        "memberId": "member-x4",
+        "memberName": "Member 4",
+        "taskName": "งานตัวอย่าง 4 (10:00)",
+        "startTime": "10:00",
+        "endTime": "12:00"
+      },
+      {
+        "memberId": "member-x5",
+        "memberName": "Member 5",
+        "taskName": "งานตัวอย่าง 5 (15:00)",
+        "startTime": "15:00",
+        "endTime": "17:00"
+      },
+      {
+        "memberId": "member-x5",
+        "memberName": "Member 5",
+        "taskName": "งานตัวอย่าง 5 (08:00)",
+        "startTime": "08:00",
+        "endTime": "09:30"
+      },
+      {
+        "memberId": "member-x5",
+        "memberName": "Member 5",
+        "taskName": "งานตัวอย่าง 5 (13:00)",
+        "startTime": "13:00",
+        "endTime": "14:30"
+      },
+      {
+        "memberId": "member-x5",
+        "memberName": "Member 5",
+        "taskName": "งานตัวอย่าง 5 (10:00)",
+        "startTime": "10:00",
+        "endTime": "12:00"
+      },
+      {
+        "memberId": "member-x6",
+        "memberName": "Member 6",
+        "taskName": "งานตัวอย่าง 6 (15:00)",
+        "startTime": "15:00",
+        "endTime": "17:00"
+      },
+      {
+        "memberId": "member-x6",
+        "memberName": "Member 6",
+        "taskName": "งานตัวอย่าง 6 (08:00)",
+        "startTime": "08:00",
+        "endTime": "09:30"
+      },
+      {
+        "memberId": "member-x6",
+        "memberName": "Member 6",
+        "taskName": "งานตัวอย่าง 6 (13:00)",
+        "startTime": "13:00",
+        "endTime": "14:30"
+      },
+      {
+        "memberId": "member-x6",
+        "memberName": "Member 6",
+        "taskName": "งานตัวอย่าง 6 (10:00)",
+        "startTime": "10:00",
+        "endTime": "12:00"
+      },
+      {
+        "memberId": "member-x7",
+        "memberName": "Member 7",
+        "taskName": "งานตัวอย่าง 7 (15:00)",
+        "startTime": "15:00",
+        "endTime": "17:00"
+      },
+      {
+        "memberId": "member-x7",
+        "memberName": "Member 7",
+        "taskName": "งานตัวอย่าง 7 (08:00)",
+        "startTime": "08:00",
+        "endTime": "09:30"
+      },
+      {
+        "memberId": "member-x7",
+        "memberName": "Member 7",
+        "taskName": "งานตัวอย่าง 7 (13:00)",
+        "startTime": "13:00",
+        "endTime": "14:30"
+      },
+      {
+        "memberId": "member-x7",
+        "memberName": "Member 7",
+        "taskName": "งานตัวอย่าง 7 (10:00)",
+        "startTime": "10:00",
+        "endTime": "12:00"
+      },
+      {
+        "memberId": "member-x8",
+        "memberName": "Member 8",
+        "taskName": "งานตัวอย่าง 8 (15:00)",
+        "startTime": "15:00",
+        "endTime": "17:00"
+      },
+      {
+        "memberId": "member-x8",
+        "memberName": "Member 8",
+        "taskName": "งานตัวอย่าง 8 (08:00)",
+        "startTime": "08:00",
+        "endTime": "09:30"
+      },
+      {
+        "memberId": "member-x8",
+        "memberName": "Member 8",
+        "taskName": "งานตัวอย่าง 8 (13:00)",
+        "startTime": "13:00",
+        "endTime": "14:30"
+      },
+      {
+        "memberId": "member-x8",
+        "memberName": "Member 8",
+        "taskName": "งานตัวอย่าง 8 (10:00)",
+        "startTime": "10:00",
+        "endTime": "12:00"
+      }
+    ],
+    "actionUrl": "https://example.com/line-fixture"
+  },
+  "message": {
+    "type": "flex",
+    "altText": "Daily Work Plan · 9 Dec 2026 · 32 plans, 8 members",
+    "contents": {
+      "type": "bubble",
+      "size": "mega",
+      "header": {
+        "type": "box",
+        "layout": "vertical",
+        "backgroundColor": "#0D1B2A",
+        "paddingAll": "16px",
+        "contents": [
+          {
+            "type": "text",
+            "text": "Daily Work Plan",
+            "color": "#FFFFFF",
+            "weight": "bold",
+            "size": "md",
+            "wrap": true,
+            "maxLines": 2
+          },
+          {
+            "type": "text",
+            "text": "Wednesday, 9 December 2026",
+            "color": "#FDBA74",
+            "size": "xs",
+            "wrap": true,
+            "maxLines": 2,
+            "margin": "xs"
+          }
+        ]
+      },
+      "body": {
+        "type": "box",
+        "layout": "vertical",
+        "backgroundColor": "#FFFFFF",
+        "paddingAll": "16px",
+        "spacing": "lg",
+        "contents": [
+          {
+            "type": "box",
+            "layout": "vertical",
+            "contents": [
+              {
+                "type": "box",
+                "layout": "vertical",
+                "contents": [
+                  {
+                    "type": "text",
+                    "text": "Member 1",
+                    "color": "#0F172A",
+                    "weight": "bold",
+                    "size": "sm",
+                    "wrap": true,
+                    "maxLines": 2
+                  },
+                  {
+                    "type": "box",
+                    "layout": "horizontal",
+                    "spacing": "md",
+                    "margin": "sm",
+                    "contents": [
+                      {
+                        "type": "box",
+                        "layout": "vertical",
+                        "width": "84px",
+                        "flex": 0,
+                        "contents": [
+                          {
+                            "type": "text",
+                            "text": "08:00 - 09:30",
+                            "color": "#64748B",
+                            "size": "xs"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "text",
+                        "text": "งานตัวอย่าง 1 (08:00)",
+                        "color": "#0F172A",
+                        "size": "xs",
+                        "flex": 1,
+                        "wrap": true,
+                        "maxLines": 2
+                      }
+                    ]
+                  },
+                  {
+                    "type": "box",
+                    "layout": "horizontal",
+                    "spacing": "md",
+                    "margin": "sm",
+                    "contents": [
+                      {
+                        "type": "box",
+                        "layout": "vertical",
+                        "width": "84px",
+                        "flex": 0,
+                        "contents": [
+                          {
+                            "type": "text",
+                            "text": "10:00 - 12:00",
+                            "color": "#64748B",
+                            "size": "xs"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "text",
+                        "text": "งานตัวอย่าง 1 (10:00)",
+                        "color": "#0F172A",
+                        "size": "xs",
+                        "flex": 1,
+                        "wrap": true,
+                        "maxLines": 2
+                      }
+                    ]
+                  },
+                  {
+                    "type": "box",
+                    "layout": "horizontal",
+                    "spacing": "md",
+                    "margin": "sm",
+                    "contents": [
+                      {
+                        "type": "box",
+                        "layout": "vertical",
+                        "width": "84px",
+                        "flex": 0,
+                        "contents": [
+                          {
+                            "type": "text",
+                            "text": "13:00 - 14:30",
+                            "color": "#64748B",
+                            "size": "xs"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "text",
+                        "text": "งานตัวอย่าง 1 (13:00)",
+                        "color": "#0F172A",
+                        "size": "xs",
+                        "flex": 1,
+                        "wrap": true,
+                        "maxLines": 2
+                      }
+                    ]
+                  },
+                  {
+                    "type": "box",
+                    "layout": "horizontal",
+                    "spacing": "md",
+                    "margin": "sm",
+                    "contents": [
+                      {
+                        "type": "box",
+                        "layout": "vertical",
+                        "width": "84px",
+                        "flex": 0,
+                        "contents": [
+                          {
+                            "type": "text",
+                            "text": "15:00 - 17:00",
+                            "color": "#64748B",
+                            "size": "xs"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "text",
+                        "text": "งานตัวอย่าง 1 (15:00)",
+                        "color": "#0F172A",
+                        "size": "xs",
+                        "flex": 1,
+                        "wrap": true,
+                        "maxLines": 2
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "separator",
+                "color": "#E2E8F0",
+                "margin": "md"
+              },
+              {
+                "type": "box",
+                "layout": "vertical",
+                "margin": "md",
+                "contents": [
+                  {
+                    "type": "text",
+                    "text": "Member 2",
+                    "color": "#0F172A",
+                    "weight": "bold",
+                    "size": "sm",
+                    "wrap": true,
+                    "maxLines": 2
+                  },
+                  {
+                    "type": "box",
+                    "layout": "horizontal",
+                    "spacing": "md",
+                    "margin": "sm",
+                    "contents": [
+                      {
+                        "type": "box",
+                        "layout": "vertical",
+                        "width": "84px",
+                        "flex": 0,
+                        "contents": [
+                          {
+                            "type": "text",
+                            "text": "08:00 - 09:30",
+                            "color": "#64748B",
+                            "size": "xs"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "text",
+                        "text": "งานตัวอย่าง 2 (08:00)",
+                        "color": "#0F172A",
+                        "size": "xs",
+                        "flex": 1,
+                        "wrap": true,
+                        "maxLines": 2
+                      }
+                    ]
+                  },
+                  {
+                    "type": "box",
+                    "layout": "horizontal",
+                    "spacing": "md",
+                    "margin": "sm",
+                    "contents": [
+                      {
+                        "type": "box",
+                        "layout": "vertical",
+                        "width": "84px",
+                        "flex": 0,
+                        "contents": [
+                          {
+                            "type": "text",
+                            "text": "10:00 - 12:00",
+                            "color": "#64748B",
+                            "size": "xs"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "text",
+                        "text": "งานตัวอย่าง 2 (10:00)",
+                        "color": "#0F172A",
+                        "size": "xs",
+                        "flex": 1,
+                        "wrap": true,
+                        "maxLines": 2
+                      }
+                    ]
+                  },
+                  {
+                    "type": "box",
+                    "layout": "horizontal",
+                    "spacing": "md",
+                    "margin": "sm",
+                    "contents": [
+                      {
+                        "type": "box",
+                        "layout": "vertical",
+                        "width": "84px",
+                        "flex": 0,
+                        "contents": [
+                          {
+                            "type": "text",
+                            "text": "13:00 - 14:30",
+                            "color": "#64748B",
+                            "size": "xs"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "text",
+                        "text": "งานตัวอย่าง 2 (13:00)",
+                        "color": "#0F172A",
+                        "size": "xs",
+                        "flex": 1,
+                        "wrap": true,
+                        "maxLines": 2
+                      }
+                    ]
+                  },
+                  {
+                    "type": "box",
+                    "layout": "horizontal",
+                    "spacing": "md",
+                    "margin": "sm",
+                    "contents": [
+                      {
+                        "type": "box",
+                        "layout": "vertical",
+                        "width": "84px",
+                        "flex": 0,
+                        "contents": [
+                          {
+                            "type": "text",
+                            "text": "15:00 - 17:00",
+                            "color": "#64748B",
+                            "size": "xs"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "text",
+                        "text": "งานตัวอย่าง 2 (15:00)",
+                        "color": "#0F172A",
+                        "size": "xs",
+                        "flex": 1,
+                        "wrap": true,
+                        "maxLines": 2
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "separator",
+                "color": "#E2E8F0",
+                "margin": "md"
+              },
+              {
+                "type": "box",
+                "layout": "vertical",
+                "margin": "md",
+                "contents": [
+                  {
+                    "type": "text",
+                    "text": "Member 3",
+                    "color": "#0F172A",
+                    "weight": "bold",
+                    "size": "sm",
+                    "wrap": true,
+                    "maxLines": 2
+                  },
+                  {
+                    "type": "box",
+                    "layout": "horizontal",
+                    "spacing": "md",
+                    "margin": "sm",
+                    "contents": [
+                      {
+                        "type": "box",
+                        "layout": "vertical",
+                        "width": "84px",
+                        "flex": 0,
+                        "contents": [
+                          {
+                            "type": "text",
+                            "text": "08:00 - 09:30",
+                            "color": "#64748B",
+                            "size": "xs"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "text",
+                        "text": "งานตัวอย่าง 3 (08:00)",
+                        "color": "#0F172A",
+                        "size": "xs",
+                        "flex": 1,
+                        "wrap": true,
+                        "maxLines": 2
+                      }
+                    ]
+                  },
+                  {
+                    "type": "box",
+                    "layout": "horizontal",
+                    "spacing": "md",
+                    "margin": "sm",
+                    "contents": [
+                      {
+                        "type": "box",
+                        "layout": "vertical",
+                        "width": "84px",
+                        "flex": 0,
+                        "contents": [
+                          {
+                            "type": "text",
+                            "text": "10:00 - 12:00",
+                            "color": "#64748B",
+                            "size": "xs"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "text",
+                        "text": "งานตัวอย่าง 3 (10:00)",
+                        "color": "#0F172A",
+                        "size": "xs",
+                        "flex": 1,
+                        "wrap": true,
+                        "maxLines": 2
+                      }
+                    ]
+                  },
+                  {
+                    "type": "box",
+                    "layout": "horizontal",
+                    "spacing": "md",
+                    "margin": "sm",
+                    "contents": [
+                      {
+                        "type": "box",
+                        "layout": "vertical",
+                        "width": "84px",
+                        "flex": 0,
+                        "contents": [
+                          {
+                            "type": "text",
+                            "text": "13:00 - 14:30",
+                            "color": "#64748B",
+                            "size": "xs"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "text",
+                        "text": "งานตัวอย่าง 3 (13:00)",
+                        "color": "#0F172A",
+                        "size": "xs",
+                        "flex": 1,
+                        "wrap": true,
+                        "maxLines": 2
+                      }
+                    ]
+                  },
+                  {
+                    "type": "box",
+                    "layout": "horizontal",
+                    "spacing": "md",
+                    "margin": "sm",
+                    "contents": [
+                      {
+                        "type": "box",
+                        "layout": "vertical",
+                        "width": "84px",
+                        "flex": 0,
+                        "contents": [
+                          {
+                            "type": "text",
+                            "text": "15:00 - 17:00",
+                            "color": "#64748B",
+                            "size": "xs"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "text",
+                        "text": "งานตัวอย่าง 3 (15:00)",
+                        "color": "#0F172A",
+                        "size": "xs",
+                        "flex": 1,
+                        "wrap": true,
+                        "maxLines": 2
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "separator",
+                "color": "#E2E8F0",
+                "margin": "md"
+              },
+              {
+                "type": "box",
+                "layout": "vertical",
+                "margin": "md",
+                "contents": [
+                  {
+                    "type": "text",
+                    "text": "Member 4",
+                    "color": "#0F172A",
+                    "weight": "bold",
+                    "size": "sm",
+                    "wrap": true,
+                    "maxLines": 2
+                  },
+                  {
+                    "type": "box",
+                    "layout": "horizontal",
+                    "spacing": "md",
+                    "margin": "sm",
+                    "contents": [
+                      {
+                        "type": "box",
+                        "layout": "vertical",
+                        "width": "84px",
+                        "flex": 0,
+                        "contents": [
+                          {
+                            "type": "text",
+                            "text": "08:00 - 09:30",
+                            "color": "#64748B",
+                            "size": "xs"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "text",
+                        "text": "งานตัวอย่าง 4 (08:00)",
+                        "color": "#0F172A",
+                        "size": "xs",
+                        "flex": 1,
+                        "wrap": true,
+                        "maxLines": 2
+                      }
+                    ]
+                  },
+                  {
+                    "type": "box",
+                    "layout": "horizontal",
+                    "spacing": "md",
+                    "margin": "sm",
+                    "contents": [
+                      {
+                        "type": "box",
+                        "layout": "vertical",
+                        "width": "84px",
+                        "flex": 0,
+                        "contents": [
+                          {
+                            "type": "text",
+                            "text": "10:00 - 12:00",
+                            "color": "#64748B",
+                            "size": "xs"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "text",
+                        "text": "งานตัวอย่าง 4 (10:00)",
+                        "color": "#0F172A",
+                        "size": "xs",
+                        "flex": 1,
+                        "wrap": true,
+                        "maxLines": 2
+                      }
+                    ]
+                  },
+                  {
+                    "type": "box",
+                    "layout": "horizontal",
+                    "spacing": "md",
+                    "margin": "sm",
+                    "contents": [
+                      {
+                        "type": "box",
+                        "layout": "vertical",
+                        "width": "84px",
+                        "flex": 0,
+                        "contents": [
+                          {
+                            "type": "text",
+                            "text": "13:00 - 14:30",
+                            "color": "#64748B",
+                            "size": "xs"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "text",
+                        "text": "งานตัวอย่าง 4 (13:00)",
+                        "color": "#0F172A",
+                        "size": "xs",
+                        "flex": 1,
+                        "wrap": true,
+                        "maxLines": 2
+                      }
+                    ]
+                  },
+                  {
+                    "type": "box",
+                    "layout": "horizontal",
+                    "spacing": "md",
+                    "margin": "sm",
+                    "contents": [
+                      {
+                        "type": "box",
+                        "layout": "vertical",
+                        "width": "84px",
+                        "flex": 0,
+                        "contents": [
+                          {
+                            "type": "text",
+                            "text": "15:00 - 17:00",
+                            "color": "#64748B",
+                            "size": "xs"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "text",
+                        "text": "งานตัวอย่าง 4 (15:00)",
+                        "color": "#0F172A",
+                        "size": "xs",
+                        "flex": 1,
+                        "wrap": true,
+                        "maxLines": 2
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "separator",
+                "color": "#E2E8F0",
+                "margin": "md"
+              },
+              {
+                "type": "box",
+                "layout": "vertical",
+                "margin": "md",
+                "contents": [
+                  {
+                    "type": "text",
+                    "text": "Member 5",
+                    "color": "#0F172A",
+                    "weight": "bold",
+                    "size": "sm",
+                    "wrap": true,
+                    "maxLines": 2
+                  },
+                  {
+                    "type": "box",
+                    "layout": "horizontal",
+                    "spacing": "md",
+                    "margin": "sm",
+                    "contents": [
+                      {
+                        "type": "box",
+                        "layout": "vertical",
+                        "width": "84px",
+                        "flex": 0,
+                        "contents": [
+                          {
+                            "type": "text",
+                            "text": "08:00 - 09:30",
+                            "color": "#64748B",
+                            "size": "xs"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "text",
+                        "text": "งานตัวอย่าง 5 (08:00)",
+                        "color": "#0F172A",
+                        "size": "xs",
+                        "flex": 1,
+                        "wrap": true,
+                        "maxLines": 2
+                      }
+                    ]
+                  },
+                  {
+                    "type": "box",
+                    "layout": "horizontal",
+                    "spacing": "md",
+                    "margin": "sm",
+                    "contents": [
+                      {
+                        "type": "box",
+                        "layout": "vertical",
+                        "width": "84px",
+                        "flex": 0,
+                        "contents": [
+                          {
+                            "type": "text",
+                            "text": "10:00 - 12:00",
+                            "color": "#64748B",
+                            "size": "xs"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "text",
+                        "text": "งานตัวอย่าง 5 (10:00)",
+                        "color": "#0F172A",
+                        "size": "xs",
+                        "flex": 1,
+                        "wrap": true,
+                        "maxLines": 2
+                      }
+                    ]
+                  },
+                  {
+                    "type": "box",
+                    "layout": "horizontal",
+                    "spacing": "md",
+                    "margin": "sm",
+                    "contents": [
+                      {
+                        "type": "box",
+                        "layout": "vertical",
+                        "width": "84px",
+                        "flex": 0,
+                        "contents": [
+                          {
+                            "type": "text",
+                            "text": "13:00 - 14:30",
+                            "color": "#64748B",
+                            "size": "xs"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "text",
+                        "text": "งานตัวอย่าง 5 (13:00)",
+                        "color": "#0F172A",
+                        "size": "xs",
+                        "flex": 1,
+                        "wrap": true,
+                        "maxLines": 2
+                      }
+                    ]
+                  },
+                  {
+                    "type": "box",
+                    "layout": "horizontal",
+                    "spacing": "md",
+                    "margin": "sm",
+                    "contents": [
+                      {
+                        "type": "box",
+                        "layout": "vertical",
+                        "width": "84px",
+                        "flex": 0,
+                        "contents": [
+                          {
+                            "type": "text",
+                            "text": "15:00 - 17:00",
+                            "color": "#64748B",
+                            "size": "xs"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "text",
+                        "text": "งานตัวอย่าง 5 (15:00)",
+                        "color": "#0F172A",
+                        "size": "xs",
+                        "flex": 1,
+                        "wrap": true,
+                        "maxLines": 2
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "text": "+12 more — open Work Plan to see all",
+                "color": "#64748B",
+                "size": "xs",
+                "wrap": true,
+                "maxLines": 2,
+                "margin": "lg",
+                "align": "start"
+              }
+            ]
+          }
+        ]
+      },
+      "footer": {
+        "type": "box",
+        "layout": "vertical",
+        "backgroundColor": "#FFFFFF",
+        "paddingAll": "16px",
+        "paddingTop": "0px",
+        "contents": [
+          {
+            "type": "button",
+            "style": "primary",
+            "color": "#EA580C",
+            "height": "sm",
+            "action": {
+              "type": "uri",
+              "label": "View Work Plan",
+              "uri": "https://example.com/line-fixture"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "event": "DAILY_WORK_PLAN",
+  "data": {
+    "date": "2026-12-09",
+    "plans": [],
+    "actionUrl": "https://example.com/line-fixture"
+  },
+  "message": {
+    "type": "flex",
+    "altText": "Daily Work Plan · 9 Dec 2026 · no plans",
+    "contents": {
+      "type": "bubble",
+      "size": "mega",
+      "header": {
+        "type": "box",
+        "layout": "vertical",
+        "backgroundColor": "#0D1B2A",
+        "paddingAll": "16px",
+        "contents": [
+          {
+            "type": "text",
+            "text": "Daily Work Plan",
+            "color": "#FFFFFF",
+            "weight": "bold",
+            "size": "md",
+            "wrap": true,
+            "maxLines": 2
+          },
+          {
+            "type": "text",
+            "text": "Wednesday, 9 December 2026",
+            "color": "#FDBA74",
+            "size": "xs",
+            "wrap": true,
+            "maxLines": 2,
+            "margin": "xs"
+          }
+        ]
+      },
+      "body": {
+        "type": "box",
+        "layout": "vertical",
+        "backgroundColor": "#FFFFFF",
+        "paddingAll": "16px",
+        "spacing": "lg",
+        "contents": [
+          {
+            "type": "box",
+            "layout": "vertical",
+            "contents": [
+              {
+                "type": "text",
+                "text": "No work planned for this day",
+                "color": "#64748B",
+                "size": "xs",
+                "wrap": true,
+                "maxLines": 2,
+                "margin": "none",
+                "align": "start"
+              }
+            ]
+          }
+        ]
+      },
+      "footer": {
+        "type": "box",
+        "layout": "vertical",
+        "backgroundColor": "#FFFFFF",
+        "paddingAll": "16px",
+        "paddingTop": "0px",
+        "contents": [
+          {
+            "type": "button",
+            "style": "primary",
+            "color": "#EA580C",
+            "height": "sm",
+            "action": {
+              "type": "uri",
+              "label": "View Work Plan",
+              "uri": "https://example.com/line-fixture"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
