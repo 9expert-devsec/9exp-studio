@@ -1,0 +1,363 @@
+{
+  "event": "DAILY_WORK_PLAN",
+  "data": {
+    "date": "2026-12-09",
+    "plans": [
+      {
+        "memberId": "member-001",
+        "memberName": "Editor A",
+        "taskName": "ตัดต่อคลิป Highlight",
+        "startTime": "13:00",
+        "endTime": "16:00"
+      },
+      {
+        "memberId": "member-001",
+        "memberName": "Editor A",
+        "taskName": "ตัดต่อคลิปโปรโมท Powerverse",
+        "startTime": "09:00",
+        "endTime": "12:00"
+      },
+      {
+        "memberId": "member-006",
+        "memberName": "Graphic A",
+        "taskName": "ภาพโปรโมทหลักสูตร",
+        "startTime": "09:00",
+        "endTime": "12:00"
+      },
+      {
+        "memberId": "member-006",
+        "memberName": "Graphic A",
+        "taskName": "Thumbnail Powerverse",
+        "startTime": "13:00",
+        "endTime": "16:00"
+      },
+      {
+        "memberId": "member-007",
+        "memberName": "Publisher A",
+        "taskName": "เตรียม Caption",
+        "startTime": "13:00",
+        "endTime": "16:00"
+      },
+      {
+        "memberId": "member-007",
+        "memberName": "Publisher A",
+        "taskName": "เตรียม Caption",
+        "startTime": "10:00",
+        "endTime": "12:00"
+      }
+    ],
+    "actionUrl": "https://example.com/line-fixture"
+  },
+  "message": {
+    "type": "flex",
+    "altText": "Daily Work Plan · 9 Dec 2026 · 6 plans, 3 members",
+    "contents": {
+      "type": "bubble",
+      "size": "mega",
+      "header": {
+        "type": "box",
+        "layout": "vertical",
+        "backgroundColor": "#0D1B2A",
+        "paddingAll": "16px",
+        "contents": [
+          {
+            "type": "text",
+            "text": "Daily Work Plan",
+            "color": "#FFFFFF",
+            "weight": "bold",
+            "size": "md",
+            "wrap": true,
+            "maxLines": 2
+          },
+          {
+            "type": "text",
+            "text": "Wednesday, 9 December 2026",
+            "color": "#FDBA74",
+            "size": "xs",
+            "wrap": true,
+            "maxLines": 2,
+            "margin": "xs"
+          }
+        ]
+      },
+      "body": {
+        "type": "box",
+        "layout": "vertical",
+        "backgroundColor": "#FFFFFF",
+        "paddingAll": "16px",
+        "spacing": "lg",
+        "contents": [
+          {
+            "type": "box",
+            "layout": "vertical",
+            "contents": [
+              {
+                "type": "box",
+                "layout": "vertical",
+                "contents": [
+                  {
+                    "type": "text",
+                    "text": "Editor A",
+                    "color": "#0F172A",
+                    "weight": "bold",
+                    "size": "sm",
+                    "wrap": true,
+                    "maxLines": 2
+                  },
+                  {
+                    "type": "box",
+                    "layout": "horizontal",
+                    "spacing": "md",
+                    "margin": "sm",
+                    "contents": [
+                      {
+                        "type": "box",
+                        "layout": "vertical",
+                        "width": "84px",
+                        "flex": 0,
+                        "contents": [
+                          {
+                            "type": "text",
+                            "text": "09:00 - 12:00",
+                            "color": "#64748B",
+                            "size": "xs"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "text",
+                        "text": "ตัดต่อคลิปโปรโมท Powerverse",
+                        "color": "#0F172A",
+                        "size": "xs",
+                        "flex": 1,
+                        "wrap": true,
+                        "maxLines": 2
+                      }
+                    ]
+                  },
+                  {
+                    "type": "box",
+                    "layout": "horizontal",
+                    "spacing": "md",
+                    "margin": "sm",
+                    "contents": [
+                      {
+                        "type": "box",
+                        "layout": "vertical",
+                        "width": "84px",
+                        "flex": 0,
+                        "contents": [
+                          {
+                            "type": "text",
+                            "text": "13:00 - 16:00",
+                            "color": "#64748B",
+                            "size": "xs"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "text",
+                        "text": "ตัดต่อคลิป Highlight",
+                        "color": "#0F172A",
+                        "size": "xs",
+                        "flex": 1,
+                        "wrap": true,
+                        "maxLines": 2
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "separator",
+                "color": "#E2E8F0",
+                "margin": "md"
+              },
+              {
+                "type": "box",
+                "layout": "vertical",
+                "margin": "md",
+                "contents": [
+                  {
+                    "type": "text",
+                    "text": "Graphic A",
+                    "color": "#0F172A",
+                    "weight": "bold",
+                    "size": "sm",
+                    "wrap": true,
+                    "maxLines": 2
+                  },
+                  {
+                    "type": "box",
+                    "layout": "horizontal",
+                    "spacing": "md",
+                    "margin": "sm",
+                    "contents": [
+                      {
+                        "type": "box",
+                        "layout": "vertical",
+                        "width": "84px",
+                        "flex": 0,
+                        "contents": [
+                          {
+                            "type": "text",
+                            "text": "09:00 - 12:00",
+                            "color": "#64748B",
+                            "size": "xs"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "text",
+                        "text": "ภาพโปรโมทหลักสูตร",
+                        "color": "#0F172A",
+                        "size": "xs",
+                        "flex": 1,
+                        "wrap": true,
+                        "maxLines": 2
+                      }
+                    ]
+                  },
+                  {
+                    "type": "box",
+                    "layout": "horizontal",
+                    "spacing": "md",
+                    "margin": "sm",
+                    "contents": [
+                      {
+                        "type": "box",
+                        "layout": "vertical",
+                        "width": "84px",
+                        "flex": 0,
+                        "contents": [
+                          {
+                            "type": "text",
+                            "text": "13:00 - 16:00",
+                            "color": "#64748B",
+                            "size": "xs"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "text",
+                        "text": "Thumbnail Powerverse",
+                        "color": "#0F172A",
+                        "size": "xs",
+                        "flex": 1,
+                        "wrap": true,
+                        "maxLines": 2
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "separator",
+                "color": "#E2E8F0",
+                "margin": "md"
+              },
+              {
+                "type": "box",
+                "layout": "vertical",
+                "margin": "md",
+                "contents": [
+                  {
+                    "type": "text",
+                    "text": "Publisher A",
+                    "color": "#0F172A",
+                    "weight": "bold",
+                    "size": "sm",
+                    "wrap": true,
+                    "maxLines": 2
+                  },
+                  {
+                    "type": "box",
+                    "layout": "horizontal",
+                    "spacing": "md",
+                    "margin": "sm",
+                    "contents": [
+                      {
+                        "type": "box",
+                        "layout": "vertical",
+                        "width": "84px",
+                        "flex": 0,
+                        "contents": [
+                          {
+                            "type": "text",
+                            "text": "10:00 - 12:00",
+                            "color": "#64748B",
+                            "size": "xs"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "text",
+                        "text": "เตรียม Caption",
+                        "color": "#0F172A",
+                        "size": "xs",
+                        "flex": 1,
+                        "wrap": true,
+                        "maxLines": 2
+                      }
+                    ]
+                  },
+                  {
+                    "type": "box",
+                    "layout": "horizontal",
+                    "spacing": "md",
+                    "margin": "sm",
+                    "contents": [
+                      {
+                        "type": "box",
+                        "layout": "vertical",
+                        "width": "84px",
+                        "flex": 0,
+                        "contents": [
+                          {
+                            "type": "text",
+                            "text": "13:00 - 16:00",
+                            "color": "#64748B",
+                            "size": "xs"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "text",
+                        "text": "เตรียม Caption",
+                        "color": "#0F172A",
+                        "size": "xs",
+                        "flex": 1,
+                        "wrap": true,
+                        "maxLines": 2
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "footer": {
+        "type": "box",
+        "layout": "vertical",
+        "backgroundColor": "#FFFFFF",
+        "paddingAll": "16px",
+        "paddingTop": "0px",
+        "contents": [
+          {
+            "type": "button",
+            "style": "primary",
+            "color": "#EA580C",
+            "height": "sm",
+            "action": {
+              "type": "uri",
+              "label": "View Work Plan",
+              "uri": "https://example.com/line-fixture"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

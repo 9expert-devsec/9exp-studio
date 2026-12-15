@@ -1,0 +1,240 @@
+{
+  "event": "TASK_ASSIGNED",
+  "data": {
+    "task": {
+      "id": "task-001",
+      "name": "ตัดต่อคลิปโปรโมท Powerverse ฉบับเต็มสำหรับเปิดตัวคอร์สใหม่ พร้อมใส่ซับไตเติลภาษาไทยและอังกฤษ ปรับโทนสีให้ตรงกับแบรนด์ และทำเวอร์ชันสั้นสำหรับโซเชียลมีเดียทุกช่องทาง ตัดต่อคลิปโปรโมท Powerverse ฉบับเต็มสำหรับเปิดตัวคอร์สใหม่ พร้อมใส่ซับไตเติลภาษาไทยและอังกฤษ ปรับโทนสีให้ตรงกับแบรนด์ และทำเวอร์ชันสั้นสำหรับโซเชียลมีเดียทุกช่องทาง ตัดต่อคลิปโปรโมท Powerverse ฉบับเต็มสำหรับเปิดตัวคอร์สใหม่ พร้อมใส่ซับไตเติลภาษาไทยและอังกฤษ ปรับโทนสีให้ตรงกับแบรนด์ และทำเวอร์ชันสั้นสำหรับโซเชียลมีเดียทุกช่องทาง ตัดต่อคลิปโปรโมท Powerverse ฉบับเต็มสำหรับเปิดตัวคอร์สใหม่ พร้อมใส่ซับไตเติลภาษาไทยและอังกฤษ ปรับโทนสีให้ตรงกับแบรนด์ และทำเวอร์ชันสั้นสำหรับโซเชียลมีเดียทุกช่องทาง ",
+      "type": "VIDEO_EDITING",
+      "projectName": "Powerverse",
+      "dueDate": "2026-12-15"
+    },
+    "assignedBy": {
+      "id": "member-002",
+      "name": "Manager A",
+      "avatarUrl": null
+    },
+    "assignee": {
+      "id": "member-001",
+      "name": "Editor A",
+      "avatarUrl": null
+    },
+    "actionUrl": "https://example.com/line-fixture"
+  },
+  "message": {
+    "type": "flex",
+    "altText": "Task Assigned: ตัดต่อคลิปโปรโมท Powerverse ฉบับเต็มสำหรับเปิดตัวคอร์สใหม่ พร้อมใส่ซับไตเติลภาษาไทยและอังกฤษ ปรับโทนสีให้ตรงกับแบรนด์ และทำเวอร์ชันสั้นสำหรับโซเชียลมีเดียทุกช่องทาง ตัดต่อคลิปโปรโมท Powerverse ฉบับเต็มสำหรับเปิดตัวคอร์สใหม่ พร้อมใส่ซับไตเติลภาษาไทยและอังกฤษ ปรับโทนสีให้ตรงกับแบรนด์ และทำเวอร์ชันสั้นสำหรับโซเชียลมีเดียทุกช่องทาง ตัดต่อคลิปโปรโมท Powerverse ฉบับเต็มสำหรับเปิดตัวคอร์ส…",
+    "contents": {
+      "type": "bubble",
+      "size": "mega",
+      "header": {
+        "type": "box",
+        "layout": "vertical",
+        "backgroundColor": "#0D1B2A",
+        "paddingAll": "16px",
+        "contents": [
+          {
+            "type": "text",
+            "text": "Task Assigned",
+            "color": "#FFFFFF",
+            "weight": "bold",
+            "size": "md",
+            "wrap": true,
+            "maxLines": 2
+          }
+        ]
+      },
+      "body": {
+        "type": "box",
+        "layout": "vertical",
+        "backgroundColor": "#FFFFFF",
+        "paddingAll": "16px",
+        "spacing": "lg",
+        "contents": [
+          {
+            "type": "box",
+            "layout": "horizontal",
+            "alignItems": "center",
+            "spacing": "sm",
+            "contents": [
+              {
+                "type": "box",
+                "layout": "vertical",
+                "flex": 1,
+                "alignItems": "center",
+                "spacing": "xs",
+                "contents": [
+                  {
+                    "type": "box",
+                    "layout": "vertical",
+                    "width": "44px",
+                    "height": "44px",
+                    "cornerRadius": "22px",
+                    "backgroundColor": "#E2E8F0",
+                    "justifyContent": "center",
+                    "alignItems": "center",
+                    "contents": [
+                      {
+                        "type": "text",
+                        "text": "MA",
+                        "color": "#64748B",
+                        "size": "md",
+                        "align": "center",
+                        "gravity": "center"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "Manager A",
+                    "color": "#0F172A",
+                    "weight": "bold",
+                    "size": "sm",
+                    "align": "center",
+                    "wrap": true,
+                    "maxLines": 2,
+                    "margin": "sm"
+                  },
+                  {
+                    "type": "text",
+                    "text": "Assigned by",
+                    "color": "#64748B",
+                    "size": "xxs",
+                    "align": "center",
+                    "wrap": true,
+                    "maxLines": 1
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "text": "→",
+                "color": "#64748B",
+                "size": "xl",
+                "flex": 0,
+                "align": "center",
+                "gravity": "center"
+              },
+              {
+                "type": "box",
+                "layout": "vertical",
+                "flex": 1,
+                "alignItems": "center",
+                "spacing": "xs",
+                "contents": [
+                  {
+                    "type": "box",
+                    "layout": "vertical",
+                    "width": "44px",
+                    "height": "44px",
+                    "cornerRadius": "22px",
+                    "backgroundColor": "#FFEDD5",
+                    "justifyContent": "center",
+                    "alignItems": "center",
+                    "contents": [
+                      {
+                        "type": "text",
+                        "text": "EA",
+                        "color": "#EA580C",
+                        "size": "md",
+                        "align": "center",
+                        "gravity": "center"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "Editor A",
+                    "color": "#EA580C",
+                    "weight": "bold",
+                    "size": "sm",
+                    "align": "center",
+                    "wrap": true,
+                    "maxLines": 2,
+                    "margin": "sm"
+                  },
+                  {
+                    "type": "text",
+                    "text": "Assignee",
+                    "color": "#64748B",
+                    "size": "xxs",
+                    "align": "center",
+                    "wrap": true,
+                    "maxLines": 1
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "box",
+            "layout": "vertical",
+            "backgroundColor": "#F8FAFC",
+            "cornerRadius": "8px",
+            "paddingAll": "12px",
+            "contents": [
+              {
+                "type": "text",
+                "text": "VIDEO EDITING",
+                "color": "#64748B",
+                "size": "xxs",
+                "wrap": true,
+                "maxLines": 1
+              },
+              {
+                "type": "text",
+                "text": "ตัดต่อคลิปโปรโมท Powerverse ฉบับเต็มสำหรับเปิดตัวคอร์สใหม่ พร้อมใส่ซับไตเติลภาษาไทยและอังกฤษ ปรับโทนสีให้ตรงกับแบรนด์ และทำเวอร์ชันสั้นสำหรับโซเชียลมีเดียทุกช่องทาง ตัดต่อคลิปโปรโมท Powerverse ฉบับเต็มสำหรับเปิดตัวคอร์สใหม่ พร้อมใส่ซับไตเติลภาษาไทยและอังกฤษ ปรับโทนสีให้ตรงกับแบรนด์ และทำเวอร์ชันสั้นสำหรับโซเชียลมีเดียทุกช่องทาง ตัดต่อคลิปโปรโมท Powerverse ฉบับเต็มสำหรับเปิดตัวคอร์สใหม่ พร้อมใส่ซับไตเติลภาษาไทยและอังกฤษ ปรับโทนสีให้ตรงกับแบรนด์ และทำเวอร์ชันสั้นสำหรับโซเชียลมีเดียทุกช่องทาง ตัดต่อคลิปโปรโมท Powerverse ฉบับเต็มสำหรับเปิดตัวคอร์สใหม่ พร้อมใส่ซับไตเติลภาษาไทยและอังกฤษ ปรับโทนสีให้ตรงกับแบรนด์ และทำเวอร์ชันสั้นสำหรับโซเชียลมีเดียทุกช่องทาง",
+                "color": "#0F172A",
+                "weight": "bold",
+                "size": "md",
+                "wrap": true,
+                "maxLines": 3,
+                "margin": "sm"
+              },
+              {
+                "type": "text",
+                "text": "Project: Powerverse",
+                "color": "#64748B",
+                "size": "xs",
+                "wrap": true,
+                "maxLines": 2,
+                "margin": "sm"
+              },
+              {
+                "type": "separator",
+                "color": "#E2E8F0",
+                "margin": "md"
+              },
+              {
+                "type": "text",
+                "text": "Due 15 Dec 2026",
+                "color": "#0F172A",
+                "size": "xs",
+                "margin": "md"
+              }
+            ]
+          }
+        ]
+      },
+      "footer": {
+        "type": "box",
+        "layout": "vertical",
+        "backgroundColor": "#FFFFFF",
+        "paddingAll": "16px",
+        "paddingTop": "0px",
+        "contents": [
+          {
+            "type": "button",
+            "style": "primary",
+            "color": "#EA580C",
+            "height": "sm",
+            "action": {
+              "type": "uri",
+              "label": "View Task",
+              "uri": "https://example.com/line-fixture"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

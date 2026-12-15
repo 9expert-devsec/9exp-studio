@@ -1,0 +1,294 @@
+{
+  "event": "REVIEW_RESUBMITTED",
+  "data": {
+    "task": {
+      "id": "task-001",
+      "name": "ตัดต่อคลิปโปรโมท Powerverse",
+      "type": "VIDEO_EDITING",
+      "projectName": "Powerverse"
+    },
+    "version": 2,
+    "submittedBy": {
+      "id": "member-001",
+      "name": "Editor A",
+      "avatarUrl": null
+    },
+    "sections": [
+      {
+        "type": "PRESENT",
+        "reviewer": {
+          "id": "member-003",
+          "name": "Reviewer A",
+          "avatarUrl": null
+        },
+        "status": "PASSED"
+      },
+      {
+        "type": "VIDEO",
+        "reviewer": {
+          "id": "member-004",
+          "name": "Reviewer B",
+          "avatarUrl": null
+        },
+        "status": "PENDING"
+      }
+    ],
+    "actionUrl": "https://example.com/line-fixture"
+  },
+  "message": {
+    "type": "flex",
+    "altText": "Review Resubmitted: ตัดต่อคลิปโปรโมท Powerverse (V.02) → Reviewer B",
+    "contents": {
+      "type": "bubble",
+      "size": "mega",
+      "header": {
+        "type": "box",
+        "layout": "vertical",
+        "backgroundColor": "#0D1B2A",
+        "paddingAll": "16px",
+        "contents": [
+          {
+            "type": "text",
+            "text": "Review Resubmitted",
+            "color": "#FFFFFF",
+            "weight": "bold",
+            "size": "md",
+            "wrap": true,
+            "maxLines": 2
+          }
+        ]
+      },
+      "body": {
+        "type": "box",
+        "layout": "vertical",
+        "backgroundColor": "#FFFFFF",
+        "paddingAll": "16px",
+        "spacing": "lg",
+        "contents": [
+          {
+            "type": "box",
+            "layout": "horizontal",
+            "alignItems": "center",
+            "spacing": "sm",
+            "contents": [
+              {
+                "type": "box",
+                "layout": "vertical",
+                "flex": 1,
+                "alignItems": "center",
+                "spacing": "xs",
+                "contents": [
+                  {
+                    "type": "box",
+                    "layout": "vertical",
+                    "width": "44px",
+                    "height": "44px",
+                    "cornerRadius": "22px",
+                    "backgroundColor": "#E2E8F0",
+                    "justifyContent": "center",
+                    "alignItems": "center",
+                    "contents": [
+                      {
+                        "type": "text",
+                        "text": "EA",
+                        "color": "#64748B",
+                        "size": "md",
+                        "align": "center",
+                        "gravity": "center"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "Editor A",
+                    "color": "#0F172A",
+                    "weight": "bold",
+                    "size": "sm",
+                    "align": "center",
+                    "wrap": true,
+                    "maxLines": 2,
+                    "margin": "sm"
+                  },
+                  {
+                    "type": "text",
+                    "text": "Submitted by",
+                    "color": "#64748B",
+                    "size": "xxs",
+                    "align": "center",
+                    "wrap": true,
+                    "maxLines": 1
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "text": "→",
+                "color": "#64748B",
+                "size": "xl",
+                "flex": 0,
+                "align": "center",
+                "gravity": "center"
+              },
+              {
+                "type": "box",
+                "layout": "vertical",
+                "flex": 1,
+                "alignItems": "center",
+                "spacing": "xs",
+                "contents": [
+                  {
+                    "type": "box",
+                    "layout": "vertical",
+                    "width": "44px",
+                    "height": "44px",
+                    "cornerRadius": "22px",
+                    "backgroundColor": "#FFEDD5",
+                    "justifyContent": "center",
+                    "alignItems": "center",
+                    "contents": [
+                      {
+                        "type": "text",
+                        "text": "RB",
+                        "color": "#EA580C",
+                        "size": "md",
+                        "align": "center",
+                        "gravity": "center"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "Reviewer B",
+                    "color": "#EA580C",
+                    "weight": "bold",
+                    "size": "sm",
+                    "align": "center",
+                    "wrap": true,
+                    "maxLines": 2,
+                    "margin": "sm"
+                  },
+                  {
+                    "type": "text",
+                    "text": "Video",
+                    "color": "#64748B",
+                    "size": "xxs",
+                    "align": "center",
+                    "wrap": true,
+                    "maxLines": 1
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "box",
+            "layout": "vertical",
+            "backgroundColor": "#F8FAFC",
+            "cornerRadius": "8px",
+            "paddingAll": "12px",
+            "contents": [
+              {
+                "type": "text",
+                "text": "VIDEO EDITING • V.02",
+                "color": "#64748B",
+                "size": "xxs",
+                "wrap": true,
+                "maxLines": 1
+              },
+              {
+                "type": "text",
+                "text": "ตัดต่อคลิปโปรโมท Powerverse",
+                "color": "#0F172A",
+                "weight": "bold",
+                "size": "md",
+                "wrap": true,
+                "maxLines": 3,
+                "margin": "sm"
+              },
+              {
+                "type": "text",
+                "text": "Project: Powerverse",
+                "color": "#64748B",
+                "size": "xs",
+                "wrap": true,
+                "maxLines": 2,
+                "margin": "sm"
+              }
+            ]
+          },
+          {
+            "type": "box",
+            "layout": "vertical",
+            "spacing": "sm",
+            "contents": [
+              {
+                "type": "box",
+                "layout": "horizontal",
+                "contents": [
+                  {
+                    "type": "text",
+                    "text": "Present",
+                    "color": "#64748B",
+                    "size": "sm",
+                    "flex": 1
+                  },
+                  {
+                    "type": "text",
+                    "text": "Approved",
+                    "color": "#16A34A",
+                    "size": "sm",
+                    "weight": "bold",
+                    "align": "end",
+                    "flex": 1
+                  }
+                ]
+              },
+              {
+                "type": "box",
+                "layout": "horizontal",
+                "contents": [
+                  {
+                    "type": "text",
+                    "text": "Video",
+                    "color": "#64748B",
+                    "size": "sm",
+                    "flex": 1
+                  },
+                  {
+                    "type": "text",
+                    "text": "Re-review",
+                    "color": "#EA580C",
+                    "size": "sm",
+                    "weight": "bold",
+                    "align": "end",
+                    "flex": 1
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "footer": {
+        "type": "box",
+        "layout": "vertical",
+        "backgroundColor": "#FFFFFF",
+        "paddingAll": "16px",
+        "paddingTop": "0px",
+        "contents": [
+          {
+            "type": "button",
+            "style": "primary",
+            "color": "#EA580C",
+            "height": "sm",
+            "action": {
+              "type": "uri",
+              "label": "Review Video",
+              "uri": "https://example.com/line-fixture"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
