@@ -23,6 +23,8 @@ export const VERDICT_CHIP = {
   pending: { text: "🕒 รอตรวจ", tone: "bg-track text-fg-muted" },
 };
 
+const CARRIED_CHIP = { text: "ผ่านจากรอบก่อน", tone: "bg-track text-fg-muted" };
+
 export const Chip = ({ c, className = "" }) => (
   <span className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ${c.tone} ${className}`}>{c.text}</span>
 );
@@ -41,6 +43,7 @@ export default function SectionReviewCard({ s, total, ids, interactive = false, 
   const border = deciding ? "border-brand-500" : s.verdict === "fail" ? "border-warning" : "border-line";
   const when =
     s.verdict === "pending" ? (s.assignedAtLabel ? `มอบหมาย ${s.assignedAtLabel}` : "") : s.decidedAtLabel ? `ตรวจเมื่อ ${s.decidedAtLabel}` : "";
+  const round = s.carriedOver && s.decidedRound ? ` · รอบ ${s.decidedRound}` : "";
   return (
     <section id={interactive ? `${idPrefix}-card-${s.key}` : undefined} aria-label={`${s.label} review`} className={`rounded-[14px] border-2 p-3.5 ${border}`}>
       <div className="flex items-start gap-3">
@@ -59,11 +62,19 @@ export default function SectionReviewCard({ s, total, ids, interactive = false, 
           <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-fg-muted">
             {s.reviewer && <Avatar name={s.reviewer.name} url={s.reviewer.avatarUrl} size={18} />}
             <span>{s.reviewer?.name ?? "ไม่มี Reviewer"}</span>
-            {when && <span>· {when}</span>}
+            {when && (
+              <span>
+                · {when}
+                {round}
+              </span>
+            )}
             {s.onBehalf && s.decidedByName && <span>(ตรวจแทนโดย {s.decidedByName})</span>}
           </p>
         </div>
-        <Chip c={VERDICT_CHIP[s.verdict] ?? VERDICT_CHIP.pending} />
+        <div className="flex shrink-0 items-center gap-1.5 max-sm:flex-col-reverse max-sm:items-end">
+          {s.carriedOver && <Chip c={CARRIED_CHIP} />}
+          <Chip c={VERDICT_CHIP[s.verdict] ?? VERDICT_CHIP.pending} />
+        </div>
       </div>
       {s.feedback && (
         <div className={`mt-3 rounded-[10px] px-3 py-2.5 ${s.verdict === "fail" ? "bg-warning/10" : "bg-card-inset"}`}>

@@ -7,7 +7,7 @@
 
 import { useRouter } from "next/navigation";
 import SectionReviewCard from "@/components/review/SectionReviewCard";
-import { staysOnItem } from "@/lib/tasks/reviewQueue";
+import { nextNote, staysOnItem } from "@/lib/tasks/reviewQueue";
 
 /**
  * @param {{ sections: object[], ids: { projectId: string, contentId: string, taskId: string, cycleId: string },
@@ -15,6 +15,7 @@ import { staysOnItem } from "@/lib/tasks/reviewQueue";
  */
 export default function QueueSections({ sections, ids, stayHref, nextHref, nextTitle }) {
   const router = useRouter();
+  const note = nextNote(sections, nextTitle);
   const onSaved = (result) => router.replace(staysOnItem(sections, result) ? stayHref : nextHref, { scroll: false });
   return (
     <>
@@ -25,11 +26,7 @@ export default function QueueSections({ sections, ids, stayHref, nextHref, nextT
           </li>
         ))}
       </ul>
-      {sections.some((s) => s.decide) && (
-        <p className="text-xs text-fg-muted">
-          {nextTitle ? `บันทึกแล้วเลื่อนไปงานถัดไป (${nextTitle})` : "บันทึกแล้วจะไม่มีงานรอตรวจถัดไป"} · ผลจะขึ้นใน Activity ของ Task
-        </p>
-      )}
+      {note && <p className="text-xs text-fg-muted">{note} · ผลจะขึ้นใน Activity ของ Task</p>}
     </>
   );
 }
