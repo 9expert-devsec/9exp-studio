@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useSyncExternalStore } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { isOwnDialogEvent, useCloseWhenHidden } from "./dialogLifecycle";
 import { X } from "lucide-react";
@@ -33,8 +33,41 @@ const noSubscribe = () => () => {};
 /** true on the client after hydration (the server / hydration render keeps the dialog in place, closed). */
 const useMounted = () => useSyncExternalStore(noSubscribe, () => true, () => false);
 
+/**
+ * While the on-screen keyboard is open: styles that keep the whole dialog above it
+ * (dvh does not shrink for the keyboard). undefined otherwise, or when not `enabled`.
+ */
+function useAboveKeyboard(enabled) {
+  const [style, setStyle] = useState(undefined);
+  useEffect(() => {
+    const v = enabled ? window.visualViewport : null;
+    if (!v) return undefined;
+    const update = () => {
+      const inset = Math.round(window.innerHeight - v.height - v.offsetTop);
+      const keyboard = v.scale < 1.05 && window.innerHeight - v.height > 100; // not a pinch zoom or browser bars
+      setStyle(keyboard ? { marginBottom: Math.max(0, inset), maxHeight: Math.round(v.height) - 12 } : undefined);
+    };
+    update();
+    v.addEventListener("resize", update);
+    v.addEventListener("scroll", update);
+    return () => {
+      v.removeEventListener("resize", update);
+      v.removeEventListener("scroll", update);
+      setStyle(undefined);
+    };
+  }, [enabled]);
+  return style;
+}
+
 // Round 88: `handle` draws the bottom sheet's grab bar on top (< md, decorative).
-export default function Modal({ open, onClose, title, description, closeOnBackdrop = false, size = "sm", handle = false, children }) {
+//
+// scroll="inner" (opt-in): the dialog itself never scrolls. Its header stays put and
+// `children` sit in a flex column that fills the remaining height, so ONE child can
+// own the scroll (`min-h-0 flex-1 overflow-y-auto`); it also stays above the on-screen
+// keyboard. `heightClass` gives such a dialog a stable height instead of fitting its content.
+export default function Modal({ open, onClose, title, description, closeOnBackdrop = false, size = "sm", handle = false, scroll = "dialog", heightClass = "", children }) {
+  const inner = scroll === "inner";
+  const keyboardStyle = useAboveKeyboard(inner && open);
   const ref = useRef(null);
   const mounted = useMounted();
   const silentRef = useCloseWhenHidden(ref, mounted);
@@ -74,12 +107,13 @@ export default function Modal({ open, onClose, title, description, closeOnBackdr
       aria-labelledby={titleId}
       aria-describedby={description ? descId : undefined}
       // Round 86: below md a full-width bottom sheet (rounded top, max 92dvh).
-      className={`m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] ${WIDTH[size] ?? WIDTH.sm} overflow-y-auto rounded-[24px] border border-line bg-card p-0 text-fg shadow-xl backdrop:bg-black/50 max-md:mb-0 max-md:max-h-[92dvh] max-md:w-full max-md:max-w-none max-md:rounded-b-none max-md:border-x-0 max-md:border-b-0`}
+      style={keyboardStyle}
+      className={`m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] ${WIDTH[size] ?? WIDTH.sm} ${inner ? `flex-col overflow-hidden open:flex ${heightClass}` : "overflow-y-auto"} rounded-[24px] border border-line bg-card p-0 text-fg shadow-xl backdrop:bg-black/50 max-md:mb-0 max-md:max-h-[92dvh] max-md:w-full max-md:max-w-none max-md:rounded-b-none max-md:border-x-0 max-md:border-b-0`}
     >
       {open && (
-        <div className="p-6">
+        <div className={inner ? "flex min-h-0 flex-auto flex-col p-6" : "p-6"}>
           {handle && <span aria-hidden="true" className="mx-auto -mt-3 mb-4 block h-1 w-10 rounded-full bg-line md:hidden" />}
-          <div className="mb-5 flex items-start justify-between gap-4">
+          <div className={`mb-5 flex items-start justify-between gap-4${inner ? " shrink-0" : ""}`}>
             <div className="min-w-0">
               <h2 id={titleId} className="text-lg font-semibold">
                 {title}
@@ -99,7 +133,7 @@ export default function Modal({ open, onClose, title, description, closeOnBackdr
               <X className="size-5" aria-hidden="true" />
             </button>
           </div>
-          {children}
+          {inner ? <div className="flex min-h-0 flex-auto flex-col">{children}</div> : children}
         </div>
       )}
     </dialog>

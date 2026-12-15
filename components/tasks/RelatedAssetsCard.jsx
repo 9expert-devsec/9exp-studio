@@ -90,8 +90,9 @@ function AssetPicker({ selected, onApply, onCancel, projectId = "" }) {
   const full = picked.size >= RELATED_ASSETS_MAX;
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="relative">
+    // In a scroll="inner" Modal: only the results list scrolls, everything else stays put.
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
+      <div className="relative shrink-0">
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-fg-muted" aria-hidden="true" />
         <input
           type="search"
@@ -106,7 +107,7 @@ function AssetPicker({ selected, onApply, onCancel, projectId = "" }) {
           data-autofocus
         />
       </div>
-      <div role="group" aria-label="Asset type" className="flex flex-wrap gap-1.5">
+      <div role="group" aria-label="Asset type" className="flex shrink-0 flex-wrap gap-1.5">
         {filters.map((f) => (
           <button
             key={f.key || "all"}
@@ -125,7 +126,13 @@ function AssetPicker({ selected, onApply, onCancel, projectId = "" }) {
       <p aria-live="polite" className="sr-only">
         {result.loading ? "Searching…" : `${result.rows.length} results`}
       </p>
-      <ul aria-label="Results" className="flex max-h-80 flex-col gap-1.5 overflow-y-auto">
+      {/* `relative`: keeps the rows' sr-only text inside this scroll area (it stretched the
+          dialog before). The 12rem minimum is for desktop screens tall enough to hold it;
+          with a phone keyboard open the list shrinks instead, so the footer stays visible. */}
+      <ul
+        aria-label="Results"
+        className="relative flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto overscroll-contain md:[@media(min-height:36rem)]:min-h-48"
+      >
         {result.loading && result.rows.length === 0 ? (
           <li className="flex items-center justify-center gap-2 py-8 text-sm text-fg-muted">
             <Loader2 className="size-4 animate-spin" aria-hidden="true" />
@@ -161,11 +168,12 @@ function AssetPicker({ selected, onApply, onCancel, projectId = "" }) {
         )}
       </ul>
 
-      <div className="flex flex-col-reverse gap-2 border-t border-line-subtle pt-3 sm:flex-row sm:items-center sm:justify-between">
+      {/* One row on phones too: a stacked footer left the list no room above the keyboard. */}
+      <div className="flex shrink-0 items-center justify-between gap-2 border-t border-line-subtle pt-3">
         <p className="text-xs text-fg-muted">
           {picked.size} selected{full ? ` (max ${RELATED_ASSETS_MAX})` : ""}
         </p>
-        <div className="flex flex-col-reverse gap-2 sm:flex-row">
+        <div className="flex shrink-0 gap-2">
           <button type="button" onClick={onCancel} className={buttonClass("secondary")}>
             Cancel
           </button>
@@ -233,7 +241,15 @@ export default function RelatedAssetsCard({ idPrefix, subtitle, assets, setAsset
         </ul>
       )}
       <FieldError id={`${idPrefix}-assets-error`} error={error} />
-      <Modal open={picking} onClose={() => setPicking(false)} title="Select assets" description="Clip, Graphic, Photo or Article tasks from any project.">
+      <Modal
+        open={picking}
+        onClose={() => setPicking(false)}
+        title="Select assets"
+        description="Clip, Graphic, Photo or Article tasks from any project."
+        scroll="inner"
+        // Stable: no jump while results load or the filter changes.
+        heightClass="h-[min(40rem,calc(100dvh-2rem))] max-md:h-[92dvh]"
+      >
         {picking && (
           <AssetPicker
             selected={assets}
