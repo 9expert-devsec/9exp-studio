@@ -1,0 +1,30 @@
+// Make the LINE card fixtures WITH photos (lib/line/__fixtures__/studio/*.json) from Studio
+// itself: photos and the ring are newer than the sandbox, whose own fixtures
+// (scripts/line-make-fixtures.mjs) stay as they are. Run again only after a deliberate
+// change to how photos look, and check the result on a phone.
+//
+// Usage:
+//   node scripts/line-make-photo-fixtures.mjs
+//
+// The people and photo URLs are made up; LINE and the database are never called.
+
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { buildMessage } from "../lib/line/build.js";
+import { personFromUser } from "../lib/line/people.js";
+import { withFromPerson, withMentionedPeople } from "../lib/line/sample.js";
+
+const base = new URL("../lib/line/__fixtures__/", import.meta.url);
+const out = new URL("studio/", base);
+
+const person = (n, name) =>
+  personFromUser({ _id: String(n).repeat(24), name, avatar: { url: `https://res.cloudinary.com/demo/image/upload/v1/9exp-studio/avatars/person-${n}.jpg` } });
+const from = person(1, "Manager A");
+const CASES = { TASK_ASSIGNED: [person(2, "Editor A")], REVIEW_REQUESTED: [person(3, "Reviewer A"), person(4, "Reviewer B")] };
+
+await mkdir(out, { recursive: true });
+for (const [event, people] of Object.entries(CASES)) {
+  const { data: sample } = JSON.parse(await readFile(new URL(`${event}.json`, base), "utf8"));
+  const data = withFromPerson(event, withMentionedPeople(event, sample, people), from);
+  await writeFile(new URL(`${event}.photos.json`, out), `${JSON.stringify({ event, data, message: buildMessage(event, data) }, null, 2)}\n`, "utf8");
+  console.log(`studio/${event}.photos.json`);
+}
