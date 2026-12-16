@@ -26,6 +26,7 @@ import {
   createAccountAction,
   resetPasswordAction,
   removeAccountAvatarAction,
+  setAccountLineAction,
   unlockAccountAction,
   updateAccountAvatarAction,
   updateAccountAction,
@@ -39,7 +40,13 @@ const STATUS = {
 
 const READ_ONLY_TIP = "Only a Super Admin can change this account";
 
-export default function AccountsManager({ accounts, roles, meId, viewerRole }) {
+// Round LINE-02: the LINE user the account is bound to.
+function LineName({ line }) {
+  if (!line.bound) return <span className="text-fg-muted">ยังไม่ผูก</span>;
+  return <span className="text-fg">{line.displayName ?? "ผูกแล้ว"}</span>;
+}
+
+export default function AccountsManager({ accounts, roles, lineMembers, meId, viewerRole }) {
   // Same pure rules the server actions enforce (lib/permissionRules.js). For a
   // manager: superadmin rows are read-only and "superadmin" is not offered in the
   // role pickers. A superadmin viewer sees exactly what they saw before.
@@ -173,6 +180,7 @@ export default function AccountsManager({ accounts, roles, meId, viewerRole }) {
                 <span className={STATUS[a.status].className}>{STATUS[a.status].label}</span>
               </span>
               <p className="text-meta text-fg-muted">Last sign-in: {a.lastLoginLabel || "—"}</p>
+              <p className="truncate text-meta text-fg-muted">LINE: <LineName line={a.line} /></p>
             </div>
             {canManage(a) ? (
               <button
@@ -194,12 +202,13 @@ export default function AccountsManager({ accounts, roles, meId, viewerRole }) {
       <Fab onClick={() => setModal({ type: "add" })} disabled={assignableRoles.length === 0} label="Add Account" />
 
       <div className={`${card} overflow-x-auto max-lg:hidden`}>
-        <table className="w-full min-w-[860px]">
+        <table className="w-full min-w-[980px]">
           <thead className="border-b border-line">
             <tr>
               <th scope="col" className={th}>Account</th>
               <th scope="col" className={th}>Role</th>
               <th scope="col" className={th}>Status</th>
+              <th scope="col" className={th}>LINE</th>
               <th scope="col" className={th}>Last sign-in</th>
               <th scope="col" className={th}>Created</th>
               <th scope="col" className={`${th} text-right`}>Actions</th>
@@ -208,7 +217,7 @@ export default function AccountsManager({ accounts, roles, meId, viewerRole }) {
           <tbody className="divide-y divide-line-subtle">
             {visible.length === 0 && (
               <tr>
-                <td colSpan={6} className={`${td} py-10 text-center text-fg-muted`}>
+                <td colSpan={7} className={`${td} py-10 text-center text-fg-muted`}>
                   {accounts.length === 0 ? "No accounts yet." : "No accounts match these filters."}
                 </td>
               </tr>
@@ -242,6 +251,11 @@ export default function AccountsManager({ accounts, roles, meId, viewerRole }) {
                 </td>
                 <td className={td}>
                   <span className={STATUS[a.status].className}>{STATUS[a.status].label}</span>
+                </td>
+                <td className={td}>
+                  <p className="max-w-40 truncate" title={a.line.displayName ?? undefined}>
+                    <LineName line={a.line} />
+                  </p>
                 </td>
                 <td className={`${td} whitespace-nowrap text-fg-muted`}>{a.lastLoginLabel}</td>
                 <td className={`${td} whitespace-nowrap text-fg-muted`}>{a.createdLabel}</td>
@@ -345,8 +359,10 @@ export default function AccountsManager({ accounts, roles, meId, viewerRole }) {
         {modal?.type === "edit" && (
           <EditAccountForm
             account={modal.account}
-            // Fresh from props (refresh() after an avatar change re-sends the list).
+            // Fresh from props (refresh() after an avatar / LINE change re-sends the list).
             avatarUrl={accounts.find((x) => x.id === modal.account.id)?.avatarUrl ?? null}
+            line={accounts.find((x) => x.id === modal.account.id)?.line ?? modal.account.line}
+            lineMembers={lineMembers}
             roles={assignableRoles}
             isSelf={modal.account.id === meId}
             onDone={close}
@@ -532,7 +548,87 @@ function AddAccountForm({ roles, onDone }) {
   );
 }
 
-function EditAccountForm({ account, avatarUrl, roles, isSelf, onDone }) {
+// Round LINE-02: which LINE user this account is (real @mentions in the team's LINE group).
+// Saved on its own, like the photo: the account form is not touched.
+function LineBinding({ account, line, members }) {
+  const [choice, setChoice] = useState(line.memberId ?? "");
+  const [done, setDone] = useState("");
+  const [error, setError] = useState("");
+  const [pending, startTransition] = useTransition();
+
+  const save = (memberId, message) => {
+    setDone("");
+    setError("");
+    const fd = new FormData();
+    fd.set("id", account.id);
+    fd.set("lineMemberId", memberId);
+    startTransition(async () => {
+      const result = await setAccountLineAction(fd);
+      if (result?.ok) {
+        setChoice(memberId);
+        setDone(message);
+      } else {
+        setError(result?.error ?? "Something went wrong.");
+      }
+    });
+  };
+
+  return (
+    <div>
+      <label htmlFor="edit-line" className={label}>LINE</label>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <select
+          id="edit-line"
+          value={choice}
+          onChange={(e) => {
+            setChoice(e.target.value);
+            setDone("");
+            setError("");
+          }}
+          disabled={pending || members.length === 0}
+          aria-describedby="edit-line-note"
+          className={`${input} min-w-0 sm:flex-1`}
+        >
+          <option value="" disabled>เลือกชื่อ LINE…</option>
+          {members.map((m) => {
+            const taken = !!m.boundToName && m.id !== line.memberId;
+            return (
+              <option key={m.id} value={m.id} disabled={taken}>
+                {m.displayName ?? "ไม่ทราบชื่อ"} · {taken ? `ผูกกับ ${m.boundToName}` : `เห็นล่าสุด ${m.lastSeenAt}`}
+              </option>
+            );
+          })}
+        </select>
+        <button
+          type="button"
+          onClick={() => save(choice, "ผูก LINE แล้ว")}
+          disabled={pending || !choice || choice === line.memberId}
+          className={`${btnSecondary} shrink-0`}
+        >
+          {pending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+          บันทึก LINE
+        </button>
+      </div>
+      <div className="mt-1 flex min-h-9 flex-wrap items-center gap-x-2 text-xs text-fg-muted">
+        <span>ตอนนี้: <LineName line={line} /></span>
+        {line.bound && (
+          <button type="button" onClick={() => save("", "ยกเลิกการผูกแล้ว")} disabled={pending} className={btnRow}>
+            ยกเลิกการผูก
+          </button>
+        )}
+      </div>
+      <p id="edit-line-note" className="text-xs text-fg-muted">
+        {members.length === 0
+          ? "ยังไม่มีรายชื่อ — ให้คนนั้นพิมพ์อะไรก็ได้ในกลุ่ม LINE ของทีม 1 ครั้ง แล้วรีเฟรชหน้านี้"
+          : "ใช้แท็กชื่อคนนี้ในกลุ่ม LINE ของทีม"}
+      </p>
+      <p role="status" className={done ? "mt-1 text-xs text-success" : "sr-only"}>{done}</p>
+      <p role="alert" className={error ? `mt-1 ${errorText}` : "sr-only"}>{error}</p>
+    </div>
+  );
+}
+
+function EditAccountForm({ account, avatarUrl, line, lineMembers, roles, isSelf, onDone }) {
   const [name, setName] = useState(account.name);
   const [role, setRole] = useState(account.roleKey);
   const [isActive, setIsActive] = useState(account.isActive);
@@ -574,6 +670,7 @@ function EditAccountForm({ account, avatarUrl, roles, isSelf, onDone }) {
           return removeAccountAvatarAction(fd);
         }}
       />
+      <LineBinding account={account} line={line} members={lineMembers} />
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
         <div>
           <label htmlFor="edit-email" className={label}>Email</label>
