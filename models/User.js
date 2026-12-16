@@ -26,6 +26,10 @@ const UserSchema = new mongoose.Schema(
     avatar: { url: String, publicId: String, updatedAt: Date },
     // Round 80: ชั่วโมงทำงานต่อสัปดาห์ (integer 1–80). Missing = 40 (lib/weeklyHours.js).
     weeklyHours: { type: Number, min: 1, max: 80 },
+    // Round LINE-02: the LINE user this account is bound to (real mentions, lib/line/lookup.js).
+    // Set only through Team Management → Accounts; never sent to the browser. One LINE user ↔
+    // at most one account: an unbound account has NO field (sparse index) — $unset, never null.
+    lineUserId: { type: String, default: undefined, unique: true, sparse: true },
     // Round 97: accounts created by the AppSheet import for people with no Studio
     // account (D1): { source: "appsheet", sheet: "Users", id: <email> }. Such
     // accounts are isActive: false AND get a passwordHash of a random 32-byte

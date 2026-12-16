@@ -1,8 +1,8 @@
 "use server";
 
 // Every export of a "use server" module is a public POST endpoint.
-// Export ONLY the six account actions (four account + two avatar); helpers stay
-// module-private.
+// Export ONLY the seven account actions (four account + two avatar + one LINE binding);
+// helpers stay module-private.
 //
 // Every action:
 //   1. re-reads the caller's session and 2. re-reads the caller's user doc from the
@@ -32,6 +32,7 @@ import { BCRYPT_COST, generateTemporaryPassword, validateNewPassword } from "@/l
 import { MANAGE_ACCOUNT_DENIED, canAssignRole, canManageAccount } from "@/lib/permissionRules";
 import { SUPERADMIN, authorizeFullAccess } from "@/lib/team";
 import { parseWeeklyHours } from "@/lib/weeklyHours";
+import LineGroupMember from "@/models/LineGroupMember";
 import Role from "@/models/Role";
 import User from "@/models/User";
 
@@ -277,4 +278,45 @@ export async function removeAccountAvatarAction(formData) {
   const result = await removeAvatar(target._id);
   if (result.ok) refresh();
   return result;
+}
+
+// Round LINE-02: bind the account to a LINE user seen in the team's group, or unbind it
+// (empty lineMemberId). The browser only knows the LineGroupMember _id, never the raw LINE
+// user ID. A LINE user bound to another account is refused, not moved: unbind there first.
+export async function setAccountLineAction(formData) {
+  const auth = await authorizeOnTarget(formData);
+  if (auth.error) return fail(auth.error);
+  const { target } = auth;
+
+  const memberId = formData.get("lineMemberId");
+  if (typeof memberId !== "string") return fail("ข้อมูลไม่ถูกต้อง");
+
+  if (!memberId) {
+    await User.updateOne({ _id: target._id }, { $unset: { lineUserId: 1 } });
+    refresh();
+    return { ok: true };
+  }
+
+  const member = mongoose.isValidObjectId(memberId)
+    ? await LineGroupMember.findById(memberId).select("lineUserId").lean()
+    : null;
+  if (!member) return fail("ไม่พบรายชื่อ LINE นี้แล้ว รีเฟรชหน้านี้แล้วลองใหม่");
+
+  const boundElsewhere = async () => {
+    const owner = await User.findOne({ lineUserId: member.lineUserId, _id: { $ne: target._id } }).select("name").lean();
+    return owner ? fail(`LINE นี้ผูกกับบัญชี ${owner.name} อยู่แล้ว`) : null;
+  };
+  const taken = await boundElsewhere();
+  if (taken) return taken;
+
+  try {
+    await User.updateOne({ _id: target._id }, { $set: { lineUserId: member.lineUserId } });
+  } catch (err) {
+    if (err?.code !== 11000) throw err;
+    // The unique index: another account was bound to it just now.
+    return (await boundElsewhere()) ?? fail("ผูก LINE ไม่สำเร็จ ลองใหม่อีกครั้ง");
+  }
+
+  refresh();
+  return { ok: true };
 }

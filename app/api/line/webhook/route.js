@@ -1,10 +1,15 @@
 // LINE webhook (round LINE-01). proxy.js skips this path (LINE has no Studio session), so
 // the x-line-signature check is the only gate. The signature covers the exact bytes LINE
 // sent: the body is read raw and verified BEFORE it is parsed.
-// For now each event is only logged, masked: no replies, no user capture.
+// Each event is logged, masked. Round LINE-02: people who write in (or join) the team's
+// group are also remembered, so Team Management can bind them to accounts; that work runs
+// after the 200, which must not wait for LINE's profile API. No replies yet.
 
+import { after } from "next/server";
+import { usersToCapture } from "@/lib/line/capture";
 import { verifySignature } from "@/lib/line/client";
 import { lineConfig } from "@/lib/line/config";
+import { rememberGroupMembers } from "@/lib/line/members";
 import { maskId, redact } from "@/lib/line/util/mask";
 
 const fail = (status, error) => Response.json({ ok: false, error }, { status });
@@ -42,6 +47,10 @@ export async function POST(request) {
   }
 
   // LINE's "Verify" button sends an empty list.
-  for (const event of Array.isArray(payload?.events) ? payload.events : []) logEvent(event, testGroupId);
+  const events = Array.isArray(payload?.events) ? payload.events : [];
+  for (const event of events) logEvent(event, testGroupId);
+
+  const seen = [...new Set(events.flatMap((event) => usersToCapture(event, testGroupId)))];
+  if (seen.length) after(() => rememberGroupMembers(seen));
   return Response.json({ ok: true });
 }
