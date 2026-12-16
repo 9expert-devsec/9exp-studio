@@ -1,6 +1,7 @@
 // Daily Work Plan LINE card (round LINE-05). vercel.json `crons` "30 1 * * 1-5" (UTC) =
 // 08:30 Asia/Bangkok, Monday–Friday (the same calendar day in both zones). One card per
-// Bangkok date, and nothing on Sat / Sun even when called (lib/line/scheduled.js).
+// Bangkok date, and nothing on Sat / Sun even when called (lib/line/scheduled.js). A day
+// with no plans sends and records nothing: { ok: true, skipped: "no-plans" } (LINE-05B).
 // Requires `Authorization: Bearer ${CRON_SECRET}`; proxy.js skips /api/cron.
 // By hand (lib/cronParams.js):
 //   ?dryRun=1[&now=<ISO>]   JSON of what would be sent; writes and sends nothing
@@ -23,7 +24,8 @@ export async function GET(request) {
     if (dryRun) return Response.json({ ok: true, dryRun: true, ...(await planDailyWorkPlan(now)) });
     if (testSend) {
       const res = await testDailyWorkPlan(now);
-      return Response.json({ ok: res.status === "sent", testSend: true, ...res }, { status: res.status === "sent" ? 200 : 422 });
+      const ok = res.status === "sent" || !!res.skipped;
+      return Response.json({ ok, testSend: true, ...res }, { status: ok ? 200 : 422 });
     }
     const res = await runDailyWorkPlan(now);
     const bad = BAD.includes(res.status);

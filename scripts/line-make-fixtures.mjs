@@ -45,7 +45,6 @@ const cases = [
   // Repeated so the alt text also passes LINE's 400 characters and ends with "…".
   { name: "TASK_ASSIGNED.long-thai-name", event: "TASK_ASSIGNED", data: edit(getMockData("TASK_ASSIGNED"), (d) => { d.task.name = LONG_THAI.repeat(4); }) },
   { name: "DAILY_WORK_PLAN.many-rows", event: "DAILY_WORK_PLAN", data: manyPlans() },
-  { name: "DAILY_WORK_PLAN.no-plans", event: "DAILY_WORK_PLAN", data: { date: "2026-12-09", plans: [] } },
   { name: "REVIEW_REQUESTED.graphic", event: "REVIEW_REQUESTED", data: reviewRequestData("review-002") },
   { name: "REVIEW_RESUBMITTED.graphic-v2", event: "REVIEW_RESUBMITTED", data: edit(reviewResubmittedData("review-002"), (d) => { d.version = 2; }) },
   { name: "REVIEW_RESUBMITTED.both-sections", event: "REVIEW_RESUBMITTED", data: edit(getMockData("REVIEW_RESUBMITTED"), (d) => { d.sections[0].status = "PENDING"; }) },
