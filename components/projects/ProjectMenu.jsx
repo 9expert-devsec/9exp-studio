@@ -586,7 +586,7 @@ function DuplicateContentConfirm({ content, onDone }) {
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-fg-muted">
-        The copy gets the next content number and “(copy)” in its name. Its tasks start fresh (first status, no photos; Graphic tasks get new Folder IDs).
+        The copy gets the next content number and “(copy)” in its name. Its tasks start fresh: first status, no dates, no photos and nobody assigned (reviewers and presenters stay). Graphic and Photo tasks keep the original&apos;s Folder ID.
       </p>
       <p role="alert" className="min-h-5 text-sm text-danger">{error}</p>
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

@@ -851,8 +851,8 @@ export async function reorderTasksAction(projectId, contentId, orderedIds) {
 /**
  * Duplicate a task (lib/tasks/duplicate.js): same content, next task number,
  * placed right after the original; status reset, " (copy)", no photos, the SAME
- * folder as the original (round 36: no new Folder ID). Same permission as
- * creating that type here.
+ * folder as the original (round 36: no new Folder ID), nobody assigned and no
+ * in-app notification (LINE-04B / 04C). Same permission as creating that type here.
  */
 export async function duplicateTaskAction(formData) {
   const scope = await loadScope(formData);
@@ -875,7 +875,7 @@ export async function duplicateTaskAction(formData) {
   }
   if (!copy) return fail("Could not number this task — please try again.");
   await logActivity({ task: copy._id, project: project._id, actor: viewer.id, type: "created", data: { duplicatedFrom: task.title } });
-  await notifyAssigned(null, copy, viewer.id); // round 83: มอบหมายงาน
+  // LINE-04C: no in-app bell on a copy (kept presenters included), same as a content duplicate.
   after(() => lineAfterTaskSave(null, copy, viewer.id)); // LINE-04
   // Round 45: the copy keeps the Related Production link and starts at รอ Source.
   await applySourceReadyForClip(copy);
