@@ -71,6 +71,10 @@ const TaskSchema = new mongoose.Schema(
     // shotAt, doneAt, startedAt, filedAt, editStartedAt, readyAt — set by the
     // Task Detail primary buttons. Outside `details` so Edit never drops them.
     flow: { type: mongoose.Schema.Types.Mixed, default: {} },
+    // LINE-05 shoot notice: { [shoot session _id]: { startAt, claimId, claimedAt } } — the
+    // start each session was last notified for (lib/tasks/shootNotice.js). Written only by
+    // lib/line/scheduled.js; outside `details` so a save never drops it.
+    shootNotices: { type: mongoose.Schema.Types.Mixed, default: undefined },
     // Who made the last write (create / edit / status change / duplicate), from
     // round 33 on; older tasks have none (Task Detail shows only the time).
     updatedBy: { type: ObjectId, ref: "User", default: null },

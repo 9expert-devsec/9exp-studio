@@ -1,0 +1,154 @@
+{
+  "event": "SHOOT_NOTICE",
+  "data": {
+    "task": { "id": "task-001", "name": "ถ่ายทำคอร์ส Power BI Desktop", "type": "PRODUCTION", "projectName": "Power BI Course Launch" },
+    "dayLabel": "พรุ่งนี้",
+    "dateLabel": "Mon 21 Dec",
+    "timeLabel": "09:00–12:00",
+    "locations": ["Studio A"],
+    "videographers": [
+      { "id": "member-001", "name": "Videographer A", "avatarUrl": null },
+      { "id": "member-002", "name": "Videographer B", "avatarUrl": null }
+    ],
+    "presenters": [
+      { "id": "member-003", "name": "Presenter A", "avatarUrl": null },
+      { "id": null, "name": "Guest Speaker" }
+    ]
+  },
+  "message": {
+    "type": "flex",
+    "altText": "นัดถ่ายพรุ่งนี้ · Mon 21 Dec · 09:00–12:00 · ถ่ายทำคอร์ส Power BI Desktop",
+    "contents": {
+      "type": "bubble",
+      "size": "mega",
+      "header": {
+        "type": "box",
+        "layout": "vertical",
+        "backgroundColor": "#0D1B2A",
+        "paddingAll": "16px",
+        "contents": [
+          { "type": "text", "text": "นัดถ่ายพรุ่งนี้", "color": "#FFFFFF", "weight": "bold", "size": "md", "wrap": true, "maxLines": 2 },
+          { "type": "text", "text": "Mon 21 Dec · 09:00–12:00", "color": "#FDBA74", "size": "xs", "wrap": true, "maxLines": 2, "margin": "xs" }
+        ]
+      },
+      "body": {
+        "type": "box",
+        "layout": "vertical",
+        "backgroundColor": "#FFFFFF",
+        "paddingAll": "16px",
+        "spacing": "lg",
+        "contents": [
+          {
+            "type": "box",
+            "layout": "vertical",
+            "spacing": "md",
+            "contents": [
+              {
+                "type": "box",
+                "layout": "horizontal",
+                "alignItems": "center",
+                "spacing": "sm",
+                "contents": [
+                  {
+                    "type": "box",
+                    "layout": "vertical",
+                    "width": "32px",
+                    "height": "32px",
+                    "cornerRadius": "16px",
+                    "backgroundColor": "#FFEDD5",
+                    "justifyContent": "center",
+                    "alignItems": "center",
+                    "contents": [{ "type": "text", "text": "VA", "color": "#EA580C", "size": "sm", "align": "center", "gravity": "center" }],
+                    "flex": 0
+                  },
+                  {
+                    "type": "box",
+                    "layout": "vertical",
+                    "flex": 1,
+                    "contents": [
+                      { "type": "text", "text": "Videographer A", "color": "#EA580C", "weight": "bold", "size": "sm", "wrap": true, "maxLines": 2 },
+                      { "type": "text", "text": "Videographer", "color": "#64748B", "size": "xxs", "wrap": true, "maxLines": 1 }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "box",
+                "layout": "horizontal",
+                "alignItems": "center",
+                "spacing": "sm",
+                "contents": [
+                  {
+                    "type": "box",
+                    "layout": "vertical",
+                    "width": "32px",
+                    "height": "32px",
+                    "cornerRadius": "16px",
+                    "backgroundColor": "#E2E8F0",
+                    "justifyContent": "center",
+                    "alignItems": "center",
+                    "contents": [{ "type": "text", "text": "VB", "color": "#64748B", "size": "sm", "align": "center", "gravity": "center" }],
+                    "flex": 0
+                  },
+                  {
+                    "type": "box",
+                    "layout": "vertical",
+                    "flex": 1,
+                    "contents": [
+                      { "type": "text", "text": "Videographer B", "color": "#0F172A", "weight": "bold", "size": "sm", "wrap": true, "maxLines": 2 },
+                      { "type": "text", "text": "Videographer", "color": "#64748B", "size": "xxs", "wrap": true, "maxLines": 1 }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "box",
+            "layout": "vertical",
+            "contents": [
+              { "type": "text", "text": "Presenters", "color": "#64748B", "size": "xxs" },
+              { "type": "text", "text": "Presenter A, Guest Speaker", "color": "#0F172A", "size": "sm", "wrap": true, "maxLines": 4 }
+            ]
+          },
+          {
+            "type": "box",
+            "layout": "vertical",
+            "contents": [
+              { "type": "text", "text": "Location", "color": "#64748B", "size": "xxs" },
+              { "type": "text", "text": "Studio A", "color": "#0F172A", "size": "sm", "wrap": true, "maxLines": 4 }
+            ]
+          },
+          {
+            "type": "box",
+            "layout": "vertical",
+            "backgroundColor": "#F8FAFC",
+            "cornerRadius": "8px",
+            "paddingAll": "12px",
+            "contents": [
+              { "type": "text", "text": "PRODUCTION", "color": "#64748B", "size": "xxs", "wrap": true, "maxLines": 1 },
+              { "type": "text", "text": "ถ่ายทำคอร์ส Power BI Desktop", "color": "#0F172A", "weight": "bold", "size": "md", "wrap": true, "maxLines": 3, "margin": "sm" },
+              { "type": "text", "text": "Project: Power BI Course Launch", "color": "#64748B", "size": "xs", "wrap": true, "maxLines": 2, "margin": "sm" }
+            ]
+          }
+        ]
+      },
+      "footer": {
+        "type": "box",
+        "layout": "vertical",
+        "backgroundColor": "#FFFFFF",
+        "paddingAll": "16px",
+        "paddingTop": "0px",
+        "contents": [
+          {
+            "type": "button",
+            "style": "primary",
+            "color": "#EA580C",
+            "height": "sm",
+            "action": { "type": "uri", "label": "View Task", "uri": "https://studio.9expert.app/all-tasks?task=task-001" }
+          }
+        ]
+      }
+    }
+  }
+}

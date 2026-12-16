@@ -8,16 +8,16 @@ const { ObjectId } = mongoose.Schema.Types;
 //   review_request   ส่งงานให้ตรวจ        (cycle = the submission; payload.section)
 //   assigned         มอบหมายงาน
 //   assets_ready     ชิ้นงานครบ พร้อมเผยแพร่
-//   shoot_tomorrow   นัดถ่ายพรุ่งนี้        (daily job; payload.date / time / sessionId)
+//   shoot_tomorrow   นัดถ่ายวันนี้ / พรุ่งนี้  (hourly job, 24 h before; payload.date / time / sessionId)
 //   overdue          เลยกำหนด            (daily job; the day count is computed live)
 //   review_result    ผลรีวิว              (payload.verdict pass | fail)
 // readAt: opened / "อ่านทั้งหมดแล้ว". doneAt: the underlying action is finished
 // (computed where the task changes — lib/notifications/store.js syncTask — never on
 // a bell poll). "ต้องทำ" = readAt null OR doneAt null.
 // `key` dedupes: one row per (type, task, recipient, event instance). Event types
-// keep it for good (one review / verdict / shoot session); state types (assigned,
-// assets_ready, overdue) use "…:open" and DROP the key when done, so the same state
-// can raise a new row later. Deleted with the task (task / project / content delete).
+// keep it for good (one review / verdict); state types (assigned, assets_ready,
+// overdue, shoot_tomorrow) DROP the key when done, so the same state can raise a new
+// row later. Deleted with the task (task / project / content delete).
 export const NOTIFICATION_TYPES = ["review_request", "assigned", "assets_ready", "shoot_tomorrow", "overdue", "review_result"];
 
 const NotificationSchema = new mongoose.Schema(
