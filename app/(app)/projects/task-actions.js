@@ -23,6 +23,7 @@
 
 import { after } from "next/server";
 import { recordRecent } from "@/lib/search/recents";
+import { lineAfterTaskSave } from "@/lib/line/events";
 import { notifyAssigned } from "@/lib/notifications/store";
 import { refresh } from "next/cache";
 import {
@@ -284,6 +285,7 @@ export async function createTaskAction(formData) {
   }
   await logActivity({ task: task._id, project: project._id, actor: viewer.id, type: "created", data: {} });
   await notifyAssigned(null, task, viewer.id); // round 83: มอบหมายงาน
+  after(() => lineAfterTaskSave(null, task, viewer.id)); // LINE-04
   if (autoStatus) await logActivity(shootStatusEntry(task, project, status, autoStatus, more.details.shootSessions.length));
   // Round 57.1: one linked Work Plan block per session × Studio person.
   if (type === "production") await syncShootPlans(task, viewer.id);
@@ -415,11 +417,12 @@ export async function updateTaskAction(formData) {
   // Activity: what actually changed (nothing → no entry). Folder texts are
   // compared as pseudo details ("File Location", "Folder Name", "Folder Location").
   const before = textsBefore ? { ...task, details: { ...task.details, ...folderTextFields(task.type, textsBefore) } } : task;
-  const after = { ...task, ...set, ...(textsAfter ? { details: { ...set.details, ...folderTextFields(task.type, textsAfter) } } : {}) };
-  const peopleKeys = editPeopleKeys(before, after);
+  const edited = { ...task, ...set, ...(textsAfter ? { details: { ...set.details, ...folderTextFields(task.type, textsAfter) } } : {}) };
+  const peopleKeys = editPeopleKeys(before, edited);
   const names = peopleKeys.length ? await peopleNames(peopleKeys) : undefined;
-  await logActivity(editEntries(before, after, { actor: viewer.id, names }));
+  await logActivity(editEntries(before, edited, { actor: viewer.id, names }));
   await notifyAssigned(task, { ...task, ...set }, viewer.id); // round 83: newly added people
+  after(() => lineAfterTaskSave(task, { ...task, ...set }, viewer.id)); // LINE-04
   if (target) {
     await logActivity({
       task: task._id,
@@ -873,6 +876,7 @@ export async function duplicateTaskAction(formData) {
   if (!copy) return fail("Could not number this task — please try again.");
   await logActivity({ task: copy._id, project: project._id, actor: viewer.id, type: "created", data: { duplicatedFrom: task.title } });
   await notifyAssigned(null, copy, viewer.id); // round 83: มอบหมายงาน
+  after(() => lineAfterTaskSave(null, copy, viewer.id)); // LINE-04
   // Round 45: the copy keeps the Related Production link and starts at รอ Source.
   await applySourceReadyForClip(copy);
   // Round 64.1: no dates are copied (lib/tasks/duplicate.js) — no shoot sessions,

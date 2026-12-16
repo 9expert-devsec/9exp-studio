@@ -14,6 +14,7 @@
 // No notifications exist: Activity entries only.
 
 import mongoose from "mongoose";
+import { after } from "next/server";
 import { refresh } from "next/cache";
 import {
   canChangeTaskStatus,
@@ -47,6 +48,7 @@ import {
 } from "@/lib/tasks/reviews";
 import { canTransition, taskHasRelatedAssets } from "@/lib/tasks/transitions";
 import Role from "@/models/Role";
+import { lineAfterReviewSubmitted, lineAfterVerdict } from "@/lib/line/events";
 import { notifyReviewSubmitted, notifyVerdict } from "@/lib/notifications/store";
 import Task from "@/models/Task";
 import TaskReview from "@/models/TaskReview";
@@ -223,6 +225,7 @@ export async function submitReviewAction(formData) {
     },
   ]);
   await notifyReviewSubmitted(task._id, cycle.cycleNo, viewer.id); // round 83: ส่งงานให้ตรวจ
+  after(() => lineAfterReviewSubmitted(task._id, cycle.cycleNo)); // LINE-04
 
   await recomputeRollups({ projectId: project._id, contentId: content._id });
   await recheckAssetDependents([task._id]); // round 49: every status write
@@ -277,6 +280,7 @@ export async function recordVerdictAction(formData) {
     data: { cycleNo: cycle.cycleNo, section: sectionLabel(task.type, section), verdict: v.verdict, feedback: v.feedback, reviewerName, onBehalf: who.onBehalf },
   });
   await notifyVerdict(cycle._id, section, v.verdict, viewer.id); // round 83: ผลรีวิว
+  after(() => lineAfterVerdict(cycle._id)); // LINE-04: one result card, after the last verdict
 
   // Every section decided → close the cycle and move the task (System).
   const fresh = await TaskReview.findById(cycle._id).lean();

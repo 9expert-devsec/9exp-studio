@@ -21,10 +21,22 @@ const person = (n, name) =>
 const from = person(1, "Manager A");
 const CASES = { TASK_ASSIGNED: [person(2, "Editor A")], REVIEW_REQUESTED: [person(3, "Reviewer A"), person(4, "Reviewer B")] };
 
+async function write(name, event, data) {
+  await writeFile(new URL(`${name}.json`, out), `${JSON.stringify({ event, data, message: buildMessage(event, data) }, null, 2)}\n`, "utf8");
+  console.log(`studio/${name}.json`);
+}
+
 await mkdir(out, { recursive: true });
 for (const [event, people] of Object.entries(CASES)) {
   const { data: sample } = JSON.parse(await readFile(new URL(`${event}.json`, base), "utf8"));
   const data = withFromPerson(event, withMentionedPeople(event, sample, people), from);
-  await writeFile(new URL(`${event}.photos.json`, out), `${JSON.stringify({ event, data, message: buildMessage(event, data) }, null, 2)}\n`, "utf8");
-  console.log(`studio/${event}.photos.json`);
+  await write(`${event}.photos`, event, data);
 }
+
+// Production: every videographer, stacked (LINE-04); the third has no photo.
+const videographers = [person(5, "Videographer A"), person(6, "Videographer B"), personFromUser({ _id: "7".repeat(24), name: "Videographer C" })];
+await write("TASK_ASSIGNED.production", "TASK_ASSIGNED", {
+  task: { id: "task-001", name: "ถ่ายทำคอร์ส Power BI Desktop", type: "PRODUCTION", projectName: "Power BI Course Launch", dueDate: "2026-12-15T10:00:00.000Z" },
+  assignedBy: from,
+  assignees: videographers.map((p) => ({ ...p, label: "Videographer" })),
+});
