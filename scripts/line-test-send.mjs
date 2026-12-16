@@ -7,9 +7,12 @@
 //   npm run line:test -- TASK_ASSIGNED --mention a@b.com[,c@d.com]
 //       these Studio accounts become the people the event mentions (lib/line/sample.js); a
 //       real @mention follows the card for each one bound to LINE (Team Management → Accounts)
+//   npm run line:test -- TASK_ASSIGNED --from boss@b.com --mention a@b.com
+//       --from: the one who assigned / reassigned / unassigned / submitted; never mentioned
+// People given by email appear with their Studio name and account photo.
 //
 // A push goes through sendLineNotification with a fresh key, so it writes one row to
-// line_deliveries in the .env.local database. --dry needs no database, unless --mention is given.
+// line_deliveries in the .env.local database. --dry needs no database, unless --mention or --from is given.
 // Run with --conditions=react-server (the npm script does): it makes "server-only" a no-op.
 
 import { readFile } from "node:fs/promises";
@@ -20,7 +23,8 @@ import { validateMessage } from "../lib/line/client.js";
 import { lineConfig } from "../lib/line/config.js";
 import { loadLineLookup } from "../lib/line/lookup.js";
 import { buildMention } from "../lib/line/mentions.js";
-import { withMentionedPeople } from "../lib/line/sample.js";
+import { personFromUser } from "../lib/line/people.js";
+import { withFromPerson, withMentionedPeople } from "../lib/line/sample.js";
 import { sendLineNotification } from "../lib/line/send.js";
 import { listEvents } from "../lib/line/templates/index.js";
 import User from "../models/User.js";
@@ -32,14 +36,25 @@ async function sampleData(event) {
   return data;
 }
 
-/** The accounts of --mention, in the order given. Throws when one doesn't exist. */
+/** Take "--name value" out of args. lost = asked for without a value, or swallowed by npm (no "--"). */
+function takeOption(args, name) {
+  const at = args.indexOf(`--${name}`);
+  const given = at !== -1 && args[at + 1] && !args[at + 1].startsWith("--");
+  const value = given ? args.splice(at, 2)[1] : "";
+  const emails = [...new Set(value.split(",").map((e) => e.trim().toLowerCase()).filter(Boolean))];
+  return { emails, lost: !emails.length && (at !== -1 || process.env[`npm_config_${name}`] !== undefined) };
+}
+
+const photo = (person) => (person.avatarUrl ? "photo" : "no photo");
+
+/** The accounts with these emails, in the order given. Throws when one doesn't exist. */
 async function loadPeople(emails) {
   await dbConnect();
-  const users = await User.find({ email: { $in: emails } }).select("name email").lean();
+  const users = await User.find({ email: { $in: emails } }).select("name email avatar.url").lean();
   return emails.map((email) => {
     const u = users.find((x) => x.email === email);
     if (!u) throw new Error(`no Studio account with the email ${email}`);
-    return { id: String(u._id), name: u.name };
+    return personFromUser(u);
   });
 }
 
@@ -64,8 +79,11 @@ async function send(event, data, lookup) {
 }
 
 async function main() {
-  // "--mention a,b" and "--mention=a,b" are the same.
-  const args = process.argv.slice(2).flatMap((a) => (a.startsWith("--mention=") ? ["--mention", a.slice("--mention=".length)] : [a]));
+  // "--mention a,b" and "--mention=a,b" are the same (--from too).
+  const args = process.argv.slice(2).flatMap((a) => {
+    const m = /^(--(?:mention|from))=(.*)$/.exec(a);
+    return m ? [m[1], m[2]] : [a];
+  });
   const keys = listEvents().map((e) => e.key);
   if (args.includes("--list")) {
     console.log(keys.join("\n"));
@@ -74,15 +92,13 @@ async function main() {
 
   // "npm run line:test TASK_ASSIGNED --dry" (no "--"): npm eats the flag but leaves this.
   const dry = args.includes("--dry") || process.env.npm_config_dry_run === "true";
-  const at = args.indexOf("--mention");
-  const [, list = ""] = at === -1 ? [] : args.splice(at, 2);
-  const emails = [...new Set(list.split(",").map((e) => e.trim().toLowerCase()).filter(Boolean))];
-  // Asked for without an email, or swallowed by npm (no "--"): stop, don't send without it.
-  const mentionLost = !emails.length && (at !== -1 || process.env.npm_config_mention !== undefined);
+  const mention = takeOption(args, "mention");
+  const from = takeOption(args, "from");
+  const badOption = mention.lost || from.lost || from.emails.length > 1; // stop, don't send without it
   const unknown = args.filter((a) => a.startsWith("--") && a !== "--dry");
   const [event, ...rest] = args.filter((a) => !a.startsWith("--"));
-  if (!keys.includes(event) || rest.length || unknown.length || mentionLost) {
-    console.error(`Usage: npm run line:test -- <EVENT_KEY> [--mention <email>[,<email2>]] [--dry]   |   --list\nEvents: ${keys.join(", ")}`);
+  if (!keys.includes(event) || rest.length || unknown.length || badOption) {
+    console.error(`Usage: npm run line:test -- <EVENT_KEY> [--from <email>] [--mention <email>[,<email2>]] [--dry]   |   --list\nEvents: ${keys.join(", ")}`);
     return false;
   }
 
@@ -90,11 +106,16 @@ async function main() {
   console.log(`Mode     : ${lineConfig().notificationMode}`);
   let data = await sampleData(event);
   let lookup = () => null;
-  if (emails.length) {
-    const people = await loadPeople(emails);
+  if (from.emails.length) {
+    const [person] = await loadPeople(from.emails);
+    data = withFromPerson(event, data, person);
+    console.log(`From     : ${person.name} (${photo(person)})`);
+  }
+  if (mention.emails.length) {
+    const people = await loadPeople(mention.emails);
     data = withMentionedPeople(event, data, people);
     lookup = await loadLineLookup(people.map((p) => p.id));
-    console.log(`Mentions : ${people.map((p) => `${p.name} (${lookup(p.id) ? "bound" : "not bound"})`).join(", ")}`);
+    console.log(`Mentions : ${people.map((p) => `${p.name} (${photo(p)}, ${lookup(p.id) ? "bound" : "not bound"})`).join(", ")}`);
   } else {
     console.log("Mentions : none (card only; add --mention <email> for a real one)");
   }
