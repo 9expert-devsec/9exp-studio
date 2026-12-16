@@ -1,0 +1,374 @@
+{
+  "event": "TASK_ASSIGNED",
+  "data": {
+    "task": {
+      "id": "task-001",
+      "name": "ถ่ายทำคอร์ส Power BI Desktop",
+      "type": "PRODUCTION",
+      "projectName": "Power BI Course Launch",
+      "dueDate": "2026-12-15T10:00:00.000Z"
+    },
+    "assignedBy": {
+      "id": "111111111111111111111111",
+      "name": "Manager A",
+      "avatarUrl": "https://res.cloudinary.com/demo/image/upload/c_fill,g_face,w_192,h_192,f_jpg,q_auto/v1/9exp-studio/avatars/person-1.jpg"
+    },
+    "assignees": [
+      {
+        "id": "555555555555555555555555",
+        "name": "Videographer A",
+        "avatarUrl": "https://res.cloudinary.com/demo/image/upload/c_fill,g_face,w_192,h_192,f_jpg,q_auto/v1/9exp-studio/avatars/person-5.jpg",
+        "label": "Videographer"
+      },
+      {
+        "id": "666666666666666666666666",
+        "name": "Videographer B",
+        "avatarUrl": "https://res.cloudinary.com/demo/image/upload/c_fill,g_face,w_192,h_192,f_jpg,q_auto/v1/9exp-studio/avatars/person-6.jpg",
+        "label": "Videographer"
+      },
+      {
+        "id": "777777777777777777777777",
+        "name": "Videographer C",
+        "avatarUrl": null,
+        "label": "Videographer"
+      }
+    ]
+  },
+  "message": {
+    "type": "flex",
+    "altText": "Task Assigned: ถ่ายทำคอร์ส Power BI Desktop → Videographer A, Videographer B, Videographer C",
+    "contents": {
+      "type": "bubble",
+      "size": "mega",
+      "header": {
+        "type": "box",
+        "layout": "vertical",
+        "backgroundColor": "#0D1B2A",
+        "paddingAll": "16px",
+        "contents": [
+          {
+            "type": "text",
+            "text": "Task Assigned",
+            "color": "#FFFFFF",
+            "weight": "bold",
+            "size": "md",
+            "wrap": true,
+            "maxLines": 2
+          }
+        ]
+      },
+      "body": {
+        "type": "box",
+        "layout": "vertical",
+        "backgroundColor": "#FFFFFF",
+        "paddingAll": "16px",
+        "spacing": "lg",
+        "contents": [
+          {
+            "type": "box",
+            "layout": "horizontal",
+            "alignItems": "center",
+            "spacing": "sm",
+            "contents": [
+              {
+                "type": "box",
+                "layout": "vertical",
+                "flex": 1,
+                "alignItems": "center",
+                "spacing": "xs",
+                "contents": [
+                  {
+                    "type": "box",
+                    "layout": "vertical",
+                    "width": "44px",
+                    "height": "44px",
+                    "cornerRadius": "22px",
+                    "backgroundColor": "#E2E8F0",
+                    "justifyContent": "center",
+                    "alignItems": "center",
+                    "contents": [
+                      {
+                        "type": "image",
+                        "url": "https://res.cloudinary.com/demo/image/upload/c_fill,g_face,w_192,h_192,f_jpg,q_auto/v1/9exp-studio/avatars/person-1.jpg",
+                        "size": "full",
+                        "aspectMode": "cover",
+                        "aspectRatio": "1:1"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "Manager A",
+                    "color": "#0F172A",
+                    "weight": "bold",
+                    "size": "sm",
+                    "align": "center",
+                    "wrap": true,
+                    "maxLines": 2,
+                    "margin": "sm"
+                  },
+                  {
+                    "type": "text",
+                    "text": "Assigned by",
+                    "color": "#64748B",
+                    "size": "xxs",
+                    "align": "center",
+                    "wrap": true,
+                    "maxLines": 1
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "text": "→",
+                "color": "#64748B",
+                "size": "xl",
+                "flex": 0,
+                "align": "center",
+                "gravity": "center"
+              },
+              {
+                "type": "box",
+                "layout": "vertical",
+                "flex": 1,
+                "spacing": "md",
+                "justifyContent": "center",
+                "contents": [
+                  {
+                    "type": "box",
+                    "layout": "horizontal",
+                    "alignItems": "center",
+                    "spacing": "sm",
+                    "contents": [
+                      {
+                        "type": "box",
+                        "layout": "vertical",
+                        "width": "32px",
+                        "height": "32px",
+                        "cornerRadius": "16px",
+                        "backgroundColor": "#FFEDD5",
+                        "borderWidth": "2px",
+                        "borderColor": "#EA580C",
+                        "justifyContent": "center",
+                        "alignItems": "center",
+                        "contents": [
+                          {
+                            "type": "image",
+                            "url": "https://res.cloudinary.com/demo/image/upload/c_fill,g_face,w_192,h_192,f_jpg,q_auto/v1/9exp-studio/avatars/person-5.jpg",
+                            "size": "full",
+                            "aspectMode": "cover",
+                            "aspectRatio": "1:1"
+                          }
+                        ],
+                        "flex": 0
+                      },
+                      {
+                        "type": "box",
+                        "layout": "vertical",
+                        "flex": 1,
+                        "contents": [
+                          {
+                            "type": "text",
+                            "text": "Videographer A",
+                            "color": "#EA580C",
+                            "weight": "bold",
+                            "size": "sm",
+                            "wrap": true,
+                            "maxLines": 2
+                          },
+                          {
+                            "type": "text",
+                            "text": "Videographer",
+                            "color": "#64748B",
+                            "size": "xxs",
+                            "wrap": true,
+                            "maxLines": 1
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "box",
+                    "layout": "horizontal",
+                    "alignItems": "center",
+                    "spacing": "sm",
+                    "contents": [
+                      {
+                        "type": "box",
+                        "layout": "vertical",
+                        "width": "32px",
+                        "height": "32px",
+                        "cornerRadius": "16px",
+                        "backgroundColor": "#FFEDD5",
+                        "borderWidth": "2px",
+                        "borderColor": "#EA580C",
+                        "justifyContent": "center",
+                        "alignItems": "center",
+                        "contents": [
+                          {
+                            "type": "image",
+                            "url": "https://res.cloudinary.com/demo/image/upload/c_fill,g_face,w_192,h_192,f_jpg,q_auto/v1/9exp-studio/avatars/person-6.jpg",
+                            "size": "full",
+                            "aspectMode": "cover",
+                            "aspectRatio": "1:1"
+                          }
+                        ],
+                        "flex": 0
+                      },
+                      {
+                        "type": "box",
+                        "layout": "vertical",
+                        "flex": 1,
+                        "contents": [
+                          {
+                            "type": "text",
+                            "text": "Videographer B",
+                            "color": "#EA580C",
+                            "weight": "bold",
+                            "size": "sm",
+                            "wrap": true,
+                            "maxLines": 2
+                          },
+                          {
+                            "type": "text",
+                            "text": "Videographer",
+                            "color": "#64748B",
+                            "size": "xxs",
+                            "wrap": true,
+                            "maxLines": 1
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "box",
+                    "layout": "horizontal",
+                    "alignItems": "center",
+                    "spacing": "sm",
+                    "contents": [
+                      {
+                        "type": "box",
+                        "layout": "vertical",
+                        "width": "32px",
+                        "height": "32px",
+                        "cornerRadius": "16px",
+                        "backgroundColor": "#FFEDD5",
+                        "justifyContent": "center",
+                        "alignItems": "center",
+                        "contents": [
+                          {
+                            "type": "text",
+                            "text": "VC",
+                            "color": "#EA580C",
+                            "size": "sm",
+                            "align": "center",
+                            "gravity": "center"
+                          }
+                        ],
+                        "flex": 0
+                      },
+                      {
+                        "type": "box",
+                        "layout": "vertical",
+                        "flex": 1,
+                        "contents": [
+                          {
+                            "type": "text",
+                            "text": "Videographer C",
+                            "color": "#EA580C",
+                            "weight": "bold",
+                            "size": "sm",
+                            "wrap": true,
+                            "maxLines": 2
+                          },
+                          {
+                            "type": "text",
+                            "text": "Videographer",
+                            "color": "#64748B",
+                            "size": "xxs",
+                            "wrap": true,
+                            "maxLines": 1
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "box",
+            "layout": "vertical",
+            "backgroundColor": "#F8FAFC",
+            "cornerRadius": "8px",
+            "paddingAll": "12px",
+            "contents": [
+              {
+                "type": "text",
+                "text": "PRODUCTION",
+                "color": "#64748B",
+                "size": "xxs",
+                "wrap": true,
+                "maxLines": 1
+              },
+              {
+                "type": "text",
+                "text": "ถ่ายทำคอร์ส Power BI Desktop",
+                "color": "#0F172A",
+                "weight": "bold",
+                "size": "md",
+                "wrap": true,
+                "maxLines": 3,
+                "margin": "sm"
+              },
+              {
+                "type": "text",
+                "text": "Project: Power BI Course Launch",
+                "color": "#64748B",
+                "size": "xs",
+                "wrap": true,
+                "maxLines": 2,
+                "margin": "sm"
+              },
+              {
+                "type": "separator",
+                "color": "#E2E8F0",
+                "margin": "md"
+              },
+              {
+                "type": "text",
+                "text": "Due 15 Dec 2026",
+                "color": "#0F172A",
+                "size": "xs",
+                "margin": "md"
+              }
+            ]
+          }
+        ]
+      },
+      "footer": {
+        "type": "box",
+        "layout": "vertical",
+        "backgroundColor": "#FFFFFF",
+        "paddingAll": "16px",
+        "paddingTop": "0px",
+        "contents": [
+          {
+            "type": "button",
+            "style": "primary",
+            "color": "#EA580C",
+            "height": "sm",
+            "action": {
+              "type": "uri",
+              "label": "View Task",
+              "uri": "https://studio.9expert.app/all-tasks?task=task-001"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

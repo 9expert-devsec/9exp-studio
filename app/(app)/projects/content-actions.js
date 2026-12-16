@@ -8,9 +8,11 @@
 // re-checks lib/projects/access.js. A contentId is only ever looked up together
 // with its project (findProjectContent).
 
+import { lineAfterTaskSave } from "@/lib/line/events";
 import { deleteTaskNotifications } from "@/lib/notifications/store";
 import mongoose from "mongoose";
 import { refresh } from "next/cache";
+import { after } from "next/server";
 import { redirect } from "next/navigation";
 import {
   canAddContent,
@@ -153,6 +155,10 @@ export async function duplicateContentAction(formData) {
       data: { duplicatedFrom: tasks[i].title },
     }))
   );
+  // LINE-04: one card per copied task that has people on it.
+  after(async () => {
+    for (const copy of copies) await lineAfterTaskSave(null, copy, viewer.id);
+  });
 
   await recomputeRollups({ projectId: project._id, contentId: newId });
   refresh();
