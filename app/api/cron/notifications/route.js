@@ -1,6 +1,7 @@
-// Daily notifications job (round 83, vercel.json `crons` "0 2 * * *" = 09:00 Asia/
-// Bangkok — lib/notifications/rules.js DAILY_JOB_HOUR_BKK; change both together):
-// นัดถ่ายพรุ่งนี้ · เลยกำหนด · expiry · 90-day cleanup (lib/notifications/store.js).
+// Daily notifications job (round 83; 08:30 since LINE-05). vercel.json `crons`
+// "30 1 * * *" (UTC) = 08:30 Asia/Bangkok, every day:
+// เลยกำหนด · expiry · 90-day cleanup (lib/notifications/store.js). The shoot notice is
+// hourly: app/api/cron/shoot-notice.
 // Idempotent: a second run the same day creates nothing new. Requires
 // `Authorization: Bearer ${CRON_SECRET}` (lib/cronAuth.js); proxy.js skips /api/cron.
 
