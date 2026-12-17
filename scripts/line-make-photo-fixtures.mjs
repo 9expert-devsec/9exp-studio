@@ -33,6 +33,10 @@ for (const [event, people] of Object.entries(CASES)) {
   await write(`${event}.photos`, event, data);
 }
 
+// Review Request with a review link (LINE-07); REVIEW_REQUESTED.photos is the one without.
+const { data: request } = JSON.parse(await readFile(new URL("REVIEW_REQUESTED.photos.json", out), "utf8"));
+await write("REVIEW_REQUESTED.link", "REVIEW_REQUESTED", { ...request, reviewLink: "https://example.com/review/clip?version=1#t=10" });
+
 // Production: every videographer, stacked (LINE-04); the third has no photo.
 const videographers = [person(5, "Videographer A"), person(6, "Videographer B"), personFromUser({ _id: "7".repeat(24), name: "Videographer C" })];
 await write("TASK_ASSIGNED.production", "TASK_ASSIGNED", {
