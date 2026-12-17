@@ -9,10 +9,13 @@
 //       real @mention follows the card for each one bound to LINE (Team Management → Accounts)
 //   npm run line:test -- TASK_ASSIGNED --from boss@b.com --mention a@b.com
 //       --from: the one who assigned / reassigned / unassigned / submitted; never mentioned
+//   npm run line:test -- REVIEW_REQUESTED --review-link "https://..."
+//       the card with the "Open Review Link" button; without the option, the card without it
+//   npm run line:test -- TASK_ASSIGNED --no-row  push, but write nothing to line_deliveries
 // People given by email appear with their Studio name and account photo.
 //
 // A push goes through sendLineNotification with a fresh key, so it writes one row to
-// line_deliveries in the .env.local database. --dry needs no database, unless --mention or --from is given.
+// line_deliveries in the .env.local database (not with --no-row). --dry needs no database, unless --mention or --from is given.
 // Run with --conditions=react-server (the npm script does): it makes "server-only" a no-op.
 
 import { readFile } from "node:fs/promises";
@@ -25,7 +28,7 @@ import { loadLineLookup } from "../lib/line/lookup.js";
 import { buildMention } from "../lib/line/mentions.js";
 import { personFromUser } from "../lib/line/people.js";
 import { withFromPerson, withMentionedPeople } from "../lib/line/sample.js";
-import { sendLineNotification } from "../lib/line/send.js";
+import { sendLineNotification, sendLineTest } from "../lib/line/send.js";
 import { listEvents } from "../lib/line/templates/index.js";
 import User from "../models/User.js";
 
@@ -42,7 +45,7 @@ function takeOption(args, name) {
   const given = at !== -1 && args[at + 1] && !args[at + 1].startsWith("--");
   const value = given ? args.splice(at, 2)[1] : "";
   const emails = [...new Set(value.split(",").map((e) => e.trim().toLowerCase()).filter(Boolean))];
-  return { emails, lost: !emails.length && (at !== -1 || process.env[`npm_config_${name}`] !== undefined) };
+  return { value, emails, lost: !emails.length && (at !== -1 || process.env[`npm_config_${name.replaceAll("-", "_")}`] !== undefined) };
 }
 
 const photo = (person) => (person.avatarUrl ? "photo" : "no photo");
@@ -70,8 +73,8 @@ async function dryRun(event, data, lookup) {
   return res.ok;
 }
 
-async function send(event, data, lookup) {
-  const res = await sendLineNotification({ event, data, dedupeKey: `cli:${event}:${Date.now()}`, lookup });
+async function send(event, data, lookup, noRow) {
+  const res = noRow ? await sendLineTest({ event, data, lookup }) : await sendLineNotification({ event, data, dedupeKey: `cli:${event}:${Date.now()}`, lookup });
   console.log(`Status   : ${res.status}${res.httpStatus ? ` (HTTP ${res.httpStatus})` : ""}`);
   if (res.requestId) console.log(`Request  : ${res.requestId}`);
   if (res.error) console.log(`Reason   : ${res.error}`);
@@ -79,9 +82,9 @@ async function send(event, data, lookup) {
 }
 
 async function main() {
-  // "--mention a,b" and "--mention=a,b" are the same (--from too).
+  // "--mention a,b" and "--mention=a,b" are the same (the other options with a value too).
   const args = process.argv.slice(2).flatMap((a) => {
-    const m = /^(--(?:mention|from))=(.*)$/.exec(a);
+    const m = /^(--(?:mention|from|review-link))=(.*)$/.exec(a);
     return m ? [m[1], m[2]] : [a];
   });
   const keys = listEvents().map((e) => e.key);
@@ -94,17 +97,24 @@ async function main() {
   const dry = args.includes("--dry") || process.env.npm_config_dry_run === "true";
   const mention = takeOption(args, "mention");
   const from = takeOption(args, "from");
-  const badOption = mention.lost || from.lost || from.emails.length > 1; // stop, don't send without it
-  const unknown = args.filter((a) => a.startsWith("--") && a !== "--dry");
+  const reviewLink = takeOption(args, "review-link");
+  // npm turns a swallowed "--no-row" into row=false (an empty variable).
+  const noRow = args.includes("--no-row") || process.env.npm_config_row !== undefined;
+  const badOption = mention.lost || from.lost || from.emails.length > 1 || reviewLink.lost; // stop, don't send without it
+  const unknown = args.filter((a) => a.startsWith("--") && a !== "--dry" && a !== "--no-row");
   const [event, ...rest] = args.filter((a) => !a.startsWith("--"));
   if (!keys.includes(event) || rest.length || unknown.length || badOption) {
-    console.error(`Usage: npm run line:test -- <EVENT_KEY> [--from <email>] [--mention <email>[,<email2>]] [--dry]   |   --list\nEvents: ${keys.join(", ")}`);
+    console.error(`Usage: npm run line:test -- <EVENT_KEY> [--from <email>] [--mention <email>[,<email2>]] [--review-link <url>] [--no-row] [--dry]   |   --list\nEvents: ${keys.join(", ")}`);
     return false;
   }
 
   console.log(`Event    : ${event}`);
   console.log(`Mode     : ${lineConfig().notificationMode}`);
   let data = await sampleData(event);
+  if (reviewLink.value) {
+    if (event !== "REVIEW_REQUESTED") throw new Error("--review-link is for REVIEW_REQUESTED only");
+    data.reviewLink = reviewLink.value;
+  }
   let lookup = () => null;
   if (from.emails.length) {
     const [person] = await loadPeople(from.emails);
@@ -119,7 +129,7 @@ async function main() {
   } else {
     console.log("Mentions : none (card only; add --mention <email> for a real one)");
   }
-  return dry ? dryRun(event, data, lookup) : send(event, data, lookup);
+  return dry ? dryRun(event, data, lookup) : send(event, data, lookup, noRow);
 }
 
 try {
