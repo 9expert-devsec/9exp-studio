@@ -37,6 +37,11 @@ for (const [event, people] of Object.entries(CASES)) {
 const { data: request } = JSON.parse(await readFile(new URL("REVIEW_REQUESTED.photos.json", out), "utf8"));
 await write("REVIEW_REQUESTED.link", "REVIEW_REQUESTED", { ...request, reviewLink: "https://example.com/review/clip?version=1#t=10" });
 
+// Review Resubmitted with a review link (LINE-07B); REVIEW_RESUBMITTED (sandbox) is the one without.
+const { data: resubmitted } = JSON.parse(await readFile(new URL("REVIEW_RESUBMITTED.json", base), "utf8"));
+const again = withFromPerson("REVIEW_RESUBMITTED", withMentionedPeople("REVIEW_RESUBMITTED", resubmitted, [person(4, "Reviewer B")]), from);
+await write("REVIEW_RESUBMITTED.link", "REVIEW_RESUBMITTED", { ...again, reviewLink: "https://example.com/review/clip?version=2#t=10" });
+
 // Production: every videographer, stacked (LINE-04); the third has no photo.
 const videographers = [person(5, "Videographer A"), person(6, "Videographer B"), personFromUser({ _id: "7".repeat(24), name: "Videographer C" })];
 await write("TASK_ASSIGNED.production", "TASK_ASSIGNED", {

@@ -293,20 +293,34 @@
         "spacing": "sm",
         "contents": [
           {
-            "type": "button",
-            "style": "primary",
-            "color": "#EA580C",
-            "height": "sm",
+            "type": "box",
+            "layout": "vertical",
+            "height": "40px",
+            "justifyContent": "center",
+            "backgroundColor": "#FFFFFF",
+            "borderColor": "#EA580C",
+            "borderWidth": "1px",
+            "cornerRadius": "8px",
             "action": {
               "type": "uri",
               "label": "Open Review Link",
               "uri": "https://example.com/review/clip?version=1&openExternalBrowser=1#t=10"
-            }
+            },
+            "contents": [
+              {
+                "type": "text",
+                "text": "Open Review Link",
+                "color": "#EA580C",
+                "size": "md",
+                "weight": "bold",
+                "align": "center"
+              }
+            ]
           },
           {
             "type": "button",
-            "style": "secondary",
-            "color": "#E2E8F0",
+            "style": "primary",
+            "color": "#EA580C",
             "height": "sm",
             "action": {
               "type": "uri",

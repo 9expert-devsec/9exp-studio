@@ -9,7 +9,7 @@
 //       real @mention follows the card for each one bound to LINE (Team Management → Accounts)
 //   npm run line:test -- TASK_ASSIGNED --from boss@b.com --mention a@b.com
 //       --from: the one who assigned / reassigned / unassigned / submitted; never mentioned
-//   npm run line:test -- REVIEW_REQUESTED --review-link "https://..."
+//   npm run line:test -- REVIEW_REQUESTED --review-link "https://..."   (REVIEW_RESUBMITTED too)
 //       the card with the "Open Review Link" button; without the option, the card without it
 //   npm run line:test -- TASK_ASSIGNED --no-row  push, but write nothing to line_deliveries
 // People given by email appear with their Studio name and account photo.
@@ -112,7 +112,7 @@ async function main() {
   console.log(`Mode     : ${lineConfig().notificationMode}`);
   let data = await sampleData(event);
   if (reviewLink.value) {
-    if (event !== "REVIEW_REQUESTED") throw new Error("--review-link is for REVIEW_REQUESTED only");
+    if (event !== "REVIEW_REQUESTED" && event !== "REVIEW_RESUBMITTED") throw new Error("--review-link is for REVIEW_REQUESTED and REVIEW_RESUBMITTED only");
     data.reviewLink = reviewLink.value;
   }
   let lookup = () => null;
