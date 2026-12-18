@@ -7,7 +7,9 @@
 //
 // Scope: viewer from the DB, project via findViewableProject (not cancelled),
 // content within it, task within both. Writers: the Work Plan person themself,
-// or full access (Manager / superadmin) on their behalf (onBehalf: true).
+// or full access (Manager / superadmin) on their behalf (onBehalf: true), or the
+// task's creator on their behalf for PLANS only (planOnly: no logs, no
+// "บันทึกตามแผน"; never for former people).
 // Activity only (no notifications). Saving a log never changes plans or status.
 
 import mongoose from "mongoose";
@@ -37,6 +39,7 @@ const SIGNED_OUT = "Your session has expired. Please sign in again.";
 const FIX = "แก้ไขรายการที่มีปัญหาก่อนบันทึก";
 const FORMER_ADD = "ผู้รับงานเดิม: แก้ไขหรือลบรายการที่มีอยู่ได้เท่านั้น";
 const LINKED = "แผนนี้สร้างจากนัดถ่าย · แก้ที่นัดถ่าย";
+const PLAN_ONLY = "ผู้สร้าง Task ลงแผนแทนได้ แต่บันทึกเวลาจริงได้เฉพาะเจ้าตัวหรือ Manager";
 
 const json = (v, fallback) => {
   try {
@@ -63,12 +66,18 @@ async function loadScope(formData) {
   const person = str(formData.get("person"));
   // Round 50: former people (handover) — Manager / superadmin may edit / delete their entries only.
   const formers = await taskFormers(task);
-  const who = canWriteFor(person, { viewerId: viewer.idStr, fullAccess: !!viewer.isAdmin, people: workPlanPeople(task), formers });
-  if (!who.ok) return { error: "บันทึกได้เฉพาะแผน/เวลาของตัวเอง (หรือ Manager บันทึกแทน)" };
+  const who = canWriteFor(person, {
+    viewerId: viewer.idStr,
+    fullAccess: !!viewer.isAdmin,
+    people: workPlanPeople(task),
+    formers,
+    creatorId: String(task.createdBy ?? ""),
+  });
+  if (!who.ok) return { error: "บันทึกได้เฉพาะแผน/เวลาของตัวเอง (หรือ Manager / ผู้สร้าง Task ลงแผนแทน)" };
   const user = await User.findById(person).select("name").lean();
   // Round 57.1: Production plan / log rights by status (enforced here, not only hidden).
   const rights = workRightsByStatus(task.type, task.status, { fullAccess: !!viewer.isAdmin });
-  return { viewer, project, task, person, personName: user?.name ?? "Unknown", onBehalf: who.onBehalf, former: who.former, rights };
+  return { viewer, project, task, person, personName: user?.name ?? "Unknown", onBehalf: who.onBehalf, former: who.former, planOnly: who.planOnly, rights };
 }
 
 /** The person's saved entries of `kind` on `dates`, on EVERY task, with the task titles. */
@@ -97,6 +106,7 @@ export async function loadWorkContextAction(formData) {
   const scope = await loadScope(formData);
   if (scope.error) return fail(scope.error);
   const kind = str(formData.get("kind")) === "log" ? "log" : "plan";
+  if (kind === "log" && scope.planOnly) return fail(PLAN_ONLY);
   const dates = [...new Set((json(formData.get("dates"), []) ?? []).map(str))].filter(Boolean).slice(0, MAX_CARDS);
   return { ok: true, entries: await personEntries(scope.person, kind, dates) };
 }
@@ -187,6 +197,7 @@ export async function savePlansAction(formData) {
 export async function saveLogsAction(formData) {
   const scope = await loadScope(formData);
   if (scope.error) return fail(scope.error);
+  if (scope.planOnly) return fail(PLAN_ONLY);
   const today = bangkokDay(Date.now());
   const date = str(formData.get("date"));
   const mode = str(formData.get("mode")) === "hours" ? "hours" : "range";
@@ -252,6 +263,7 @@ export async function deleteWorkEntryAction(formData) {
   const found = await TaskWorkEntry.findOne({ _id: id, task: scope.task._id, person: scope.person }).select("kind source").lean();
   if (!found) return fail("This entry no longer exists.");
   if (found.source === SHOOT_PLAN_SOURCE) return fail(LINKED);
+  if (found.kind === "log" && scope.planOnly) return fail(PLAN_ONLY);
   if (found.kind === "plan" ? !scope.rights.plan : !scope.rights.log) return fail(found.kind === "plan" ? scope.rights.planMessage : scope.rights.logMessage);
   const entry = await TaskWorkEntry.findOneAndDelete({ _id: id, task: scope.task._id, person: scope.person }).lean();
   if (!entry) return fail("This entry no longer exists.");
@@ -269,6 +281,7 @@ export async function deleteWorkEntryAction(formData) {
 export async function logAsPlannedAction(formData) {
   const scope = await loadScope(formData);
   if (scope.error) return fail(scope.error);
+  if (scope.planOnly) return fail(PLAN_ONLY);
   if (scope.former) return fail(FORMER_ADD);
   if (!scope.rights.log) return fail(scope.rights.logMessage);
   if (!(await taskStarted(scope.task))) return fail(notStartedMessage(scope.task.type));

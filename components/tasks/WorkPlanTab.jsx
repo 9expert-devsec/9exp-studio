@@ -6,7 +6,8 @@
 // (summaryCards, buildRows, daySummary, rowLabel, formatDuration) — the same
 // module the server actions use. Data: lib/tasks/workplanStore.js loadWorkPlan
 // (panel.workPlan). Writers (the person, or Manager / superadmin on behalf) get
-// Log time / + Add plan / Edit; everyone else reads.
+// Log time / + Add plan / Edit; the task's creator gets the plan side only for the
+// task's people (log controls hidden); everyone else reads.
 // Hours-only entries: a plan draws as a dashed outline across the whole Plan
 // lane; a log as a semi-transparent orange stub at the LEFT of the Actual lane,
 // its width to scale. Blocks are at least MIN_BLOCK_PX wide (left edge = true
@@ -69,15 +70,18 @@ export default function WorkPlanTab({ panel }) {
   const { from, to } = range ?? auto;
   const [dialog, setDialog] = useState(null); // { kind: "plan"|"log", entry?, date? }
   // Edit / delete (incl. a former person's entries for Manager / SA) vs add new ones.
+  // Plans: writable / canAdd. Logs: logWritable / canAddLog (the task creator: plans only).
   const canWrite = !!person && wp.writable.includes(person.id);
   const canAddAny = !!person && wp.canAdd.includes(person.id);
+  const canWriteLog = !!person && (wp.logWritable ?? []).includes(person.id);
+  const canAddLogAny = !!person && (wp.canAddLog ?? []).includes(person.id);
   // Round 57.1: Production rights by status (the server enforces the same table).
   const planOpen = wp.planOpen !== false;
   const logOpen = wp.logOpen !== false;
   const canEdit = canWrite && planOpen; // plans
-  const canEditLog = canWrite && logOpen;
+  const canEditLog = canWriteLog && logOpen;
   const canAdd = canAddAny && planOpen;
-  const canAddLog = canAddAny;
+  const canAddLog = canAddLogAny;
   // Log time is offered (disabled with the reason) until it opens.
   const logReady = wp.started && logOpen;
   const logMessage = logOpen ? wp.startMessage : wp.logMessage;
@@ -178,9 +182,9 @@ export default function WorkPlanTab({ panel }) {
       {plans.length === 0 && logs.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-[12px] bg-card-inset py-10 text-center">
           <p className="text-sm text-fg-muted">ยังไม่มีแผนหรือเวลาที่บันทึก</p>
-          {canAddAny && (
+          {(canAddAny || canAddLog) && (
             <div className="flex gap-2">
-              <LogTimeButton onClick={() => openLog()} started={logReady} startMessage={logMessage} className={buttonClass("outline", "min-h-9")} />
+              {canAddLog && <LogTimeButton onClick={() => openLog()} started={logReady} startMessage={logMessage} className={buttonClass("outline", "min-h-9")} />}
               {canAdd && <button type="button" onClick={() => openPlan()} className={buttonClass("primary", "min-h-9")}>+ Add plan</button>}
             </div>
           )}
