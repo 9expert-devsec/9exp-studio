@@ -1,0 +1,321 @@
+{
+  "event": "REVIEW_RESUBMITTED",
+  "data": {
+    "task": {
+      "id": "task-001",
+      "name": "ตัดต่อคลิปโปรโมท Powerverse",
+      "type": "VIDEO_EDITING",
+      "projectName": "Powerverse"
+    },
+    "version": 2,
+    "submittedBy": {
+      "id": "111111111111111111111111",
+      "name": "Manager A",
+      "avatarUrl": "https://res.cloudinary.com/demo/image/upload/c_fill,g_face,w_192,h_192,f_jpg,q_auto/v1/9exp-studio/avatars/person-1.jpg"
+    },
+    "sections": [
+      {
+        "type": "PRESENT",
+        "reviewer": {
+          "id": "member-003",
+          "name": "Reviewer A",
+          "avatarUrl": null
+        },
+        "status": "PASSED"
+      },
+      {
+        "type": "VIDEO",
+        "reviewer": {
+          "id": "444444444444444444444444",
+          "name": "Reviewer B",
+          "avatarUrl": "https://res.cloudinary.com/demo/image/upload/c_fill,g_face,w_192,h_192,f_jpg,q_auto/v1/9exp-studio/avatars/person-4.jpg"
+        },
+        "status": "PENDING"
+      }
+    ],
+    "actionUrl": "https://example.com/line-fixture",
+    "reviewLink": "https://example.com/review/clip?version=2#t=10"
+  },
+  "message": {
+    "type": "flex",
+    "altText": "Review Resubmitted: ตัดต่อคลิปโปรโมท Powerverse (V.02) → Reviewer B",
+    "contents": {
+      "type": "bubble",
+      "size": "mega",
+      "header": {
+        "type": "box",
+        "layout": "vertical",
+        "backgroundColor": "#0D1B2A",
+        "paddingAll": "16px",
+        "contents": [
+          {
+            "type": "text",
+            "text": "Review Resubmitted",
+            "color": "#FFFFFF",
+            "weight": "bold",
+            "size": "md",
+            "wrap": true,
+            "maxLines": 2
+          }
+        ]
+      },
+      "body": {
+        "type": "box",
+        "layout": "vertical",
+        "backgroundColor": "#FFFFFF",
+        "paddingAll": "16px",
+        "spacing": "lg",
+        "contents": [
+          {
+            "type": "box",
+            "layout": "horizontal",
+            "alignItems": "center",
+            "spacing": "sm",
+            "contents": [
+              {
+                "type": "box",
+                "layout": "vertical",
+                "flex": 1,
+                "alignItems": "center",
+                "spacing": "xs",
+                "contents": [
+                  {
+                    "type": "box",
+                    "layout": "vertical",
+                    "width": "44px",
+                    "height": "44px",
+                    "cornerRadius": "22px",
+                    "backgroundColor": "#E2E8F0",
+                    "justifyContent": "center",
+                    "alignItems": "center",
+                    "contents": [
+                      {
+                        "type": "image",
+                        "url": "https://res.cloudinary.com/demo/image/upload/c_fill,g_face,w_192,h_192,f_jpg,q_auto/v1/9exp-studio/avatars/person-1.jpg",
+                        "size": "full",
+                        "aspectMode": "cover",
+                        "aspectRatio": "1:1"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "Manager A",
+                    "color": "#0F172A",
+                    "weight": "bold",
+                    "size": "sm",
+                    "align": "center",
+                    "wrap": true,
+                    "maxLines": 2,
+                    "margin": "sm"
+                  },
+                  {
+                    "type": "text",
+                    "text": "Submitted by",
+                    "color": "#64748B",
+                    "size": "xxs",
+                    "align": "center",
+                    "wrap": true,
+                    "maxLines": 1
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "text": "→",
+                "color": "#64748B",
+                "size": "xl",
+                "flex": 0,
+                "align": "center",
+                "gravity": "center"
+              },
+              {
+                "type": "box",
+                "layout": "vertical",
+                "flex": 1,
+                "alignItems": "center",
+                "spacing": "xs",
+                "contents": [
+                  {
+                    "type": "box",
+                    "layout": "vertical",
+                    "width": "44px",
+                    "height": "44px",
+                    "cornerRadius": "22px",
+                    "backgroundColor": "#FFEDD5",
+                    "borderWidth": "2px",
+                    "borderColor": "#EA580C",
+                    "justifyContent": "center",
+                    "alignItems": "center",
+                    "contents": [
+                      {
+                        "type": "image",
+                        "url": "https://res.cloudinary.com/demo/image/upload/c_fill,g_face,w_192,h_192,f_jpg,q_auto/v1/9exp-studio/avatars/person-4.jpg",
+                        "size": "full",
+                        "aspectMode": "cover",
+                        "aspectRatio": "1:1"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "Reviewer B",
+                    "color": "#EA580C",
+                    "weight": "bold",
+                    "size": "sm",
+                    "align": "center",
+                    "wrap": true,
+                    "maxLines": 2,
+                    "margin": "sm"
+                  },
+                  {
+                    "type": "text",
+                    "text": "Video",
+                    "color": "#64748B",
+                    "size": "xxs",
+                    "align": "center",
+                    "wrap": true,
+                    "maxLines": 1
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "box",
+            "layout": "vertical",
+            "backgroundColor": "#F8FAFC",
+            "cornerRadius": "8px",
+            "paddingAll": "12px",
+            "contents": [
+              {
+                "type": "text",
+                "text": "VIDEO EDITING • V.02",
+                "color": "#64748B",
+                "size": "xxs",
+                "wrap": true,
+                "maxLines": 1
+              },
+              {
+                "type": "text",
+                "text": "ตัดต่อคลิปโปรโมท Powerverse",
+                "color": "#0F172A",
+                "weight": "bold",
+                "size": "md",
+                "wrap": true,
+                "maxLines": 3,
+                "margin": "sm"
+              },
+              {
+                "type": "text",
+                "text": "Project: Powerverse",
+                "color": "#64748B",
+                "size": "xs",
+                "wrap": true,
+                "maxLines": 2,
+                "margin": "sm"
+              }
+            ]
+          },
+          {
+            "type": "box",
+            "layout": "vertical",
+            "spacing": "sm",
+            "contents": [
+              {
+                "type": "box",
+                "layout": "horizontal",
+                "contents": [
+                  {
+                    "type": "text",
+                    "text": "Present",
+                    "color": "#64748B",
+                    "size": "sm",
+                    "flex": 1
+                  },
+                  {
+                    "type": "text",
+                    "text": "Approved",
+                    "color": "#16A34A",
+                    "size": "sm",
+                    "weight": "bold",
+                    "align": "end",
+                    "flex": 1
+                  }
+                ]
+              },
+              {
+                "type": "box",
+                "layout": "horizontal",
+                "contents": [
+                  {
+                    "type": "text",
+                    "text": "Video",
+                    "color": "#64748B",
+                    "size": "sm",
+                    "flex": 1
+                  },
+                  {
+                    "type": "text",
+                    "text": "Re-review",
+                    "color": "#EA580C",
+                    "size": "sm",
+                    "weight": "bold",
+                    "align": "end",
+                    "flex": 1
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "footer": {
+        "type": "box",
+        "layout": "vertical",
+        "backgroundColor": "#FFFFFF",
+        "paddingAll": "16px",
+        "paddingTop": "0px",
+        "spacing": "sm",
+        "contents": [
+          {
+            "type": "box",
+            "layout": "vertical",
+            "height": "40px",
+            "justifyContent": "center",
+            "backgroundColor": "#FFFFFF",
+            "borderColor": "#EA580C",
+            "borderWidth": "1px",
+            "cornerRadius": "8px",
+            "action": {
+              "type": "uri",
+              "label": "Open Review Link",
+              "uri": "https://example.com/review/clip?version=2&openExternalBrowser=1#t=10"
+            },
+            "contents": [
+              {
+                "type": "text",
+                "text": "Open Review Link",
+                "color": "#EA580C",
+                "size": "md",
+                "weight": "bold",
+                "align": "center"
+              }
+            ]
+          },
+          {
+            "type": "button",
+            "style": "primary",
+            "color": "#EA580C",
+            "height": "sm",
+            "action": {
+              "type": "uri",
+              "label": "View Task",
+              "uri": "https://example.com/line-fixture"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
