@@ -6,12 +6,37 @@
 //   grouped   paired bars per week; `over` (series key pair) labels the second bar
 //             "92 (+6)" when it exceeds the first (Work Plan "Planned vs Actual")
 //   stacked   stacked bars (Review Report "ผลรีวิวรายสัปดาห์")
-// data: [{ label, range, [series.key]: number }] · series: [{ key, label, color, opacity? }]
+// valueFormat="duration" (a string: server pages can't pass a function): the tooltip,
+// aria-label and bar labels read "12 ชม. 30 น." from data[].minutes[series.key]; bar
+// lengths and the Y axis stay in the series' own numbers (hours).
+// data: [{ label, range, [series.key]: number, minutes?: { [series.key]: number } }] · series: [{ key, label, color, opacity? }]
 // Colours are CSS colours (theme variables), so both themes read.
 
 import { Bar, BarChart, CartesianGrid, LabelList, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { durationLines, durationText } from "@/lib/reports/common";
 
-function Tip({ active, payload, series, unit }) {
+const LINE_PX = 11; // one line of a stacked bar label
+const MIN_LABEL_BAR_PX = 26; // narrower bars get no duration label (the tooltip has it)
+
+/** Duration label above a bar: "12 ชม." / "30 น.", then the over-plan part in orange. */
+function DurationBarLabel({ x, y, width, minutes, over }) {
+  if (width < MIN_LABEL_BAR_PX) return null;
+  const lines = [
+    ...durationLines(minutes).map((text) => ({ text, over: false })),
+    ...(over > 0 ? durationLines(over).map((text, i) => ({ text: i ? text : `+${text}`, over: true })) : []),
+  ];
+  return (
+    <text textAnchor="middle" fontSize={10}>
+      {lines.map((l, i) => (
+        <tspan key={i} x={x + width / 2} y={y - 4 - (lines.length - 1 - i) * LINE_PX} fontWeight={l.over ? 700 : 500} fill={l.over ? "#ea580c" : "var(--color-fg-muted)"}>
+          {l.text}
+        </tspan>
+      ))}
+    </text>
+  );
+}
+
+function Tip({ active, payload, series, unit, duration }) {
   if (!active || !payload?.length) return null;
   const w = payload[0].payload;
   return (
@@ -22,8 +47,7 @@ function Tip({ active, payload, series, unit }) {
       </p>
       {series.map((s) => (
         <p key={s.key} className="mt-0.5 text-fg-muted">
-          {s.label} {Number(w[s.key] ?? 0).toLocaleString("en-US")}
-          {unit}
+          {s.label} {duration ? durationText(w.minutes?.[s.key]) : `${Number(w[s.key] ?? 0).toLocaleString("en-US")}${unit}`}
         </p>
       ))}
     </div>
@@ -32,13 +56,14 @@ function Tip({ active, payload, series, unit }) {
 
 const axis = { tick: { fill: "var(--color-fg-muted)", fontSize: 11 }, tickLine: false };
 
-export default function WeeklyChart({ data, series, mode = "grouped", over = null, unit = "", height = 240 }) {
-  const label = data.map((w) => `${w.label}: ${series.map((s) => `${s.label} ${w[s.key] ?? 0}`).join(", ")}`).join(" · ");
-  const common = { data, margin: { top: 18, right: 6, bottom: 0, left: 0 } };
+export default function WeeklyChart({ data, series, mode = "grouped", over = null, unit = "", valueFormat = "number", height = 240 }) {
+  const duration = valueFormat === "duration";
+  const label = data.map((w) => `${w.label}: ${series.map((s) => `${s.label} ${duration ? durationText(w.minutes?.[s.key]) : (w[s.key] ?? 0)}`).join(", ")}`).join(" · ");
+  const common = { data, margin: { top: duration && mode === "grouped" ? 4 + 4 * LINE_PX : 18, right: 6, bottom: 0, left: 0 } };
   const grid = <CartesianGrid vertical={false} stroke="var(--color-line)" />;
   const x = <XAxis dataKey="label" {...axis} axisLine={{ stroke: "var(--color-line)" }} interval="preserveStartEnd" minTickGap={6} />;
   const y = <YAxis allowDecimals={false} {...axis} axisLine={false} width={32} />;
-  const tip = <Tooltip content={<Tip series={series} unit={unit} />} cursor={mode === "line" ? { stroke: "var(--color-line)" } : { fill: "var(--color-card-inset)" }} />;
+  const tip = <Tooltip content={<Tip series={series} unit={unit} duration={duration} />} cursor={mode === "line" ? { stroke: "var(--color-line)" } : { fill: "var(--color-card-inset)" }} />;
 
   return (
     <div className="flex flex-col gap-3">
@@ -99,6 +124,7 @@ export default function WeeklyChart({ data, series, mode = "grouped", over = nul
                         const v = w?.[s.key] ?? 0;
                         if (!v) return null;
                         const extra = over && s.key === over[1] ? (w[over[1]] ?? 0) - (w[over[0]] ?? 0) : 0;
+                        if (duration) return <DurationBarLabel x={lx} y={ly} width={width} minutes={w.minutes?.[s.key]} over={extra > 0 ? w.minutes[over[1]] - w.minutes[over[0]] : 0} />;
                         const text = extra > 0 ? `${v} (+${Math.round(extra * 10) / 10})` : String(v);
                         return (
                           <text x={lx + width / 2} y={ly - 4} textAnchor="middle" fontSize={10} fontWeight={extra > 0 ? 700 : 500} fill={extra > 0 ? "#ea580c" : "var(--color-fg-muted)"}>

@@ -32,7 +32,7 @@ async function ContentTab({ params, searchParams }) {
   // client and loads the data itself); this server render ignores it, so no link
   // rendered here ever carries a stale ?task=.
   const filters = { ...parseContentFilters(await searchParams), task: "" };
-  const { total, items: loaded, canAdd, canReorder, reorderBlocked } = await loadContentList(ctx, filters);
+  const { total, items: loaded, canAdd, canAddTask, canReorder, reorderBlocked } = await loadContentList(ctx, filters);
   const href = `/projects/${ctx.project._id}`;
   const addHref = canAdd ? `${href}/content/new` : null;
 
@@ -70,7 +70,7 @@ async function ContentTab({ params, searchParams }) {
           label="Content"
           projectId={ctx.project._id.toString()}
           // Round 87: below lg the first card starts open, the rest folded; touch drags only from a card header.
-          items={items.map((c, i) => ({ id: c.id, node: <ContentCard content={c} defaultOpen={i === 0} /> }))}
+          items={items.map((c, i) => ({ id: c.id, node: <ContentCard content={c} canAddTask={canAddTask} defaultOpen={i === 0} /> }))}
           touchHandle
           canReorder={canReorder}
           blockedReason={reorderBlocked ? "Clear filters to reorder" : null}

@@ -73,8 +73,12 @@ export function ReportBreadcrumb({ name, className = "" }) {
 
 const TONE_TEXT = { good: "text-success", bad: "text-danger", flat: "text-fg-muted" };
 
-/** One KPI: label, big value (+ unit), the comparison line. */
-export function KpiCard({ label, value, unit, compare, hint }) {
+/**
+ * One KPI: label, big value (+ unit), the comparison line. `parts` (optional, instead
+ * of value / unit): several big number + small unit pairs, e.g. [{ value: 12, unit:
+ * "ชม." }, { value: 30, unit: "น." }]; pairs wrap on a phone.
+ */
+export function KpiCard({ label, value, unit, parts = null, compare, hint }) {
   return (
     <section className={cardClass({ className: "flex flex-col gap-2 p-5" })}>
       <h2 className="flex items-center gap-1.5 text-sm text-fg-muted">
@@ -85,10 +89,21 @@ export function KpiCard({ label, value, unit, compare, hint }) {
           </span>
         )}
       </h2>
-      <p className="flex items-baseline gap-1.5">
-        <span className="text-stat leading-none text-fg tabular-nums">{value}</span>
-        {unit && <span className="text-sm text-fg-muted">{unit}</span>}
-      </p>
+      {parts?.length ? (
+        <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+          {parts.map((x) => (
+            <span key={x.unit} className="flex items-baseline gap-1.5 whitespace-nowrap">
+              <span className="text-stat leading-none text-fg tabular-nums">{x.value}</span>
+              <span className="text-sm text-fg-muted">{x.unit}</span>
+            </span>
+          ))}
+        </p>
+      ) : (
+        <p className="flex items-baseline gap-1.5">
+          <span className="text-stat leading-none text-fg tabular-nums">{value}</span>
+          {unit && <span className="text-sm text-fg-muted">{unit}</span>}
+        </p>
+      )}
       {compare && <p className={`text-xs font-semibold ${TONE_TEXT[compare.tone] ?? TONE_TEXT.flat}`}>{compare.text}</p>}
     </section>
   );
@@ -162,23 +177,37 @@ export function StageChip({ stage, label }) {
   );
 }
 
-/** Small vertical columns with the value on top: [{ key, label, value, color, opacity? }]. */
+/**
+ * Small vertical columns with the value on top: [{ key, label, value, color, opacity?,
+ * display? }]. `display` = short text lines shown instead of the number.
+ */
 export function ColumnBars({ rows, unit = "", height = 140 }) {
   const top = Math.max(...rows.map((r) => r.value), 1);
+  const lines = Math.max(1, ...rows.map((r) => r.display?.length ?? 1));
   return (
-    <ul className="flex items-end gap-2" style={{ height: height + 40 }}>
+    <ul className="flex items-end gap-2" style={{ height: height + 40 + (lines - 1) * 16 }}>
       {rows.map((r) => (
         <li key={r.key} className="flex min-w-0 flex-1 flex-col items-center justify-end gap-1">
-          <span className="text-[11px] font-semibold text-fg tabular-nums">{r.value.toLocaleString("en-US")}</span>
+          {r.display ? (
+            <span className="flex flex-col items-center whitespace-nowrap text-[11px] font-semibold text-fg tabular-nums">
+              {r.display.map((line) => (
+                <span key={line}>{line}</span>
+              ))}
+            </span>
+          ) : (
+            <span className="text-[11px] font-semibold text-fg tabular-nums">{r.value.toLocaleString("en-US")}</span>
+          )}
           <span
             className="w-full max-w-10 rounded-t-[4px]"
             style={{ height: Math.max(r.value ? 3 : 0, (r.value / top) * height), backgroundColor: r.color, opacity: r.opacity ?? 1 }}
             aria-hidden="true"
           />
           <span className="text-[11px] text-fg-muted">{r.label}</span>
-          <span className="sr-only">
-            {r.value} {unit}
-          </span>
+          {!r.display && (
+            <span className="sr-only">
+              {r.value} {unit}
+            </span>
+          )}
         </li>
       ))}
     </ul>

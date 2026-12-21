@@ -2,12 +2,15 @@ import mongoose from "mongoose";
 
 const { ObjectId } = mongoose.Schema.Types;
 
-// A user's pinned projects (featured row). Max 2 per account, enforced in the
-// pin server action (lib/projects/rules.js PROJECT_PIN_MAX).
+// A user's pinned projects (featured row). Max 10 per account, enforced in the
+// pin server action (lib/projects/rules.js PROJECT_PIN_MAX). `sortOrder` = the
+// user's drag order (lib/projects/order.js); missing until their first reorder,
+// when the order is createdAt.
 const ProjectPinSchema = new mongoose.Schema(
   {
     account: { type: ObjectId, ref: "User", required: true },
     project: { type: ObjectId, ref: "Project", required: true },
+    sortOrder: { type: Number },
     createdAt: { type: Date, default: Date.now },
   },
   { collection: "projectpins" }

@@ -68,15 +68,17 @@ export function ContentProgress({ name, status, stats, prominentCount = false })
 }
 
 /**
- * One content item. The header (number + name) and "All Tasks ›" link to the
+ * One content item. The header (name) and "All Tasks ›" link to the
  * content detail page; the ⋯ menu is a sibling (not inside a link), so it never
  * navigates. Description and brief are not shown (the brief is in the ⋯ menu).
+ * `canAddTask` (the viewer may create a task type here): "+ Add Task" opens the
+ * Create Task drawer on the content's page.
  */
 //
 // Round 87 (< lg): the card folds (chevron; `defaultOpen` = the first card), the
 // header is the touch long-press drag handle, "All Tasks ›" moves next to
-// "Preview tasks", and the preview tasks are a horizontal swipe row.
-export function ContentCard({ content, defaultOpen = true }) {
+// "+ Add Task", and the tasks are a horizontal swipe row.
+export function ContentCard({ content, canAddTask = false, defaultOpen = true }) {
   const { stats } = content;
   return (
     <Collapsible defaultOpen={defaultOpen}>
@@ -87,7 +89,6 @@ export function ContentCard({ content, defaultOpen = true }) {
           href={content.href}
           className="group flex min-w-0 flex-1 items-center gap-3 rounded-[10px] focus-visible:outline-2 focus-visible:outline-brand-500"
         >
-          <span className="shrink-0 text-sm font-semibold tabular-nums text-fg-muted">{content.numberLabel}</span>
           <h3 id={`content-${content.id}`} className="min-w-0 truncate text-h3 text-fg group-hover:text-accent-fg lg:text-lg">
             {content.name}
           </h3>
@@ -95,7 +96,7 @@ export function ContentCard({ content, defaultOpen = true }) {
         <Link
           href={content.href}
           aria-label={`All tasks for ${content.name}`}
-          className="inline-flex min-h-9 shrink-0 items-center gap-0.5 rounded-full px-2 text-sm font-medium text-fg-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-500 max-lg:hidden"
+          className="inline-flex min-h-9 shrink-0 items-center gap-0.5 rounded-full px-2 text-sm font-bold text-fg hover:text-accent-fg focus-visible:outline-2 focus-visible:outline-brand-500 max-lg:hidden"
         >
           All Tasks
           <ChevronRight className="size-4" aria-hidden="true" />
@@ -109,11 +110,24 @@ export function ContentCard({ content, defaultOpen = true }) {
 
         {/* The first 3 tasks in manual (drag) order; dragging among them saves the full order. */}
         <div className="mt-5 flex items-center justify-between gap-2">
-          <p className="text-xs font-semibold text-fg">Preview tasks</p>
-          <Link href={content.href} className="inline-flex items-center gap-0.5 rounded text-sm font-semibold text-accent-fg hover:underline focus-visible:outline-2 focus-visible:outline-brand-500 lg:hidden">
-            All Tasks
-            <ChevronRight className="size-4" aria-hidden="true" />
-          </Link>
+          <p className="text-sm font-bold text-fg">Recent Tasks</p>
+          <div className="flex shrink-0 items-center gap-3">
+            <Link href={content.href} className="inline-flex items-center gap-0.5 rounded text-sm font-semibold text-accent-fg hover:underline focus-visible:outline-2 focus-visible:outline-brand-500 lg:hidden">
+              All Tasks
+              <ChevronRight className="size-4" aria-hidden="true" />
+            </Link>
+            {canAddTask && (
+              <Link
+                href={`${content.href}${taskFiltersQuery({ newTask: true })}`}
+                aria-label={`Add task to ${content.name}`}
+                data-no-drag=""
+                className="inline-flex min-h-9 items-center gap-1 rounded-[8px] bg-brand-500 px-3 text-xs font-semibold text-white transition-colors hover:bg-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 lg:min-h-8"
+              >
+                <Plus className="size-3.5" aria-hidden="true" />
+                Add Task
+              </Link>
+            )}
+          </div>
         </div>
         <div className="mt-2.5">
           {stats.recentTasks.length > 0 ? (
@@ -167,7 +181,7 @@ function TaskPerson({ label, person, extra = 0 }) {
   );
 }
 
-/** Round 74: the task-type capsule (lib/tasks/typeStyles.js) next to TASK 01. */
+/** Round 74: the task-type capsule (lib/tasks/typeStyles.js). */
 function TaskTypeTag({ type, label }) {
   return <TypeCapsule type={type} label={label} size="xs" />;
 }
@@ -187,6 +201,7 @@ const WorkLevelPill = ({ label }) =>
  * Task card: the content card's "Tasks" (compact: due date in the body, no
  * menu) and, withFooter, the content detail Cards view, whose footer strip carries
  * the due date (left) and the task ⋯ menu (right). Shape: queries.js taskView().
+ * No task number here (it stays in Task Detail, All Tasks, search…).
  * Round 82: the card fills its grid cell (h-full) and the people row + footer sit
  * at the bottom (mt-auto), so every card in a row has the same height and the
  * footers line up (a Post's extra "Asset" line no longer makes it taller).
@@ -194,9 +209,9 @@ const WorkLevelPill = ({ label }) =>
 export function TaskCard({ task, withFooter = false }) {
   return (
     <article
-      aria-label={`TASK ${task.numberLabel}: ${task.title}`}
-      className={`relative flex h-full min-w-0 flex-col overflow-hidden rounded-[14px] border border-line bg-card ${
-        task.openHref ? "transition-colors hover:border-brand-500/60" : ""
+      aria-label={`Task: ${task.title}`}
+      className={`relative flex h-full min-w-0 flex-col overflow-hidden rounded-[14px] border border-brand-500/60 bg-card ${
+        task.openHref ? "transition-colors hover:border-brand-500" : ""
       }`}
     >
       <TaskCardBody task={task} showDue={!withFooter} handle={withFooter} />
@@ -230,42 +245,41 @@ function TaskAvatar({ task, className = "" }) {
 
 function TaskCardBody({ task, showDue, handle = false }) {
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-3 p-3.5">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-        {/* Round 87: the ⠿ touch drag handle (content detail cards, < lg, only while draggable). */}
-        {handle && <DragHandle className="relative z-10 lg:hidden" />}
-        <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wider text-fg-muted">
-          Task {task.numberLabel}
-        </span>
-        <TaskTypeTag type={task.type} label={task.typeLabel} />
-        <WorkLevelPill label={task.workLevelLabel} />
-        <span className="ml-auto shrink-0">
-          <TaskStatusChip task={task} />
-        </span>
-      </div>
-      <h4 className="line-clamp-2 break-words text-sm font-semibold text-fg">
-        {task.openHref ? (
-          // Stretched link: the whole card opens the Task Detail panel (?task=<id>,
-          // pushed without a page round-trip — TaskOpenLink). The ⋯ menu sits above
-          // it (relative z-10); a drag never clicks (round 30). Focus ring for
-          // keyboard focus only (:focus-visible).
-          <TaskOpenLink
-            taskId={task.id}
-            href={task.openHref}
-            className="rounded outline-none after:absolute after:inset-0 after:content-[''] focus-visible:outline-2 focus-visible:outline-brand-500"
-          >
-            {task.title}
-          </TaskOpenLink>
-        ) : (
-          task.title
+    <div className="flex min-w-0 flex-1 flex-col gap-2.5 p-3.5">
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+          {/* Round 87: the ⠿ touch drag handle (content detail cards, < lg, only while draggable). */}
+          {handle && <DragHandle className="relative z-10 lg:hidden" />}
+          <TaskTypeTag type={task.type} label={task.typeLabel} />
+          <WorkLevelPill label={task.workLevelLabel} />
+          <span className="ml-auto shrink-0">
+            <TaskStatusChip task={task} />
+          </span>
+        </div>
+        <h4 className="line-clamp-2 break-words text-sm font-bold text-fg">
+          {task.openHref ? (
+            // Stretched link: the whole card opens the Task Detail panel (?task=<id>,
+            // pushed without a page round-trip — TaskOpenLink). The ⋯ menu sits above
+            // it (relative z-10); a drag never clicks (round 30). Focus ring for
+            // keyboard focus only (:focus-visible).
+            <TaskOpenLink
+              taskId={task.id}
+              href={task.openHref}
+              className="rounded outline-none after:absolute after:inset-0 after:content-[''] focus-visible:outline-2 focus-visible:outline-brand-500"
+            >
+              {task.title}
+            </TaskOpenLink>
+          ) : (
+            task.title
+          )}
+        </h4>
+        {(showDue || task.assetStatusLabel) && (
+          <p className={`flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-fg-muted ${task.assetStatusLabel ? "" : "max-lg:hidden"}`}>
+            {showDue && <span className="max-lg:hidden">{task.dueAt ? `Due ${dueLabel(task)}` : "No due date"}</span>}
+            <AssetStatusChip status={task.assetStatus} label={task.assetStatusLabel} />
+          </p>
         )}
-      </h4>
-      {(showDue || task.assetStatusLabel) && (
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-fg-muted">
-          {showDue && <span className="max-lg:hidden">{task.dueAt ? `Due ${dueLabel(task)}` : "No due date"}</span>}
-          <AssetStatusChip status={task.assetStatus} label={task.assetStatusLabel} />
-        </p>
-      )}
+      </div>
       {/* Round 87: the compact card's footer below lg — Due · assignee avatar. */}
       {showDue && (
         <div className="mt-auto flex items-center justify-between gap-2 border-t border-line-subtle pt-2.5 lg:hidden">
@@ -276,7 +290,7 @@ function TaskCardBody({ task, showDue, handle = false }) {
           <TaskAvatar task={task} />
         </div>
       )}
-      <div className="mt-auto grid grid-cols-2 gap-3 border-t border-line-subtle pt-3 max-lg:hidden">
+      <div className="mt-auto grid grid-cols-2 gap-3 border-t border-line-subtle pt-2.5 max-lg:hidden">
         <TaskPerson label="Created by" person={task.createdBy} />
         <TaskPerson label="Assigned to" person={task.assignee} extra={task.extraPeople ?? 0} />
       </div>
@@ -302,7 +316,7 @@ export function TasksTable({ tasks, sort, sortHref }) {
             <th scope="col" className={`${th} w-10`}>
               <span className="sr-only">Select</span>
             </th>
-            <th scope="col" className={th}>ID</th>
+            <th scope="col" className={th}>Type</th>
             <th scope="col" className={th}>Task</th>
             <th scope="col" className={th}>Assignee</th>
             <th scope="col" className={th} aria-sort={desc ? "descending" : sort === "due_asc" ? "ascending" : "none"}>
@@ -324,14 +338,12 @@ export function TasksTable({ tasks, sort, sortHref }) {
         </thead>
         <tbody className="divide-y divide-line-subtle">
           {tasks.map((t) => {
-            const idLabel = `TASK ${t.numberLabel}`;
             return (
               <tr key={t.id}>
                 <td className={td}>
-                  <input type="checkbox" aria-label={`Select ${idLabel}`} className="size-4 accent-brand-500" />
+                  <input type="checkbox" aria-label={`Select ${t.title}`} className="size-4 accent-brand-500" />
                 </td>
                 <td className={`${td} whitespace-nowrap`}>
-                  <span className="block text-xs font-semibold uppercase tracking-wider text-fg-muted">{idLabel}</span>
                   <span className="flex items-center gap-1.5">
                     <TaskTypeTag type={t.type} label={t.typeLabel} />
                     <WorkLevelPill label={t.workLevelLabel} />

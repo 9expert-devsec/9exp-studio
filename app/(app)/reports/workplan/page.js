@@ -56,7 +56,7 @@ async function Workplan({ searchParams }) {
       <RememberReport userId={String(me._id)} id="workplan" />
       <KpiRow>
         {d.kpis.map((k) => (
-          <KpiCard key={k.key} label={k.label} value={typeof k.value === "number" ? fmt(k.value) : k.value} unit={k.unit} compare={k.compare} />
+          <KpiCard key={k.key} label={k.label} value={typeof k.value === "number" ? fmt(k.value) : k.value} unit={k.unit} parts={k.parts} compare={k.compare} />
         ))}
       </KpiRow>
 
@@ -66,7 +66,7 @@ async function Workplan({ searchParams }) {
             mode="grouped"
             data={d.weeks}
             over={["planned", "actual"]}
-            unit=" ชม."
+            valueFormat="duration"
             series={[
               { key: "planned", label: "Planned", color: "var(--color-fg-muted)", opacity: 0.35 },
               { key: "actual", label: "Actual", color: "var(--color-fg)" },
@@ -75,7 +75,7 @@ async function Workplan({ searchParams }) {
         </Panel>
         <Panel
           title="ชั่วโมงจริงตามประเภท"
-          sub={`รวม ${fmt(d.totalActual)} ชม.`}
+          sub={`รวม ${d.totalActual}`}
           aside={
             d.overallOver != null && (
               <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${d.overallOver > 0 ? "bg-[#ff6b00]/12 text-[#c2410c] dark:text-[#ff9a52]" : "bg-success/15 text-success"}`}>
@@ -89,15 +89,16 @@ async function Workplan({ searchParams }) {
           ) : (
             <ul className="flex flex-col gap-3">
               {d.byType.map((r) => (
-                <li key={r.key} className="flex items-center gap-3 text-sm">
-                  <span className="w-24 shrink-0">
+                // Two lines: "12 ชม. 30 น." and the bar don't fit side by side in this narrow panel.
+                <li key={r.key} className="flex flex-col gap-1.5 text-sm">
+                  <span className="flex items-center gap-2">
                     <TypeCapsule type={r.type} size="xs" icon={false} />
+                    <span className="ml-auto whitespace-nowrap font-semibold text-fg tabular-nums">{r.text}</span>
+                    <span className="w-9 shrink-0 text-right text-xs text-fg-muted tabular-nums">{r.pct}%</span>
                   </span>
-                  <span className="h-2.5 min-w-0 flex-1 overflow-hidden rounded-full bg-track" aria-hidden="true">
+                  <span className="h-2.5 overflow-hidden rounded-full bg-track" aria-hidden="true">
                     <span className="block h-full rounded-full" style={{ width: `${Math.max(2, r.pct)}%`, backgroundColor: r.color }} />
                   </span>
-                  <span className="w-12 shrink-0 text-right font-semibold text-fg tabular-nums">{fmt(r.hours)}</span>
-                  <span className="w-9 shrink-0 text-right text-xs text-fg-muted tabular-nums">{r.pct}%</span>
                 </li>
               ))}
             </ul>
@@ -128,8 +129,8 @@ async function Workplan({ searchParams }) {
             ))}
           </ul>
         </Panel>
-        <Panel title="ชั่วโมงจริงตามวันในสัปดาห์" sub={`รวม ${p.days} วัน · หน่วย: ชั่วโมง`}>
-          <ColumnBars rows={d.weekday} unit="ชม." />
+        <Panel title="ชั่วโมงจริงตามวันในสัปดาห์" sub={`รวม ${p.days} วัน`}>
+          <ColumnBars rows={d.weekday} />
         </Panel>
       </div>
 
@@ -175,11 +176,11 @@ async function Workplan({ searchParams }) {
                       <td className="px-3 py-3">
                         <PersonCell person={r.person} />
                       </td>
-                      <td className="whitespace-nowrap px-3 py-3 text-fg tabular-nums">{fmt(r.plan)} ชม.</td>
-                      <td className="whitespace-nowrap px-3 py-3 text-fg tabular-nums">{fmt(r.actual)} ชม.</td>
-                      <td className="whitespace-nowrap px-3 py-3 tabular-nums">{r.ot ? <span className="font-semibold text-warning">{fmt(r.ot)} ชม.</span> : <span className="text-fg-muted">–</span>}</td>
+                      <td className="whitespace-nowrap px-3 py-3 text-fg tabular-nums">{r.text.plan}</td>
+                      <td className="whitespace-nowrap px-3 py-3 text-fg tabular-nums">{r.text.actual}</td>
+                      <td className="whitespace-nowrap px-3 py-3 tabular-nums">{r.text.ot ? <span className="font-semibold text-warning">{r.text.ot}</span> : <span className="text-fg-muted">–</span>}</td>
                       <td className="px-3 py-3">
-                        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${r.diffSign > 0 ? "bg-danger/12 text-danger" : "bg-track text-fg-muted"}`}>{r.diff} ชม.</span>
+                        <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${r.diffSign > 0 ? "bg-danger/12 text-danger" : "bg-track text-fg-muted"}`}>{r.text.diff}</span>
                       </td>
                       <td className="w-[40%] px-3 py-3">
                         <span className="flex items-center gap-3">
@@ -221,14 +222,14 @@ async function Workplan({ searchParams }) {
                     <td className="max-w-[18rem] truncate px-3 py-3 font-medium text-fg">{r.title}</td>
                     <td className="px-3 py-3">{r.type && <TypeCapsule type={r.type} size="xs" icon={false} />}</td>
                     <td className="px-3 py-3 text-fg">{r.who}</td>
-                    <td className="whitespace-nowrap px-3 py-3 text-fg tabular-nums">{fmt(r.plan)} ชม.</td>
-                    <td className="whitespace-nowrap px-3 py-3 text-fg tabular-nums">{fmt(r.actual)} ชม.</td>
+                    <td className="whitespace-nowrap px-3 py-3 text-fg tabular-nums">{r.text.plan}</td>
+                    <td className="whitespace-nowrap px-3 py-3 text-fg tabular-nums">{r.text.actual}</td>
                     <td className="w-[28%] px-3 py-3">
                       <span className="flex items-center gap-2">
                         <span className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-track" aria-hidden="true">
                           <span className="block h-full rounded-full" style={{ width: `${(r.over / d.topMax) * 100}%`, backgroundColor: ORANGE }} />
                         </span>
-                        <span className="w-14 shrink-0 text-right text-xs font-semibold text-[#c2410c] tabular-nums dark:text-[#ff9a52]">+{fmt(r.over)} ชม.</span>
+                        <span className="w-24 shrink-0 whitespace-nowrap text-right text-xs font-semibold text-[#c2410c] tabular-nums dark:text-[#ff9a52]">{r.text.over}</span>
                       </span>
                     </td>
                   </tr>

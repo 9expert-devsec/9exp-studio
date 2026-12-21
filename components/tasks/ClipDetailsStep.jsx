@@ -21,12 +21,16 @@ import { FieldError, input, label } from "@/components/projects/ProjectForm";
 import { WORK_LEVELS } from "@/lib/tasks/types";
 import { clipFileLocation } from "@/lib/tasks/clipFlow";
 import { CLIP_PURPOSES } from "@/lib/tasks/clipMeta";
+import { clipRelatedAfterProductionChange } from "@/lib/tasks/related";
 import PlatformIcon from "./PlatformIcon";
 
 const FILE_LOCATION_MAX = 1000;
 
-/** Empty Step 2 values (also the shape posted as `details` JSON). */
-export const emptyClipDetails = (relatedProduction = "") => ({
+/**
+ * Empty Step 2 values (also the shape posted as `details` JSON). A pre-selected
+ * Production brings its Related along.
+ */
+export const emptyClipDetails = (relatedProduction = "", related = null) => ({
   videoType: "",
   platforms: [],
   fileLocation: "",
@@ -34,7 +38,7 @@ export const emptyClipDetails = (relatedProduction = "") => ({
   purpose: "", // วัตถุประสงค์: "" | "pull" | "push" | "sell" → details.purpose
   editingRequirements: "",
   referenceUrl: "",
-  related: null, // ONE item: { kind, refId, code, name, iconUrl, isInhouse } (lib/tasks/related.js)
+  related, // ONE item or null: { kind, refId, code, name, iconUrl, isInhouse } (lib/tasks/related.js)
   relatedProduction, // a Production task id of this project, or "" (round 45)
   productionLocationId: "", // round 75: which of the Production's File Locations ("" = its first)
   workLevel: "",
@@ -49,16 +53,24 @@ export const emptyClipDetails = (relatedProduction = "") => ({
 
 /**
  * @param {{ values: object, setField: (field: string, value: unknown) => void,
- *           errors: Record<string, string>, projectId: string,
+ *           errors: Record<string, string>, projectId: string, isEdit?: boolean,
  *           options: { video_type: object[], platform: object[] },
  *           people: { assignee: object[], contentReviewer: object[], videoReviewer: object[] } }} props
  */
-export default function ClipDetailsStep({ values, setField, errors, projectId, options, people, productions = [], focusField = "" }) {
+export default function ClipDetailsStep({ values, setField, errors, projectId, isEdit = false, options, people, productions = [], focusField = "" }) {
   // Round 59: the one Clip File Location rule (lib/tasks/clipFlow.js clipFileLocation).
   const linkedLocation = clipFileLocation(
     { relatedProductionId: values.relatedProduction, fileLocation: values.fileLocation, productionLocationId: values.productionLocationId || null },
     productions.find((p) => p.id === values.relatedProduction) ?? null
   );
+  // Create only: Related follows the Production until the user picks their own.
+  const chooseProduction = (id) => {
+    const relatedOf = (pid) => productions.find((p) => p.id === pid)?.related ?? null;
+    const before = values.relatedProduction ?? "";
+    setField("relatedProduction", id);
+    if (!isEdit && id !== before) setField("related", (cur) => clipRelatedAfterProductionChange(cur, relatedOf(before), relatedOf(id)));
+  };
+
   // Opened from Task Detail "เชื่อม": bring the Related Production field into view.
   useEffect(() => {
     if (focusField !== "relatedProduction") return;
@@ -160,7 +172,7 @@ export default function ClipDetailsStep({ values, setField, errors, projectId, o
             id="clip-related-production"
             productions={productions}
             value={values.relatedProduction ?? ""}
-            onChange={(v) => setField("relatedProduction", v)}
+            onChange={chooseProduction}
             error={err("relatedProduction")}
           />
         </Field>

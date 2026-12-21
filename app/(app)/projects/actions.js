@@ -22,6 +22,7 @@ import {
   projectScopeMessage,
   getProjectViewer,
 } from "@/lib/projects/access";
+import { appendedSortOrder, validateReorder } from "@/lib/projects/order";
 import { PROJECT_PIN_MAX, escapeRegex } from "@/lib/projects/rules";
 import { reopenedStatus } from "@/lib/projects/status";
 import { projectTaskCounts } from "@/lib/projects/progress";
@@ -125,7 +126,8 @@ export async function reopenProjectAction(formData) {
   return { ok: true };
 }
 
-// Pin/unpin for the CURRENT viewer. Max 2 pins per account (server-enforced).
+// Pin/unpin for the CURRENT viewer. Max PROJECT_PIN_MAX pins per
+// account (server-enforced). A new pin goes last.
 export async function togglePinAction(formData) {
   const viewer = await getProjectViewer();
   if (!viewer) return fail(SIGNED_OUT);
@@ -140,17 +142,39 @@ export async function togglePinAction(formData) {
     return { ok: true, pinned: false };
   }
 
-  if ((await ProjectPin.countDocuments({ account: viewer.id })) >= PROJECT_PIN_MAX) {
+  const pins = await ProjectPin.find({ account: viewer.id }).select("sortOrder").lean();
+  if (pins.length >= PROJECT_PIN_MAX) {
     return fail(`You can pin up to ${PROJECT_PIN_MAX} projects. Unpin one first.`);
   }
   try {
-    await ProjectPin.create({ account: viewer.id, project: project._id });
+    await ProjectPin.create({ account: viewer.id, project: project._id, sortOrder: appendedSortOrder(pins) });
   } catch (err) {
     if (err?.code !== 11000) throw err; // already pinned (double click): fine
   }
 
   refresh();
   return { ok: true, pinned: true };
+}
+
+// Drag order of the CURRENT viewer's own pins (featured row). The list must be ALL
+// their pins, hidden ones included (loadProjectsView pinOrder); writes 1..n.
+export async function reorderPinsAction(orderedProjectIds) {
+  const viewer = await getProjectViewer();
+  if (!viewer) return fail(SIGNED_OUT);
+
+  const pins = await ProjectPin.find({ account: viewer.id }).select("project").lean();
+  const check = validateReorder(pins.map((p) => p.project.toString()), orderedProjectIds);
+  if (!check.ok) return fail("The pinned list changed. Reload the page and try again.");
+
+  if (check.ids.length) {
+    await ProjectPin.bulkWrite(
+      check.ids.map((project, i) => ({
+        updateOne: { filter: { account: viewer.id, project }, update: { $set: { sortOrder: i + 1 } } },
+      }))
+    );
+  }
+  refresh();
+  return { ok: true };
 }
 
 // Member search for the project form: ACTIVE accounts by name or email, max 8.

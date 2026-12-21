@@ -96,8 +96,8 @@ async function Workload({ searchParams }) {
                       <PersonCell person={r.person} />
                     </th>
                     {r.cells.map((c) => (
-                      <td key={c.key} title={`${c.hours} ชม. · ${c.pct}% ของ ${r.weekly} ชม.`} className={`h-10 rounded-[8px] text-center text-xs font-semibold tabular-nums ${BAND[c.band]}`}>
-                        {c.hours.toLocaleString("en-US")} ชม.
+                      <td key={c.key} title={`${c.text} · ${c.pct}% ของ ${r.weekly} ชม.`} className={`h-10 whitespace-nowrap rounded-[8px] px-1 text-center text-xs font-semibold tabular-nums ${BAND[c.band]}`}>
+                        {c.text}
                         <span className="sr-only"> ({c.pct}%)</span>
                       </td>
                     ))}
@@ -150,8 +150,8 @@ async function Workload({ searchParams }) {
                           <span className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-track" aria-hidden="true">
                             <span className={`block h-full rounded-full ${BAR[c.band]}`} style={{ width: `${Math.min(100, c.pct)}%` }} />
                           </span>
-                          <span className={`w-36 shrink-0 text-right text-xs font-semibold tabular-nums ${c.pct > 100 ? "text-[#c2410c] dark:text-[#ff9a52]" : "text-fg"}`}>
-                            {c.hours.toLocaleString("en-US")} / {r.weekly} ชม. · {c.pct}%
+                          <span className={`w-48 shrink-0 whitespace-nowrap text-right text-xs font-semibold tabular-nums ${c.pct > 100 ? "text-[#c2410c] dark:text-[#ff9a52]" : "text-fg"}`}>
+                            {c.text} / {r.weekly} ชม. · {c.pct}%
                           </span>
                         </span>
                       </td>

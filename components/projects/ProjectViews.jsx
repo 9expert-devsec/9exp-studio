@@ -11,6 +11,7 @@ import { cardClass } from "@/components/ui/Card";
 import { statusInfo } from "@/lib/projects/status";
 import ProjectMenu from "./ProjectMenu";
 import { AvatarStack, ProgressBar, ProjectIconTile, StatusChip, StatusDot, metaLine } from "./ProjectBits";
+import { DragHandle } from "./SortableBoard";
 
 const dimmed = (p) => (p.status === "cancelled" ? "opacity-70" : "");
 
@@ -18,9 +19,6 @@ const dimmed = (p) => (p.status === "cancelled" ? "opacity-70" : "");
 // skeleton can never drift from the real layout again.
 /** Page wrapper (w-full: never shrink to its content inside a flex parent). Round 87: FAB space below lg. */
 export const PROJECTS_PAGE = "mx-auto flex w-full max-w-7xl flex-col gap-6 max-lg:pb-24";
-/** The two featured (pinned) cards. Round 87: below lg a horizontal swipe row (~85% cards). */
-export const FEATURED_GRID =
-  "grid gap-4 lg:grid-cols-2 max-lg:swipe-row swipe-pad-page max-lg:snap-x max-lg:snap-mandatory";
 
 /** "Pornchon Thongdee" → "Pornchon T." (mobile owner line). */
 export const shortName = (name = "") => {
@@ -40,9 +38,10 @@ function CardLink({ project, radius }) {
   );
 }
 
+/** A card of the featured row; its width comes from the row's slot (pinnedRowStyles.js). */
 export function FeaturedCard({ project }) {
   return (
-    <article className={`${cardClass({ padded: false })} relative flex flex-col gap-4 p-4 transition-colors hover:border-brand-500/40 has-[[aria-expanded=true]]:z-20 max-lg:w-[85%] max-lg:shrink-0 max-lg:snap-start lg:gap-5 lg:p-5 ${dimmed(project)}`}>
+    <article className={`${cardClass({ padded: false })} relative flex h-full flex-col gap-4 p-4 transition-colors hover:border-brand-500/40 has-[[aria-expanded=true]]:z-20 lg:gap-5 lg:p-5 ${dimmed(project)}`}>
       <CardLink project={project} radius="rounded-[24px]" />
 
       <div className="pointer-events-none relative flex gap-4">
@@ -53,6 +52,8 @@ export function FeaturedCard({ project }) {
           <p className="mt-1.5 line-clamp-2 text-sm text-fg-muted">{project.description || "No description"}</p>
         </div>
         <div className="flex shrink-0 items-start gap-2">
+          {/* The touch drag handle (only while the pinned row is draggable). */}
+          {project.pinned && <DragHandle className="pointer-events-auto mt-0.5 lg:hidden" />}
           <ProjectMenu project={project} className="pointer-events-auto" />
         </div>
       </div>

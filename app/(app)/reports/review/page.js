@@ -83,7 +83,7 @@ async function Review({ searchParams }) {
       <RememberReport userId={String(me._id)} id="review" />
       <KpiRow>
         {d.kpis.map((k) => (
-          <KpiCard key={k.key} label={k.label} value={typeof k.value === "number" ? k.value.toLocaleString("en-US") : k.value} unit={k.unit} compare={k.compare} hint={k.hint} />
+          <KpiCard key={k.key} label={k.label} value={typeof k.value === "number" ? k.value.toLocaleString("en-US") : k.value} unit={k.unit} parts={k.parts} compare={k.compare} hint={k.hint} />
         ))}
       </KpiRow>
 
@@ -117,7 +117,7 @@ async function Review({ searchParams }) {
                   <td className={`${td} text-fg`}>{r.kinds}</td>
                   <td className={`${td} text-fg tabular-nums`}>{r.checked}</td>
                   <td className={`${td} tabular-nums ${r.pending ? "font-semibold text-[#c2410c] dark:text-[#ff9a52]" : "text-fg"}`}>{r.pending}</td>
-                  <td className={`${td} whitespace-nowrap text-fg tabular-nums`}>{r.wait == null ? "–" : `${r.wait} ชม.`}</td>
+                  <td className={`${td} whitespace-nowrap text-fg tabular-nums`}>{r.waitText}</td>
                 </tr>
               ))}
             </Table>

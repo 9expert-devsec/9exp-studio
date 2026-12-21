@@ -1,8 +1,8 @@
 "use client";
 
-// Drag to reorder (Asana-style) for content cards (project Content tab) and task
-// cards (one content). The WHOLE card is the drag target; every link, button and
-// menu inside keeps working on a normal click:
+// Drag to reorder (Asana-style) for content cards (project Content tab), task
+// cards (one content) and the viewer's pinned projects (/projects featured row).
+// The WHOLE card is the drag target; every link, button and menu inside keeps working on a normal click:
 //   - mouse/pen: a drag starts only after moving 6px (a click never drags);
 //   - touch: long-press 200ms (5px tolerance), so swiping still scrolls;
 //   - keyboard: focus the card itself, Space/Enter to lift, arrows, Space to drop.
@@ -20,8 +20,10 @@
 // the task card's ⠿), so scrolling, swiping and taps elsewhere never lift a card;
 // with no handle in a card, touch never drags it. Mouse / pen / keyboard as before.
 // `layout="swipe"`: a horizontal snap row below md (cards ~80% wide, the next one
-// peeking), the 3-column grid from md. DragHandle renders the ⠿ only while the
-// board is draggable (DragContext).
+// peeking), the 3-column grid from md. `layout="pins"`: one horizontal row that
+// scrolls sideways (pinnedRowStyles.js); its scroll-snap is off while dragging, so
+// dnd-kit's auto-scroll can reach the off-screen cards. DragHandle renders the ⠿
+// only while the board is draggable (DragContext).
 //
 // Not draggable when `canReorder` is false (no permission), or `blockedReason` is
 // set (search/status filter or a due-date sort shows a partial/other order) —
@@ -42,15 +44,18 @@ import {
 import {
   SortableContext,
   arrayMove,
+  horizontalListSortingStrategy,
   rectSortingStrategy,
   sortableKeyboardCoordinates,
   useSortable,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { reorderPinsAction } from "@/app/(app)/projects/actions";
 import { reorderContentAction } from "@/app/(app)/projects/content-actions";
 import { reorderTasksAction } from "@/app/(app)/projects/task-actions";
 import { toast } from "@/components/ui/Toast";
+import { PINNED_ITEM, PINNED_ROW } from "./pinnedRowStyles";
 
 /** PointerSensor for mouse/pen only; touch is handled by TouchSensor (long-press). */
 class MousePenSensor extends PointerSensor {
@@ -62,8 +67,8 @@ class MousePenSensor extends PointerSensor {
   ];
 }
 
-// Never start a drag from these (inside the card's DOM).
-const NO_DRAG = 'dialog, [role="menu"], input, textarea, select, [contenteditable="true"]';
+// Never start a drag from these (inside the card's DOM); [data-no-drag] marks a button that opts out.
+const NO_DRAG = '[data-no-drag], dialog, [role="menu"], input, textarea, select, [contenteditable="true"]';
 
 /** Wrap dnd-kit listeners so inner controls and portals keep their own events. */
 function guard(listeners, touchHandle) {
@@ -96,6 +101,15 @@ const LAYOUT = {
     strategy: rectSortingStrategy,
     radius: "rounded-[14px]",
     item: "w-[80%] shrink-0 snap-start md:w-auto",
+  },
+  pins: {
+    Outer: "div",
+    Item: "div",
+    outer: PINNED_ROW,
+    snap: "snap-x snap-mandatory", // only while nothing is dragged
+    strategy: horizontalListSortingStrategy,
+    radius: "rounded-[24px]",
+    item: PINNED_ITEM,
   },
 };
 
@@ -147,8 +161,10 @@ function SortableItem({ id, Item, radius, itemClass, touchHandle, children }) {
 
 /**
  * @param {{ items: { id: string, node: import("react").ReactNode }[],
- *           fullOrder?: string[], kind: "content" | "tasks", projectId: string, contentId?: string,
- *           canReorder: boolean, blockedReason?: string | null, layout?: "list" | "grid", label: string }} props
+ *           fullOrder?: string[], kind: "content" | "tasks" | "pins", projectId?: string, contentId?: string,
+ *           canReorder: boolean, blockedReason?: string | null, layout?: "list" | "grid" | "swipe" | "pins", label: string,
+ *           touchHandle?: boolean, outerRef?: import("react").Ref<HTMLElement> }} props
+ *   projectId: not used by "pins" · outerRef: the row / list element
  */
 export default function SortableBoard({
   items,
@@ -161,6 +177,7 @@ export default function SortableBoard({
   layout = "grid",
   label,
   touchHandle = false,
+  outerRef,
 }) {
   const L = LAYOUT[layout];
   const serverIds = items.map((i) => i.id);
@@ -171,6 +188,7 @@ export default function SortableBoard({
   const ids = state.key === serverKey && state.ids ? state.ids : serverIds;
 
   const [activeId, setActiveId] = useState(null);
+  const outerClass = L.snap && !activeId ? `${L.outer} ${L.snap}` : L.outer;
   const [, startTransition] = useTransition();
   const justDragged = useRef(false);
   const nodeById = new Map(items.map((i) => [i.id, i.node]));
@@ -185,7 +203,7 @@ export default function SortableBoard({
   const draggable = canReorder && !blockedReason && ids.length > 1;
   if (!draggable) {
     return (
-      <L.Outer className={L.outer} aria-label={label}>
+      <L.Outer ref={outerRef} className={outerClass} aria-label={label}>
         {ids.map((id) => (
           <L.Item key={id} className={`min-w-0 ${L.item}`} title={canReorder && blockedReason ? blockedReason : undefined}>
             {nodeById.get(id)}
@@ -218,7 +236,11 @@ export default function SortableBoard({
     setState({ key: serverKey, ids: next }); // optimistic
     startTransition(async () => {
       const res =
-        kind === "content" ? await reorderContentAction(projectId, full) : await reorderTasksAction(projectId, contentId, full);
+        kind === "pins"
+          ? await reorderPinsAction(full)
+          : kind === "content"
+            ? await reorderContentAction(projectId, full)
+            : await reorderTasksAction(projectId, contentId, full);
       if (!res?.ok) {
         setState({ key: serverKey, ids: before }); // roll back
         toast(res?.error ?? "Couldn't save the new order.", { tone: "error" });
@@ -241,7 +263,8 @@ export default function SortableBoard({
     >
       <SortableContext items={ids} strategy={L.strategy}>
         <L.Outer
-          className={L.outer}
+          ref={outerRef}
+          className={outerClass}
           aria-label={label}
           onClickCapture={(e) => {
             if (justDragged.current) {

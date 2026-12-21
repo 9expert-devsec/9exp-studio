@@ -4,7 +4,9 @@ import { redirect } from "next/navigation";
 import { Archive, FolderKanban, Plus } from "lucide-react";
 import { ArchiveBanner } from "@/components/archive/ArchiveBits";
 import ProjectsToolbar from "@/components/projects/ProjectsToolbar";
-import { CARD_GRID, FEATURED_GRID, FeaturedCard, MobileProjectCard, MobileProjectList, PROJECTS_PAGE, ProjectCard, ProjectsTable } from "@/components/projects/ProjectViews";
+import PinnedCarousel from "@/components/projects/PinnedCarousel";
+import { PINNED_ITEM, PINNED_ROW } from "@/components/projects/pinnedRowStyles";
+import { CARD_GRID, FeaturedCard, MobileProjectCard, MobileProjectList, PROJECTS_PAGE, ProjectCard, ProjectsTable } from "@/components/projects/ProjectViews";
 import Fab from "@/components/ui/Fab";
 import { buttonClass } from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
@@ -45,7 +47,7 @@ async function ProjectsData({ searchParams }) {
   if (!viewer) redirect("/login");
 
   const filters = parseProjectFilters(await searchParams);
-  const { total, projects, featured, groups } = await loadProjectsView(viewer, filters);
+  const { total, projects, featured, pinOrder, groups } = await loadProjectsView(viewer, filters);
 
   // Round 97: the Archive tab — archive projects only, grouped by year or type; read-only.
   if (filters.archive) return <ArchiveProjects total={total} groups={groups} view={filters.view} />;
@@ -74,11 +76,12 @@ async function ProjectsData({ searchParams }) {
       {filters.view === "grid" && featured.length > 0 && (
         <section aria-label="Featured projects" aria-labelledby="pinned-projects" className="flex flex-col gap-3">
           <h2 id="pinned-projects" className="text-h2 text-fg lg:hidden">ปักหมุด</h2>
-          <div className={FEATURED_GRID}>
-            {featured.map((p) => (
-              <FeaturedCard key={p.id} project={p} />
-            ))}
-          </div>
+          <PinnedCarousel
+            items={featured.map((p) => ({ id: p.id, node: <FeaturedCard project={p} /> }))}
+            pinOrder={pinOrder}
+            // Only real pins have an order: a filler card in the row turns dragging off.
+            canReorder={featured.length > 1 && featured.every((p) => p.pinned)}
+          />
         </section>
       )}
 
@@ -189,16 +192,16 @@ function ToolbarFallback() {
 }
 
 /**
- * Mirrors the loaded grid view (round 54): the SAME featured / card grids as the
+ * Mirrors the loaded grid view (round 54): the SAME featured row / card grid as the
  * page, two ~295px featured cards, the "All Projects" heading row, and 8 ~225px
  * cards. It renders inside the page wrapper (PROJECTS_PAGE), so widths match.
  */
 function ListSkeleton() {
   return (
     <>
-      <div className={`${FEATURED_GRID} animate-pulse`} aria-hidden="true">
+      <div className={`${PINNED_ROW} animate-pulse`} aria-hidden="true">
         {[0, 1].map((i) => (
-          <span key={i} className="block h-[295px] rounded-[24px] bg-track" />
+          <span key={i} className={`${PINNED_ITEM} block h-[295px] rounded-[24px] bg-track`} />
         ))}
       </div>
       <div className="flex animate-pulse flex-col gap-4" aria-hidden="true">

@@ -47,8 +47,15 @@ const TITLE_ID = "create-task-title";
 
 /** Step 2 forms available on the client, keyed by type (server decides via detailTypes). */
 const DETAIL_FORMS = {
-  // Create: Related Production pre-selected when the content has exactly one (round 45).
-  clip: { Form: ClipDetailsStep, empty: (drawer) => emptyClipDetails(drawer?.defaultRelatedProduction ?? "") },
+  // Create: Related Production pre-selected when the content has exactly one (round 45),
+  // with that Production's Related.
+  clip: {
+    Form: ClipDetailsStep,
+    empty: (drawer) => {
+      const id = drawer?.defaultRelatedProduction ?? "";
+      return emptyClipDetails(id, drawer?.productions?.find((p) => p.id === id)?.related ?? null);
+    },
+  },
   graphic: { Form: GraphicDetailsStep, empty: emptyGraphicDetails },
   post: { Form: PostDetailsStep, empty: emptyPostDetails },
   article: { Form: ArticleDetailsStep, empty: emptyArticleDetails },
